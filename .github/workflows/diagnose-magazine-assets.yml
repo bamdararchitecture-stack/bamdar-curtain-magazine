@@ -1,48 +1,80 @@
-name: Diagnose magazine image assets
+name: Repair and verify magazine image assets
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   inspect-assets:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verify all images, duplicates, and page references
+      - name: Repair installation image filenames and validate archive
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, hashlib, re, collections
+          import zipfile, re, os, hashlib, collections
           archive = "bamdar-curtain-magazine-seo.zip"
+          tmp = archive + ".tmp"
+          with zipfile.ZipFile(archive) as src:
+              names = set(src.namelist())
+              install_names = {n.rsplit("/",1)[-1] for n in names if "/assets/installation/" in n}
+              changed = 0
+              with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+                  for item in src.infolist():
+                      data = src.read(item.filename)
+                      if item.filename.lower().endswith((".html",".css",".js")):
+                          text = data.decode("utf-8","replace")
+                          def fix(m):
+                              global changed
+                              original = m.group(0)
+                              num = m.group(1)
+                              candidate = "installation-" + str(int(num)).zfill(2) + ".webp"
+                              if candidate in install_names:
+                                  changed += 1
+                                  return "installation-" + str(int(num)).zfill(2) + ".webp"
+                              return original
+                          text = re.sub(r"installation-0(\d{2})\.webp", fix, text)
+                          data = text.encode("utf-8")
+                      dst.writestr(item,data)
+          os.replace(tmp,archive)
+          print("INSTALLATION_REFERENCES_NORMALIZED",changed)
           with zipfile.ZipFile(archive) as z:
-              names = set(z.namelist())
-              ext = re.compile(r"\.(?:png|jpe?g|webp|gif|avif|svg)$", re.I)
-              gallery = sorted(n for n in names if ext.search(n) and "/assets/gallery/" in n)
-              install = sorted(n for n in names if ext.search(n) and "/assets/installation/" in n)
-              print("GALLERY_IMAGE_COUNT", len(gallery))
-              print("INSTALLATION_IMAGE_COUNT", len(install))
-              print("TOTAL_IMAGE_COUNT", len(gallery) + len(install))
-              hashes = collections.defaultdict(list)
-              for n in gallery + install:
-                  data = z.read(n)
-                  hashes[hashlib.sha256(data).hexdigest()].append(n)
-              print("DUPLICATE_BINARY_GROUPS", [v for v in hashes.values() if len(v) > 1])
-              missing = []
-              for page in [n for n in names if n.lower().endswith((".html", ".css", ".js"))]:
-                  source = z.read(page).decode("utf-8", "replace")
-                  refs = re.findall(r"""(?:src|href|data-src|data-original|srcset)\s*=\s*["']([^"']*(?:assets/gallery|assets/installation)[^"']*)["']""", source, re.I)
+              names=set(z.namelist())
+              ext=re.compile(r"\.(?:png|jpe?g|webp|gif|avif|svg)$",re.I)
+              gallery=sorted(n for n in names if ext.search(n) and "/assets/gallery/" in n)
+              install=sorted(n for n in names if ext.search(n) and "/assets/installation/" in n)
+              print("GALLERY_IMAGE_COUNT",len(gallery))
+              print("INSTALLATION_IMAGE_COUNT",len(install))
+              print("TOTAL_IMAGE_COUNT",len(gallery)+len(install))
+              hashes=collections.defaultdict(list)
+              for n in gallery+install:
+                  hashes[hashlib.sha256(z.read(n)).hexdigest()].append(n)
+              print("DUPLICATE_BINARY_GROUPS",[v for v in hashes.values() if len(v)>1])
+              missing=[]
+              for page in [n for n in names if n.lower().endswith((".html",".css",".js"))]:
+                  source=z.read(page).decode("utf-8","replace")
+                  refs=re.findall(r"""(?:src|href|data-src|data-original|srcset)\s*=\s*["']([^"']*(?:assets/gallery|assets/installation)[^"']*)["']""",source,re.I)
                   for ref in refs:
-                      path = ref.split("?", 1)[0].split("#", 1)[0]
-                      if path.startswith(("http://", "https://", "data:")):
-                          continue
-                      path = path.lstrip("/")
-                      if path not in names and (page.rsplit("/", 1)[0] + "/" + path) not in names:
-                          missing.append((page, ref))
-              print("MISSING_IMAGE_REFERENCES", missing)
-              if missing:
-                  raise SystemExit("Some page image references do not exist in the ZIP")
-              if len(gallery) != 16 or len(install) != 100:
-                  print("EXPECTED_COUNTS_NOT_MET: gallery target 120; installation target 100")
+                      path=ref.split("?",1)[0].split("#",1)[0].lstrip("/")
+                      if path.startswith(("http://","https://","data:")): continue
+                      if path not in names and page.rsplit("/",1)[0]+"/"+path not in names:
+                          missing.append((page,ref))
+              print("MISSING_IMAGE_REFERENCES",missing)
+              if missing: raise SystemExit("Broken image references remain")
+              if len(gallery)!=16 or len(install)!=100:
+                  print("TARGETS_NOT_MET: gallery 120, installation 100")
           PY
+      - name: Commit archive repairs
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          if git diff --cached --quiet; then
+            echo "No archive changes required."
+          else
+            git commit -m "Repair magazine installation image references"
+            git push
+          fi
