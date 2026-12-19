@@ -1,0 +1,77 @@
+name: Merge gallery image batch into magazine archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - "bamdar-gallery-batch.zip"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  merge-gallery-batch:
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge new gallery images into the main ZIP
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, os, re, hashlib, collections
+          archive = "bamdar-curtain-magazine-seo.zip"
+          batch = "bamdar-gallery-batch.zip"
+          if not os.path.exists(batch):
+              raise SystemExit("Upload bamdar-gallery-batch.zip to the repository root first.")
+          with zipfile.ZipFile(archive) as src:
+              items = [(i, src.read(i.filename)) for i in src.infolist()]
+          gallery_paths = [i.filename for i, _ in items if re.search(r"assets/gallery/gallery-016\\.webp$", i.filename)]
+          if len(gallery_paths) != 1:
+              raise SystemExit(f"Could not uniquely locate gallery-016.webp in archive: {gallery_paths}")
+          gallery_dir = gallery_paths[0].rsplit("/", 1)[0] + "/"
+          existing = {i.filename for i, _ in items}
+          with zipfile.ZipFile(batch) as b:
+              new_files = [n for n in b.namelist() if re.search(r"(^|/)gallery-\\d{3}\\.webp$", n)]
+              if len(new_files) != 16:
+                  raise SystemExit(f"Expected 16 batch images; found {len(new_files)}")
+              additions = []
+              for n in sorted(new_files):
+                  name = n.rsplit("/", 1)[-1]
+                  target = gallery_dir + name
+                  if target in existing:
+                      raise SystemExit(f"Refusing to overwrite existing image: {target}")
+                  data = b.read(n)
+                  if not data.startswith(b"RIFF") or data[8:12] != b"WEBP":
+                      raise SystemExit(f"Invalid WebP file: {n}")
+                  additions.append((target, data))
+          tmp = archive + ".tmp"
+          with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+              for info, data in items:
+                  out.writestr(info, data)
+              for name, data in additions:
+                  out.writestr(name, data)
+          os.replace(tmp, archive)
+          os.remove(batch)
+          with zipfile.ZipFile(archive) as z:
+              names = z.namelist()
+              gallery = [n for n in names if "/assets/gallery/" in n and re.search(r"\\.(png|jpe?g|webp|gif|avif)$", n, re.I)]
+              install = [n for n in names if "/assets/installation/" in n and re.search(r"\\.(png|jpe?g|webp|gif|avif)$", n, re.I)]
+              if len(gallery) != 32 or len(install) != 100:
+                  raise SystemExit(f"Unexpected totals after merge: gallery={len(gallery)}, installation={len(install)}")
+              hashes = collections.defaultdict(list)
+              for n in gallery + install:
+                  hashes[hashlib.sha256(z.read(n)).hexdigest()].append(n)
+              duplicates = [v for v in hashes.values() if len(v) > 1]
+              if duplicates:
+                  raise SystemExit(f"Duplicate image files found: {duplicates}")
+              print("GALLERY_IMAGE_COUNT", len(gallery))
+              print("INSTALLATION_IMAGE_COUNT", len(install))
+              print("TOTAL_IMAGE_COUNT", len(gallery) + len(install))
+              print("DUPLICATE_BINARY_GROUPS", duplicates)
+          PY
+      - name: Commit merged archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip bamdar-gallery-batch.zip
+          git commit -m "Add 16 gallery images to magazine archive"
+          git push
