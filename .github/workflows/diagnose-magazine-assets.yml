@@ -12,11 +12,11 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: true
-      - name: Inspect archive and repair gallery paths
+      - name: Repair and verify gallery image paths
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, pathlib, tempfile, os, re
+          import zipfile, pathlib, os, re
           archive = pathlib.Path("bamdar-curtain-magazine-seo.zip")
           if not archive.exists():
               raise SystemExit("Main magazine ZIP is missing")
@@ -27,18 +27,19 @@ jobs:
               for item in src.infolist():
                   data = src.read(item.filename)
                   if item.filename.lower().endswith((".html", ".htm", ".css", ".js")):
-                      fixed = data.replace(b"/assets/gallery/", b"assets/gallery/")
-                      if fixed != data:
-                          changed += fixed.count(b"assets/gallery/") - data.count(b"assets/gallery/")
-                          data = fixed
-                  if re.search(rb"\.(?:png|jpe?g|webp|gif|avif|svg)$", item.filename, re.I):
+                      changed += data.count(b"/assets/gallery/")
+                      data = data.replace(b"/assets/gallery/", b"assets/gallery/")
+                  if re.search(r"\.(?:png|jpe?g|webp|gif|avif|svg)$", item.filename, re.I):
                       image_count += 1
                   dst.writestr(item, data)
           os.replace(tmp, archive)
           print("ARCHIVE_IMAGE_COUNT", image_count)
-          print("GALLERY_PATHS_REPAIRED", changed)
-          with zipfile.ZipFile(archive) as z:
+          with zipfile.ZipFile(archive, "r") as z:
               names = set(z.namelist())
+              gallery = sorted(n for n in names if "/assets/gallery/" in n)
+              print("GALLERY_IMAGE_FILES", len(gallery))
+              if len(gallery) != 16:
+                  raise SystemExit("Expected 16 gallery image files; found " + str(len(gallery)))
               html = z.read("bamdar-curtain-magazine/index.html").decode("utf-8", "replace")
               refs = sorted(set(re.findall(r"""(?:src|href|data-src)\s*=\s*["']([^"']*assets/gallery/[^"']+)["']""", html, re.I)))
               missing = []
@@ -48,9 +49,10 @@ jobs:
                   if target not in names:
                       missing.append((ref, target))
               print("GALLERY_REFERENCES", len(refs))
+              print("GALLERY_PATHS_NORMALIZED", changed)
               print("MISSING_GALLERY_FILES", missing)
               if missing:
-                  raise SystemExit("Some gallery files are still missing from ZIP")
+                  raise SystemExit("Gallery references do not match files in ZIP")
           PY
       - name: Commit repaired magazine ZIP
         shell: bash
