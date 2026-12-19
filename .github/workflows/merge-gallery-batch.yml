@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths:
       - "bamdar-gallery-batch.zip"
+      - ".github/workflows/merge-gallery-batch.yml"
   workflow_dispatch:
 permissions:
   contents: write
