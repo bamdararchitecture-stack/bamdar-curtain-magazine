@@ -54,6 +54,27 @@ jobs:
               if missing:
                   raise SystemExit("Gallery references do not match files in ZIP")
           PY
+      - name: Diagnose gallery images and duplicate assets
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, hashlib, re, collections
+          from pathlib import PurePosixPath
+          with zipfile.ZipFile("bamdar-curtain-magazine-seo.zip") as z:
+              names=z.namelist()
+              imgs=[n for n in names if re.search(r"\\.(?:png|jpe?g|webp|gif|avif)$",n,re.I) and "/assets/gallery/" in n]
+              print("GALLERY_ASSET_LIST")
+              hashes=collections.defaultdict(list)
+              for n in sorted(imgs):
+                  b=z.read(n); hashes[hashlib.sha256(b).hexdigest()].append(n)
+                  print(n, "bytes="+str(len(b)), "sha256="+hashlib.sha256(b).hexdigest()[:16])
+              print("DUPLICATE_BINARY_GROUPS", [v for v in hashes.values() if len(v)>1])
+              for page in [n for n in names if n.lower().endswith((".html",".css",".js"))]:
+                  s=z.read(page).decode("utf-8","replace")
+                  if "gallery" in s.lower():
+                      refs=re.findall(r"""(?:src|href|data-src|data-original|srcset)\\s*=\\s*["']([^"']*gallery[^"']*)["']""",s,re.I)
+                      print("PAGE_GALLERY_REFS",page,refs[:120])
+          PY
       - name: Commit repaired magazine ZIP
         shell: bash
         run: |
