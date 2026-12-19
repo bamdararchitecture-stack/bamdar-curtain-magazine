@@ -1,40 +1,66 @@
-name: Diagnose magazine image assets
-# Diagnostic workflow for validating archive image references.
+name: Repair magazine image paths
 on:
   push:
     branches: [main]
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
-  inspect:
+  inspect-and-repair:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect ZIP and image references
+        with:
+          persist-credentials: true
+      - name: Inspect archive and repair gallery paths
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, re, pathlib
-          zpath = pathlib.Path('bamdar-curtain-magazine-seo.zip')
-          print('ZIP_EXISTS', zpath.exists(), 'SIZE', zpath.stat().st_size if zpath.exists() else 0)
-          if not zpath.exists(): raise SystemExit('ZIP missing')
-          with zipfile.ZipFile(zpath) as z:
-              names=z.namelist(); print('ENTRY_COUNT',len(names))
-              imgs=[n for n in names if re.search(r'\.(png|jpe?g|webp|gif|avif|svg)$',n,re.I)]
-              print('IMAGE_FILE_COUNT',len(imgs))
-              for n in imgs[:160]: print('IMAGE',n,z.getinfo(n).file_size)
-              htmls=[n for n in names if n.lower().endswith(('.html','.htm'))]
-              print('HTML_FILES',htmls[:30])
-              for hn in htmls[:12]:
-                  raw=z.read(hn).decode('utf-8','replace')
-                  refs=re.findall(r"""(?:src|href|data-src|poster)\s*=\s*["']([^"']+)["']""",raw,re.I)
-                  refs+=re.findall(r"""url\(\s*["']?([^)'"]+)""",raw,re.I)
-                  print('HTML',hn,'REF_COUNT',len(refs))
-                  for ref in refs[:200]:
-                      if re.search(r'\.(png|jpe?g|webp|gif|avif|svg)([?#].*)?$',ref,re.I) or 'image' in ref.lower() or 'photo' in ref.lower():
-                          clean=ref.split('?',1)[0].split('#',1)[0]
-                          candidates=[clean.lstrip('./'),str(pathlib.PurePosixPath(hn).parent/clean)]
-                          found=next((c for c in candidates if c in names),None)
-                          print('REF',ref,'=>',('FOUND:'+found) if found else 'MISSING')
+          import zipfile, pathlib, tempfile, os, re
+          archive = pathlib.Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.exists():
+              raise SystemExit("Main magazine ZIP is missing")
+          tmp = archive.with_suffix(".fixed.zip")
+          changed = 0
+          image_count = 0
+          with zipfile.ZipFile(archive, "r") as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
+              for item in src.infolist():
+                  data = src.read(item.filename)
+                  if item.filename.lower().endswith((".html", ".htm", ".css", ".js")):
+                      fixed = data.replace(b"/assets/gallery/", b"assets/gallery/")
+                      if fixed != data:
+                          changed += fixed.count(b"assets/gallery/") - data.count(b"assets/gallery/")
+                          data = fixed
+                  if re.search(rb"\.(?:png|jpe?g|webp|gif|avif|svg)$", item.filename, re.I):
+                      image_count += 1
+                  dst.writestr(item, data)
+          os.replace(tmp, archive)
+          print("ARCHIVE_IMAGE_COUNT", image_count)
+          print("GALLERY_PATHS_REPAIRED", changed)
+          with zipfile.ZipFile(archive) as z:
+              names = set(z.namelist())
+              html = z.read("bamdar-curtain-magazine/index.html").decode("utf-8", "replace")
+              refs = sorted(set(re.findall(r"""(?:src|href|data-src)\s*=\s*["']([^"']*assets/gallery/[^"']+)["']""", html, re.I)))
+              missing = []
+              for ref in refs:
+                  rel = ref.split("?", 1)[0].split("#", 1)[0].lstrip("/")
+                  target = "bamdar-curtain-magazine/" + rel if not rel.startswith("bamdar-curtain-magazine/") else rel
+                  if target not in names:
+                      missing.append((ref, target))
+              print("GALLERY_REFERENCES", len(refs))
+              print("MISSING_GALLERY_FILES", missing)
+              if missing:
+                  raise SystemExit("Some gallery files are still missing from ZIP")
           PY
+      - name: Commit repaired magazine ZIP
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          if git diff --cached --quiet; then
+            echo "No archive changes needed."
+          else
+            git commit -m "Fix magazine gallery image paths"
+            git push
+          fi
