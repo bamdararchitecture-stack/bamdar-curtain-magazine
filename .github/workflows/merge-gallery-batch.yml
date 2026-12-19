@@ -24,9 +24,9 @@ jobs:
               raise SystemExit("Upload bamdar-gallery-batch.zip to the repository root first.")
           with zipfile.ZipFile(archive) as src:
               items = [(i, src.read(i.filename)) for i in src.infolist()]
-          gallery_paths = [i.filename for i, _ in items if re.search(r"assets/gallery/gallery-016\.webp$", i.filename)]
+          gallery_paths = [i.filename for i, _ in items if i.filename.rsplit("/", 1)[-1] == "gallery-16.webp"]
           if len(gallery_paths) != 1:
-              raise SystemExit(f"Could not uniquely locate gallery-016.webp in archive: {gallery_paths}")
+              raise SystemExit(f"Could not uniquely locate gallery-16.webp in archive: {gallery_paths}")
           gallery_dir = gallery_paths[0].rsplit("/", 1)[0] + "/"
           existing = {i.filename for i, _ in items}
           with zipfile.ZipFile(batch) as b:
