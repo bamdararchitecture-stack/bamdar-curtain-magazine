@@ -1,0 +1,44 @@
+name: Diagnose magazine image assets
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/diagnose-magazine-assets.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect ZIP and image references
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, re, pathlib, collections
+          zpath = pathlib.Path("bamdar-curtain-magazine-seo.zip")
+          print("ZIP_EXISTS", zpath.exists(), "SIZE", zpath.stat().st_size if zpath.exists() else 0)
+          if not zpath.exists():
+              raise SystemExit("ZIP not found at repository root")
+          with zipfile.ZipFile(zpath) as z:
+              names = z.namelist()
+              print("ENTRY_COUNT", len(names))
+              imgs = [n for n in names if re.search(r'\.(?:png|jpe?g|webp|gif|avif|svg)$', n, re.I)]
+              print("IMAGE_FILE_COUNT", len(imgs))
+              print("IMAGE_FILES_SAMPLE")
+              for n in imgs[:160]: print(n, z.getinfo(n).file_size)
+              htmls = [n for n in names if n.lower().endswith((".html",".htm"))]
+              print("HTML_FILES", htmls[:30])
+              for hn in htmls[:12]:
+                  raw = z.read(hn).decode("utf-8", "replace")
+                  refs = re.findall(r'''(?:src|href|data-src|poster)\s*=\s*["']([^"']+)["']''', raw, re.I)
+                  refs += re.findall(r'''url\(\s*["']?([^)"']+)''', raw, re.I)
+                  print("\nHTML", hn, "REF_COUNT", len(refs))
+                  for ref in refs[:180]:
+                      if re.search(r'\.(?:png|jpe?g|webp|gif|avif|svg)(?:[?#].*)?$', ref, re.I) or "image" in ref.lower() or "photo" in ref.lower():
+                          clean = ref.split("?",1)[0].split("#",1)[0]
+                          candidates = [clean.lstrip("./"), str(pathlib.PurePosixPath(hn).parent / clean)]
+                          found = next((c for c in candidates if c in names), None)
+                          print("REF", ref, "=>", "FOUND:"+found if found else "MISSING")
+          PY
