@@ -3,8 +3,6 @@ name: Diagnose magazine image assets
 on:
   push:
     branches: [main]
-    paths:
-      - '.github/workflows/diagnose-magazine-assets.yml'
   workflow_dispatch:
 permissions:
   contents: read
