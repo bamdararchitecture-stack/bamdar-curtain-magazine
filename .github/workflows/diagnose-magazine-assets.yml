@@ -1,4 +1,5 @@
 name: Diagnose magazine image assets
+# Diagnostic workflow for validating archive image references.
 on:
   push:
     branches: [main]
@@ -16,29 +17,26 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, re, pathlib, collections
-          zpath = pathlib.Path("bamdar-curtain-magazine-seo.zip")
-          print("ZIP_EXISTS", zpath.exists(), "SIZE", zpath.stat().st_size if zpath.exists() else 0)
-          if not zpath.exists():
-              raise SystemExit("ZIP not found at repository root")
+          import zipfile, re, pathlib
+          zpath = pathlib.Path('bamdar-curtain-magazine-seo.zip')
+          print('ZIP_EXISTS', zpath.exists(), 'SIZE', zpath.stat().st_size if zpath.exists() else 0)
+          if not zpath.exists(): raise SystemExit('ZIP missing')
           with zipfile.ZipFile(zpath) as z:
-              names = z.namelist()
-              print("ENTRY_COUNT", len(names))
-              imgs = [n for n in names if re.search(r'\.(?:png|jpe?g|webp|gif|avif|svg)$', n, re.I)]
-              print("IMAGE_FILE_COUNT", len(imgs))
-              print("IMAGE_FILES_SAMPLE")
-              for n in imgs[:160]: print(n, z.getinfo(n).file_size)
-              htmls = [n for n in names if n.lower().endswith((".html",".htm"))]
-              print("HTML_FILES", htmls[:30])
+              names=z.namelist(); print('ENTRY_COUNT',len(names))
+              imgs=[n for n in names if re.search(r'\.(png|jpe?g|webp|gif|avif|svg)$',n,re.I)]
+              print('IMAGE_FILE_COUNT',len(imgs))
+              for n in imgs[:160]: print('IMAGE',n,z.getinfo(n).file_size)
+              htmls=[n for n in names if n.lower().endswith(('.html','.htm'))]
+              print('HTML_FILES',htmls[:30])
               for hn in htmls[:12]:
-                  raw = z.read(hn).decode("utf-8", "replace")
-                  refs = re.findall(r'''(?:src|href|data-src|poster)\s*=\s*["']([^"']+)["']''', raw, re.I)
-                  refs += re.findall(r'''url\(\s*["']?([^)"']+)''', raw, re.I)
-                  print("\nHTML", hn, "REF_COUNT", len(refs))
-                  for ref in refs[:180]:
-                      if re.search(r'\.(?:png|jpe?g|webp|gif|avif|svg)(?:[?#].*)?$', ref, re.I) or "image" in ref.lower() or "photo" in ref.lower():
-                          clean = ref.split("?",1)[0].split("#",1)[0]
-                          candidates = [clean.lstrip("./"), str(pathlib.PurePosixPath(hn).parent / clean)]
-                          found = next((c for c in candidates if c in names), None)
-                          print("REF", ref, "=>", "FOUND:"+found if found else "MISSING")
+                  raw=z.read(hn).decode('utf-8','replace')
+                  refs=re.findall(r"""(?:src|href|data-src|poster)\s*=\s*["']([^"']+)["']""",raw,re.I)
+                  refs+=re.findall(r"""url\(\s*["']?([^)'"]+)""",raw,re.I)
+                  print('HTML',hn,'REF_COUNT',len(refs))
+                  for ref in refs[:200]:
+                      if re.search(r'\.(png|jpe?g|webp|gif|avif|svg)([?#].*)?$',ref,re.I) or 'image' in ref.lower() or 'photo' in ref.lower():
+                          clean=ref.split('?',1)[0].split('#',1)[0]
+                          candidates=[clean.lstrip('./'),str(pathlib.PurePosixPath(hn).parent/clean)]
+                          found=next((c for c in candidates if c in names),None)
+                          print('REF',ref,'=>',('FOUND:'+found) if found else 'MISSING')
           PY
