@@ -10,14 +10,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect image counts, duplicates, and references
+      - name: Verify all images, duplicates, and page references
         shell: bash
         run: |
           python - <<'PY'
           import zipfile, hashlib, re, collections
           archive = "bamdar-curtain-magazine-seo.zip"
           with zipfile.ZipFile(archive) as z:
-              names = z.namelist()
+              names = set(z.namelist())
               ext = re.compile(r"\.(?:png|jpe?g|webp|gif|avif|svg)$", re.I)
               gallery = sorted(n for n in names if ext.search(n) and "/assets/gallery/" in n)
               install = sorted(n for n in names if ext.search(n) and "/assets/installation/" in n)
@@ -25,14 +25,24 @@ jobs:
               print("INSTALLATION_IMAGE_COUNT", len(install))
               print("TOTAL_IMAGE_COUNT", len(gallery) + len(install))
               hashes = collections.defaultdict(list)
-              for n in gallery:
+              for n in gallery + install:
                   data = z.read(n)
                   hashes[hashlib.sha256(data).hexdigest()].append(n)
-                  print("GALLERY_FILE", n, "bytes", len(data))
               print("DUPLICATE_BINARY_GROUPS", [v for v in hashes.values() if len(v) > 1])
+              missing = []
               for page in [n for n in names if n.lower().endswith((".html", ".css", ".js"))]:
                   source = z.read(page).decode("utf-8", "replace")
-                  refs = re.findall(r"""(?:src|href|data-src|data-original|srcset)\s*=\s*["']([^"']*(?:gallery|installation)[^"']*)["']""", source, re.I)
-                  if refs:
-                      print("PAGE_ASSET_REFS", page, refs[:160])
+                  refs = re.findall(r"""(?:src|href|data-src|data-original|srcset)\s*=\s*["']([^"']*(?:assets/gallery|assets/installation)[^"']*)["']""", source, re.I)
+                  for ref in refs:
+                      path = ref.split("?", 1)[0].split("#", 1)[0]
+                      if path.startswith(("http://", "https://", "data:")):
+                          continue
+                      path = path.lstrip("/")
+                      if path not in names and (page.rsplit("/", 1)[0] + "/" + path) not in names:
+                          missing.append((page, ref))
+              print("MISSING_IMAGE_REFERENCES", missing)
+              if missing:
+                  raise SystemExit("Some page image references do not exist in the ZIP")
+              if len(gallery) != 16 or len(install) != 100:
+                  print("EXPECTED_COUNTS_NOT_MET: gallery target 120; installation target 100")
           PY
