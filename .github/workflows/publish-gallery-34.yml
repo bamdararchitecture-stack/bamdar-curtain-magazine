@@ -31,11 +31,11 @@ jobs:
           gallery_dir.mkdir(parents=True, exist_ok=True)
           with zipfile.ZipFile(package) as z:
               candidates = [n for n in z.namelist()
-                            if re.search(r'(^|/)gallery-[0-9]+\\.(webp|jpe?g|png)$', n, re.I)]
+                            if re.search(r'(^|/)gallery-[0-9]+\.(webp|jpe?g|png)$', n, re.I)]
               images = {}
               for n in candidates:
                   base = Path(n).name
-                  m = re.search(r'gallery-(\\d+)\\.', base, re.I)
+                  m = re.search(r'gallery-(\d+)\.', base, re.I)
                   if m:
                       number = int(m.group(1))
                       if number not in images:
@@ -52,7 +52,7 @@ jobs:
               raise SystemExit("Could not locate galleryGrid section in index.html")
           old = html[start:end]
           cards = re.findall(r'<article class="tile"[^>]*>.*?</article>', old, re.S)
-          cards = [c for c in cards if re.search(r'gallery-(?:0[1-9]|1[0-6])\\.webp', c)]
+          cards = [c for c in cards if re.search(r'gallery-(?:0[1-9]|1[0-6])\.webp', c)]
           if len(cards) != 16:
               raise SystemExit(f"Expected 16 original gallery cards, found {len(cards)}")
           additions = []
@@ -72,7 +72,7 @@ jobs:
           index.write_text(html, encoding="utf-8")
           # Validate every displayed gallery path and count.
           check = index.read_text(encoding="utf-8")
-          refs = re.findall(r'<img[^>]+src="(/assets/gallery/gallery-[0-9]+\\.webp)"', check)
+          refs = re.findall(r'<img[^>]+src="(/assets/gallery/gallery-[0-9]+\.webp)"', check)
           if len(refs) != 34 or len(set(refs)) != 34:
               raise SystemExit(f"Gallery markup validation failed: {len(refs)} refs / {len(set(refs))} unique")
           for ref in refs:
