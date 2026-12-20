@@ -7,10 +7,7 @@ PUBLISH_DIR = Path("public")
 SITE_DIR = PUBLISH_DIR / "bamdar-curtain-magazine"
 
 OLD_BALAD_URL = "https://balad.ir/p/3rrlpNqnpZBqeM"
-NEW_BALAD_URL = (
-    "https://balad.ir/location?latitude=35.774495"
-    "&amp;longitude=51.771466&amp;zoom=16.500000"
-)
+NEW_BALAD_URL = "https://balad.ir/p/3rrlpNqnpZBqeM"
 GOOGLE_VERIFICATION_TAG = (
     '<meta name="google-site-verification" '
     'content="KmEp2RUBMBHg2kFMQvUXvUgWsU2NgBti4DGEEK44LXc" />'
@@ -52,7 +49,7 @@ if replacement_count == 0:
         "No previous Balad URL found; refusing to publish without a verified replacement."
     )
 
-print(f"Balad destination updated {replacement_count} time(s).")
+print(f"Approved Balad destination retained in {replacement_count} location(s).")
 print("Updated HTML files:")
 for name in updated_files:
     print(name)
