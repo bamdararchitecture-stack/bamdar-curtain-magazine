@@ -423,3 +423,87 @@ print("Updated HTML files:")
 for name in updated_files:
     print(name)
 print("Google verification tag preserved/added.")
+
+// Present installation tutorials as five-step editorial collages.
+// The source images and their original links remain untouched.
+INSTALLATION_COLLAGE_STYLE = r"""
+<style id="bamdar-installation-collage-style">
+.bamdar-installation-collage{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(112px,1fr));gap:10px!important;margin:18px 0 30px!important;padding:10px!important;border:1px solid #e8e1d3!important;border-radius:20px!important;background:linear-gradient(145deg,#fffefa,#f6f1e7)!important;box-shadow:0 10px 28px rgba(34,54,46,.07)!important;overflow:hidden!important;direction:ltr}
+.bamdar-installation-collage>*{position:relative!important;min-width:0!important;min-height:0!important;margin:0!important;border-radius:13px!important;overflow:hidden!important;background:#eee9df!important}
+.bamdar-installation-collage>*:first-child{grid-column:1/3!important;grid-row:1/3!important}
+.bamdar-installation-collage img{display:block!important;width:100%!important;height:100%!important;min-height:0!important;max-height:none!important;aspect-ratio:auto!important;object-fit:cover!important}
+.bamdar-installation-collage>*:not(:first-child) img{aspect-ratio:1/1!important}
+.bamdar-installation-collage>*:first-child img{aspect-ratio:auto!important}
+.bamdar-installation-collage a{display:block!important}
+.bamdar-installation-collage figcaption,.bamdar-installation-collage .caption{position:absolute!important;inset:auto 0 0!important;padding:8px 10px!important;background:linear-gradient(transparent,rgba(0,0,0,.72))!important;color:#fff!important;font-size:12px!important}
+@media(max-width:600px){
+ .bamdar-installation-collage{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:7px!important;padding:7px!important;border-radius:16px!important;margin:14px 0 22px!important}
+ .bamdar-installation-collage>*:first-child{grid-column:1/3!important;grid-row:auto!important}
+ .bamdar-installation-collage>*:first-child img{aspect-ratio:16/9!important;height:auto!important}
+ .bamdar-installation-collage>*:not(:first-child) img{aspect-ratio:1/1!important;height:auto!important}
+ .bamdar-installation-collage>*{border-radius:10px!important}
+}
+</style>
+""";
+
+INSTALLATION_COLLAGE_SCRIPT = r"""
+<script id="bamdar-installation-collage-script">
+(function(){
+ function buildInstallationCollages(){
+  if(document.documentElement.dataset.bamdarInstallCollages==="done")return;
+  var images=Array.from(document.querySelectorAll('img')).filter(function(img){
+   var src=[img.getAttribute('src'),img.getAttribute('data-src'),img.getAttribute('data-lazy-src'),img.getAttribute('data-original')].filter(Boolean).join(' ');
+   return /(?:^|\/)assets\/installation\//i.test(src);
+  });
+  if(!images.length)return;
+  var containers=new Set();
+  images.forEach(function(img){
+   var node=img.parentElement, chosen=null;
+   while(node&&node!==document.body){
+    var children=Array.from(node.children||[]);
+    var imageCards=children.filter(function(child){return child.matches('img')&&/(?:^|\/)assets\/installation\//i.test(child.getAttribute('src')||'')||child.querySelector('img[src*="/assets/installation/"],img[data-src*="/assets/installation/"],img[data-lazy-src*="/assets/installation/"]');});
+    if(imageCards.length>=5){chosen=node;break;}
+    node=node.parentElement;
+   }
+   if(chosen)containers.add(chosen);
+  });
+  var made=0;
+  containers.forEach(function(container){
+   if(container.closest('.bamdar-installation-collage'))return;
+   var cards=Array.from(container.children).filter(function(child){
+    return (child.matches('img')&&/(?:^|\/)assets\/installation\//i.test(child.getAttribute('src')||''))||
+      !!child.querySelector('img[src*="/assets/installation/"],img[data-src*="/assets/installation/"],img[data-lazy-src*="/assets/installation/"],img[data-original*="/assets/installation/"]');
+   });
+   if(cards.length<5)return;
+   for(var start=0;start+4<cards.length;start+=5){
+    var group=cards.slice(start,start+5), collage=document.createElement('div');
+    collage.className='bamdar-installation-collage';
+    collage.setAttribute('role','group');
+    collage.setAttribute('aria-label','کلاژ پنج مرحله نصب پرده');
+    group[0].parentNode.insertBefore(collage,group[0]);
+    group.forEach(function(card,index){
+     collage.appendChild(card);
+     var image=card.matches('img')?card:card.querySelector('img');
+     if(image){image.loading=index===0?'eager':'lazy';image.decoding='async';image.alt=image.alt||('مرحله '+(index+1)+' نصب پرده');}
+    });
+    made++;
+   }
+  });
+  if(made){document.documentElement.dataset.bamdarInstallCollages='done';document.documentElement.dataset.bamdarInstallCollageCount=String(made);}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',buildInstallationCollages);else buildInstallationCollages();
+ window.addEventListener('load',buildInstallationCollages);
+})();
+</script>
+""";
+
+for html_file in SITE_DIR.rglob("*.html"):
+    page = html_file.read_text(encoding="utf-8")
+    if "/assets/installation/" not in page or 'id="bamdar-installation-collage-script"' in page:
+        continue
+    page, style_count = re.subn(r"</head\s*>", lambda match: INSTALLATION_COLLAGE_STYLE + chr(10) + match.group(0), page, count=1, flags=re.IGNORECASE)
+    page, script_count = re.subn(r"</body\s*>", lambda match: INSTALLATION_COLLAGE_SCRIPT + chr(10) + match.group(0), page, count=1, flags=re.IGNORECASE)
+    if style_count != 1 or script_count != 1:
+        raise SystemExit(f"Could not add installation collage layout to {html_file.relative_to(SITE_DIR)}")
+    html_file.write_text(page, encoding="utf-8")
+    print(f"Added responsive five-step installation collages to {html_file.relative_to(SITE_DIR)}")
