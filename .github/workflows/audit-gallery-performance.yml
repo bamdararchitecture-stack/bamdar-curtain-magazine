@@ -168,7 +168,7 @@ jobs:
             await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:180,downloadThroughput:1.2*1024*1024/8,uploadThroughput:500*1024/8,connectionType:'cellular4g'});
             const errors=[],bad=[],imageResponses=[];
             page.on('pageerror',e=>errors.push(e.message));
-            page.on('response',r=>{if(/assets\\/installation|installation.*optimized/i.test(r.url())) imageResponses.push({status:r.status(),url:r.url(),type:r.request().resourceType()});});
+            page.on('response',r=>{if(/assets\/installation|installation.*optimized/i.test(r.url())) imageResponses.push({status:r.status(),url:r.url(),type:r.request().resourceType()});});
             page.on('requestfailed',r=>bad.push({url:r.url(),error:r.failure()?.errorText}));
             const started=Date.now();
             const response=await page.goto('https://bamdarparde.ir/articles/installation.html?speedtest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
