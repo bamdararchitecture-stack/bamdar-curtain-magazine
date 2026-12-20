@@ -206,3 +206,5 @@ jobs:
           name: bamdar-mobile-diagnostic
           path: mobile-home.png
           if-no-files-found: ignore
+
+# Re-run live Android viewport checks after the four-asset audit.
