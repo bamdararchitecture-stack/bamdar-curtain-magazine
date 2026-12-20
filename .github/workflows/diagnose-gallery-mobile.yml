@@ -1,0 +1,79 @@
+name: Diagnose gallery on Android-sized mobile browser
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/diagnose-gallery-mobile.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Chromium
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund playwright >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+      - name: Test production with Android mobile viewport and user agent
+        run: |
+          node - <<'JS'
+          const { chromium } = require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const context=await browser.newContext({
+              viewport:{width:360,height:780},
+              deviceScaleFactor:3,
+              isMobile:true,
+              hasTouch:true,
+              userAgent:'Mozilla/5.0 (Linux; Android 10; Hisense Infinity H50 ZOOM) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+            });
+            const page=await context.newPage();
+            const errors=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            page.on('response',r=>{if(r.status()>=400)errors.push('HTTP '+r.status()+' '+r.url())});
+            const response=await page.goto('https://bamdarparde.ir/?mobile_diag=20261220',{waitUntil:'domcontentloaded',timeout:60000});
+            await page.waitForSelector('#galleryGrid .tile',{timeout:30000});
+            await page.waitForFunction(()=>document.querySelectorAll('#galleryGrid .tile').length===120,{timeout:30000});
+            const initial=await page.evaluate(()=>{
+              const grid=document.querySelector('#galleryGrid');
+              const imgs=[...document.querySelectorAll('#galleryGrid img')];
+              const rect=grid?.getBoundingClientRect();
+              const style=grid?getComputedStyle(grid):null;
+              return {
+                title:document.title,
+                viewport:{width:innerWidth,height:innerHeight,dpr:devicePixelRatio},
+                grid:{exists:!!grid,display:style?.display,visibility:style?.visibility,width:rect?.width,height:rect?.height},
+                cardCount:document.querySelectorAll('#galleryGrid .tile').length,
+                imageCount:imgs.length,
+                firstImages:imgs.slice(0,5).map(i=>({src:i.currentSrc||i.src,loading:i.loading,complete:i.complete,naturalWidth:i.naturalWidth,display:getComputedStyle(i).display,visibility:getComputedStyle(i).visibility,rect:(()=>{const r=i.getBoundingClientRect();return {w:r.width,h:r.height}})()}))
+              };
+            });
+            await page.screenshot({path:'mobile-gallery-top.png',fullPage:false});
+            const result=await page.locator('#galleryGrid img').evaluateAll(async imgs=>{
+              return await Promise.all(imgs.map(async img=>{
+                img.loading='eager';
+                try { await Promise.race([img.decode(),new Promise((_,rej)=>setTimeout(()=>rej(Error('timeout')),15000))]); }
+                catch(e) {}
+                const r=img.getBoundingClientRect(),s=getComputedStyle(img);
+                return {src:img.currentSrc||img.src,ok:img.naturalWidth>0,naturalWidth:img.naturalWidth,display:s.display,visibility:s.visibility,opacity:s.opacity,rect:{w:r.width,h:r.height}};
+              }));
+            });
+            console.log('HTTP_STATUS',response?.status());
+            console.log('MOBILE_INITIAL',JSON.stringify(initial));
+            console.log('MOBILE_LOADED_COUNT',result.filter(x=>x.ok).length);
+            console.log('MOBILE_FAILED_COUNT',result.filter(x=>!x.ok).length);
+            console.log('MOBILE_INVISIBLE_IMAGES',JSON.stringify(result.filter(x=>x.ok&&(x.display==='none'||x.visibility==='hidden'||Number(x.opacity)===0||x.rect.w===0||x.rect.h===0))));
+            console.log('MOBILE_ERRORS',JSON.stringify(errors));
+            await browser.close();
+            if(!response?.ok()||result.length!==120||result.some(x=>!x.ok)) process.exit(1);
+          })().catch(e=>{console.error('MOBILE_DIAG_FAILED',e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mobile-gallery-diagnostic
+          path: mobile-gallery-top.png
+          if-no-files-found: ignore
