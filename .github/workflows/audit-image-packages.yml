@@ -1,0 +1,63 @@
+name: Audit all magazine image packages
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/audit-image-packages.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect all image archives without changing production files
+        shell: bash
+        run: |
+          python -m pip install --quiet pillow
+          python - <<'PY'
+          import zipfile, hashlib, collections, os
+          from io import BytesIO
+          from PIL import Image
+          archives = [
+              "bamdar-curtain-magazine-seo.zip",
+              "bamdar-gallery-crops-086-upscaled.zip",
+              "bamdar-consolidated-image-package-2026-12-20-1.zip",
+              "bamdar-100-cropped-installation-images.zip",
+          ]
+          for archive in archives:
+              if not os.path.exists(archive):
+                  print("ARCHIVE_MISSING", archive)
+                  continue
+              print("\\n===== ARCHIVE", archive, "=====")
+              with zipfile.ZipFile(archive) as z:
+                  files = [n for n in z.namelist() if not n.endswith("/")]
+                  images = [n for n in files if n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif",".gif"))]
+                  hashes = collections.defaultdict(list)
+                  groups = collections.Counter()
+                  valid = 0
+                  bad = []
+                  for name in images:
+                      data = z.read(name)
+                      hashes[hashlib.sha256(data).hexdigest()].append(name)
+                      low = name.lower()
+                      if "installation" in low or "install" in low:
+                          groups["installation"] += 1
+                      elif "gallery" in low or "curtain" in low or "crop" in low:
+                          groups["gallery_or_curtain"] += 1
+                      else:
+                          groups["other"] += 1
+                      try:
+                          im = Image.open(BytesIO(data)); im.verify(); valid += 1
+                      except Exception as e:
+                          bad.append((name, str(e)))
+                  print("FILE_COUNT", len(files))
+                  print("IMAGE_COUNT", len(images))
+                  print("VALID_IMAGE_COUNT", valid)
+                  print("UNIQUE_BINARY_IMAGE_COUNT", len(hashes))
+                  print("DUPLICATE_BINARY_GROUPS", [v for v in hashes.values() if len(v)>1][:30])
+                  print("CATEGORY_COUNTS", dict(groups))
+                  print("BAD_IMAGES", bad[:20])
+                  print("IMAGE_PATH_SAMPLE", images[:35])
+          PY
