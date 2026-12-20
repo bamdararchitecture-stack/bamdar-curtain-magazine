@@ -7,7 +7,7 @@ PUBLISH_DIR = Path("public")
 SITE_DIR = PUBLISH_DIR / "bamdar-curtain-magazine"
 
 OLD_BALAD_URL = "https://balad.ir/p/3rrlpNqnpZBqeM"
-NEW_BALAD_URL = "https://balad.ir/p/3rrlpNqnpZBqeM"
+NEW_BALAD_URL = "https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000"
 GOOGLE_VERIFICATION_TAG = (
     '<meta name="google-site-verification" '
     'content="KmEp2RUBMBHg2kFMQvUXvUgWsU2NgBti4DGEEK44LXc" />'
@@ -43,7 +43,7 @@ for html_file in SITE_DIR.rglob("*.html"):
         if GOOGLE_VERIFICATION_TAG not in source:
             raise SystemExit("Could not insert Google verification tag.")
     if html_file == SITE_DIR / "index.html":
-        navigation_button = """<a id="bamdar-home-navigation" href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#075b50;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 5px 20px rgba(0,0,0,.24);border:1px solid #d5b66b;">⌖ مسیریابی تا فروشگاه</a>"""
+        navigation_button = """<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#075b50;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 5px 20px rgba(0,0,0,.24);border:1px solid #d5b66b;">⌖ مسیریابی تا فروشگاه</a>"""
         if 'id="bamdar-home-navigation"' not in source:
             source, inserted = re.subn(
                 r"</body\s*>",
