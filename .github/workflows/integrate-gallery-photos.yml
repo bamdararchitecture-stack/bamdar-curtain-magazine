@@ -36,6 +36,21 @@ jobs:
           current={}
           for p in gallery.glob("gallery-*.webp"):
               current[sha(p.read_bytes())]=p.name
+          existing_gallery=sorted(gallery.glob("gallery-*.webp"))
+          if len(existing_gallery)==120 and len(current)==120:
+              from io import BytesIO
+              for image_path in existing_gallery:
+                  with Image.open(image_path) as image:
+                      image.verify()
+              installation=index.parent/"assets"/"installation"
+              installation_files=[p for p in installation.rglob("*") if p.is_file() and p.suffix.lower() in (".webp",".png",".jpg",".jpeg",".avif")]
+              if len(installation_files)<100:
+                  raise SystemExit(f"Gallery is complete but only {len(installation_files)} installation images exist")
+              print("GALLERY_ALREADY_COMPLETE",len(existing_gallery))
+              print("GALLERY_UNIQUE_SHA256",len(current))
+              print("INSTALLATION_IMAGES_PRESERVED",len(installation_files))
+              print("IDEMPOTENT_SKIP_SOURCE_EXTRACTION")
+              raise SystemExit(0)
           if len(current)<12: raise SystemExit(f"Expected at least 12 original gallery photos, found {len(current)}")
           selected=[]
           seen=set(current)
@@ -105,5 +120,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add bamdar-curtain-magazine-seo.zip
-          git commit -m "Add 120 unique gallery photos and remove repeated image cycling"
-          git push
+          if git diff --cached --quiet; then
+            echo "No archive changes required."
+          else
+            git commit -m "Add 120 unique gallery photos and remove repeated image cycling"
+            git push
+          fi
