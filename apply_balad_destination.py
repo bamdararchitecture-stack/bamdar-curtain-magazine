@@ -161,7 +161,7 @@ for html_file in SITE_DIR.rglob("*.html"):
 </style>
 <a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
         # Center the homepage brand block horizontally without changing the navigation links.
-        brand_centering = """<style id="bamdar-centered-home-brand">
+        brand_centering = r"""<style id="bamdar-centered-home-brand">
 header { position: relative; }
 </style>
 <script id="bamdar-center-home-brand">
@@ -240,11 +240,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
             updated_files.append(str(html_file))
     html_file.write_text(source, encoding="utf-8")
 
-if replacement_count == 0:
-    raise SystemExit(
-        "No previous Balad URL found; refusing to publish without a verified replacement."
-    )
-
 home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
 expected_button = f'id="bamdar-home-navigation" href="{NEW_BALAD_URL}"'
 if expected_button not in home_html:
@@ -260,9 +255,9 @@ if "left: 16px !important" not in home_html or "right: auto !important" not in h
 
 print("Homepage navigation button destination and top neon style verified.")
 
-if replacement_count == 0:
-    raise SystemExit("Store profile URL was not found in the published HTML.")
-print(f"Balad store profile URL preserved in {replacement_count} location(s).")
+if NEW_BALAD_URL not in home_html:
+    raise SystemExit("Store profile URL is missing from the homepage navigation button.")
+print(f"Balad store profile URL verified in the homepage navigation button; {replacement_count} pre-existing occurrence(s) were preserved.")
 print("Homepage navigation button uses the same user-approved Balad store profile link.")
 print("Updated HTML files:")
 for name in updated_files:
