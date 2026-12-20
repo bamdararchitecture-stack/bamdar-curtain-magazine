@@ -64,7 +64,8 @@ jobs:
                   f'<div class="tileText"><span class="tag">نمونه تصویری · {category}</span><b>{title}</b>'
                   f'<small>تصویر الهام‌بخش برای بررسی مدل، بافت و ترکیب رنگ</small></div></button></article>'
               )
-          rebuilt = '<div class="gallery" id="galleryGrid">' + ''.join(cards) + '</div>'          html = html[:start] + rebuilt + html[end:]
+          rebuilt = '<div class="gallery" id="galleryGrid">' + ''.join(cards) + '</div>'
+          html = html[:start] + rebuilt + html[end:]
           html = re.sub(r'گالری تصویری [0-9]+ نمونه', 'گالری تصویری ۳۴ نمونه', html)
           html = re.sub(r'گالری تصویری [^<]{0,100}', 'گالری تصویری ۳۴ نمونه', html, count=0) if False else html
           index.write_text(html, encoding="utf-8")
