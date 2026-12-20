@@ -19,151 +19,136 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-audit --no-fund playwright >/dev/null 2>&1
           npx playwright install --with-deps chromium >/dev/null 2>&1
-      - name: Test live magazine on Android-sized viewport
+      - name: Diagnose live magazine on Android-sized viewport
         run: |
           node - <<'JS'
           const { chromium } = require('playwright');
           (async () => {
             const browser = await chromium.launch({headless:true});
             const context = await browser.newContext({
-              viewport:{width:360,height:780},
-              deviceScaleFactor:3,
-              isMobile:true,
-              hasTouch:true,
+              viewport:{width:360,height:780}, deviceScaleFactor:3,
+              isMobile:true, hasTouch:true,
               userAgent:'Mozilla/5.0 (Linux; Android 10; Hisense Infinity H50 ZOOM) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
             });
             const page = await context.newPage();
             const failures = [];
+            const httpErrors = [];
             page.on('pageerror', e => failures.push('JS: '+e.message));
             page.on('response', r => {
               if (r.status() >= 400 && new URL(r.url()).hostname === 'bamdarparde.ir')
-                failures.push('HTTP '+r.status()+' '+r.url());
+                httpErrors.push({status:r.status(),url:r.url()});
             });
 
-            const response = await page.goto('https://bamdarparde.ir/?mobile_diag=20261221', {
+            const response = await page.goto('https://bamdarparde.ir/?mobile_diag='+Date.now(), {
               waitUntil:'domcontentloaded', timeout:60000
             });
             if (!response || !response.ok()) throw new Error('Homepage did not return HTTP 200');
-            await page.waitForSelector('#galleryGrid .tile', {timeout:30000});
-            await page.waitForFunction(
-              () => document.querySelectorAll('#galleryGrid .tile').length === 120,
-              {timeout:30000}
+            await page.waitForSelector('#galleryGrid', {timeout:30000});
+            await page.waitForTimeout(6000);
+
+            const initial = await page.evaluate(() => ({
+              title:document.title,
+              readyState:document.readyState,
+              viewportWidth:innerWidth,
+              documentWidth:document.documentElement.scrollWidth,
+              galleryGridExists:!!document.querySelector('#galleryGrid'),
+              galleryHTML:document.querySelector('#galleryGrid')?.innerHTML.slice(0,1200) || '',
+              tileCount:document.querySelectorAll('#galleryGrid .tile').length,
+              imageCount:document.querySelectorAll('#galleryGrid img').length,
+              galleryImages:[...document.querySelectorAll('#galleryGrid img')].slice(0,12).map(i=>({
+                src:i.getAttribute('src'), dataSrc:i.getAttribute('data-src'),
+                loading:i.loading, naturalWidth:i.naturalWidth
+              }))
+            }));
+
+            await page.evaluate(async () => {
+              const imgs=[...document.querySelectorAll('#galleryGrid img')];
+              imgs.forEach(i=>i.loading='eager');
+              for(let y=0;y<document.body.scrollHeight;y+=Math.max(500,innerHeight-100)){
+                window.scrollTo(0,y);
+                await new Promise(r=>setTimeout(r,150));
+              }
+              window.scrollTo(0,0);
+            });
+            await page.waitForTimeout(10000);
+
+            const gallery = await page.locator('#galleryGrid img').evaluateAll(imgs =>
+              imgs.map(img => {
+                const r=img.getBoundingClientRect(), s=getComputedStyle(img);
+                return {
+                  src:img.currentSrc||img.src,
+                  loaded:img.naturalWidth>0,
+                  naturalWidth:img.naturalWidth,
+                  visible:s.display!=='none' && s.visibility!=='hidden' &&
+                    Number(s.opacity)>0 && r.width>0 && r.height>0
+                };
+              })
             );
 
-            const gallery = await page.locator('#galleryGrid img').evaluateAll(async imgs => {
-              return await Promise.all(imgs.map(async img => {
-                img.loading = 'eager';
-                try {
-                  await Promise.race([
-                    img.decode(),
-                    new Promise((_, reject) => setTimeout(() => reject(Error('timeout')), 15000))
-                  ]);
-                } catch (_) {}
-                const rect = img.getBoundingClientRect();
-                const style = getComputedStyle(img);
-                return {
-                  src:img.currentSrc || img.src,
-                  loaded:img.naturalWidth > 0,
-                  naturalWidth:img.naturalWidth,
-                  visible:style.display !== 'none' && style.visibility !== 'hidden' &&
-                    Number(style.opacity) > 0 && rect.width > 0 && rect.height > 0
-                };
-              }));
-            });
-
             const homeChecks = await page.evaluate(() => {
-              const route = document.querySelector('#bamdar-home-navigation');
-              const menuButton = document.querySelector('#bamdar-menu-toggle');
-              const panel = document.querySelector('#bamdar-menu-panel');
+              const route=document.querySelector('#bamdar-home-navigation');
+              const button=document.querySelector('#bamdar-menu-toggle');
+              const panel=document.querySelector('#bamdar-menu-panel');
               return {
-                title:document.title,
-                viewportWidth:innerWidth,
+                title:document.title, viewportWidth:innerWidth,
                 documentWidth:document.documentElement.scrollWidth,
-                route:{
-                  exists:!!route,
-                  href:route?.href || null,
-                  position:route ? getComputedStyle(route).position : null,
-                  left:route?.getBoundingClientRect().left ?? null,
-                  top:route?.getBoundingClientRect().top ?? null
-                },
-                menu:{
-                  buttonExists:!!menuButton,
-                  panelExists:!!panel,
-                  buttonVisible:!!menuButton && getComputedStyle(menuButton).display !== 'none',
-                  linkCount:panel?.querySelectorAll('a[href]').length || 0
-                },
-                galleryTiles:document.querySelectorAll('#galleryGrid .tile').length
+                route:{exists:!!route,href:route?.href||null,
+                  position:route?getComputedStyle(route).position:null,
+                  left:route?.getBoundingClientRect().left??null,
+                  top:route?.getBoundingClientRect().top??null},
+                menu:{buttonExists:!!button,panelExists:!!panel,
+                  buttonVisible:!!button&&getComputedStyle(button).display!=='none',
+                  linkCount:panel?.querySelectorAll('a[href]').length||0},
+                tileCount:document.querySelectorAll('#galleryGrid .tile').length
               };
             });
-
             await page.screenshot({path:'mobile-home.png',fullPage:false});
-            if (homeChecks.documentWidth > homeChecks.viewportWidth + 1)
-              failures.push('Homepage horizontal overflow');
-            if (homeChecks.route.href !== 'https://balad.ir/p/3rrlpNqnpZBqeM')
-              failures.push('Balad route button URL mismatch');
-            if (!homeChecks.route.exists || homeChecks.route.position !== 'fixed' ||
-                homeChecks.route.left > 24 || homeChecks.route.top > 30)
-              failures.push('Balad route button is not visible at the top-left');
-            if (!homeChecks.menu.buttonExists || !homeChecks.menu.panelExists ||
-                !homeChecks.menu.buttonVisible || homeChecks.menu.linkCount < 2)
-              failures.push('Main hamburger menu or its links are missing');
 
-            if (homeChecks.menu.buttonExists) {
+            if(homeChecks.documentWidth>homeChecks.viewportWidth+1) failures.push('Homepage horizontal overflow');
+            if(homeChecks.route.href!=='https://balad.ir/p/3rrlpNqnpZBqeM') failures.push('Balad route button URL mismatch');
+            if(!homeChecks.route.exists||homeChecks.route.position!=='fixed'||homeChecks.route.left>24||homeChecks.route.top>30)
+              failures.push('Balad route button is not visible at the top-left');
+            if(!homeChecks.menu.buttonExists||!homeChecks.menu.panelExists||!homeChecks.menu.buttonVisible||homeChecks.menu.linkCount<2)
+              failures.push('Main hamburger menu or its links are missing');
+            if(homeChecks.menu.buttonExists){
               await page.locator('#bamdar-menu-toggle').click();
-              const opened = await page.locator('#bamdar-menu-panel').evaluate(el =>
-                el.classList.contains('open') && getComputedStyle(el).display !== 'none'
-              );
-              if (!opened) failures.push('Hamburger menu does not open');
+              const opened=await page.locator('#bamdar-menu-panel').evaluate(el=>
+                el.classList.contains('open')&&getComputedStyle(el).display!=='none');
+              if(!opened) failures.push('Hamburger menu does not open');
             }
 
-            const articleResults = [];
-            for (const path of [
-              '/articles/buying-guide.html',
-              '/articles/installation.html',
-              '/articles/cleaning.html'
-            ]) {
-              const articleResponse = await page.goto('https://bamdarparde.ir'+path, {
-                waitUntil:'domcontentloaded', timeout:60000
-              });
-              const result = await page.evaluate(async () => {
-                const imgs = [...document.images].filter(img =>
-                  img.src.startsWith(location.origin + '/')
-                );
-                const checks = await Promise.all(imgs.map(async img => {
-                  img.loading = 'eager';
-                  try {
-                    await Promise.race([
-                      img.decode(),
-                      new Promise((_, reject) => setTimeout(() => reject(Error('timeout')), 15000))
-                    ]);
-                  } catch (_) {}
-                  return {src:img.currentSrc || img.src, loaded:img.naturalWidth > 0};
-                }));
-                return {
-                  title:document.title,
-                  width:innerWidth,
-                  documentWidth:document.documentElement.scrollWidth,
-                  localImages:checks,
-                  failedImages:checks.filter(x => !x.loaded)
-                };
+            const articleResults=[];
+            for(const path of ['/articles/buying-guide.html','/articles/installation.html','/articles/cleaning.html']){
+              const articleResponse=await page.goto('https://bamdarparde.ir'+path,{waitUntil:'domcontentloaded',timeout:60000});
+              const result=await page.evaluate(async()=>{
+                const imgs=[...document.images].filter(i=>i.src.startsWith(location.origin+'/'));
+                imgs.forEach(i=>i.loading='eager');
+                await Promise.all(imgs.map(i=>Promise.race([
+                  i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,10000))
+                ])));
+                const checks=imgs.map(i=>({src:i.currentSrc||i.src,loaded:i.naturalWidth>0}));
+                return {title:document.title,width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                  localImageCount:checks.length,failedImages:checks.filter(i=>!i.loaded)};
               });
               articleResults.push({path,status:articleResponse?.status(),...result});
-              if (!articleResponse?.ok()) failures.push('Article did not return HTTP 200: '+path);
-              if (result.documentWidth > result.width + 1) failures.push('Article horizontal overflow: '+path);
-              if (result.failedImages.length) failures.push('Article has broken local images: '+path);
+              if(!articleResponse?.ok()) failures.push('Article did not return HTTP 200: '+path);
+              if(result.documentWidth>result.width+1) failures.push('Article horizontal overflow: '+path);
+              if(result.failedImages.length) failures.push('Article has broken local images: '+path);
             }
 
+            console.log('INITIAL_DOM',JSON.stringify(initial));
             console.log('HOME_CHECKS',JSON.stringify(homeChecks));
             console.log('GALLERY_TOTAL',gallery.length);
             console.log('GALLERY_LOADED',gallery.filter(x=>x.loaded).length);
             console.log('GALLERY_FAILED',JSON.stringify(gallery.filter(x=>!x.loaded)));
             console.log('GALLERY_INVISIBLE',JSON.stringify(gallery.filter(x=>x.loaded&&!x.visible)));
             console.log('ARTICLE_CHECKS',JSON.stringify(articleResults));
+            console.log('HTTP_ERRORS',JSON.stringify(httpErrors));
             console.log('MOBILE_FAILURES',JSON.stringify(failures));
             await browser.close();
 
-            if (gallery.length !== 120 || gallery.some(x=>!x.loaded || !x.visible) || failures.length)
-              process.exit(1);
+            if(gallery.length!==120) failures.push('Expected 120 gallery img elements; observed '+gallery.length);
+            if(gallery.some(x=>!x.loaded||!x.visible)||failures.length||httpErrors.length) process.exit(1);
           })().catch(e=>{console.error('MOBILE_DIAGNOSTIC_FAILED',e);process.exit(1)});
           JS
       - uses: actions/upload-artifact@v4
