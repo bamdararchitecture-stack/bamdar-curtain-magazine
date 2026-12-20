@@ -109,8 +109,24 @@ jobs:
             console.log('INSTALLATION_ALL_IMAGES',JSON.stringify(all));
             console.log('REQUEST_FAILURES',JSON.stringify(bad));
             console.log('JAVASCRIPT_ERRORS',JSON.stringify(errors));
-            await browser.close();
             if(all.images!==100||all.loaded!==100||all.broken.length||all.webpCount!==100||cardResults.length!==20||cardResults.some(x=>x.loaded!==5)||bad.length||errors.length)
-              process.exit(1);
+              throw new Error('Normal image delivery checks failed');
+            // Simulate a stale/missing WebP at the CDN edge and verify the original image appears.
+            const fallbackPage=await context.newPage();
+            await fallbackPage.route('**/installation-01.optimized.webp*',route=>route.fulfill({status:503,contentType:'text/plain',body:'simulated optimized image failure'}));
+            const fallbackResponse=await fallbackPage.goto('https://bamdarparde.ir/articles/installation.html?fallbacktest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+            if(!fallbackResponse?.ok()) throw new Error('Fallback test page HTTP status '+fallbackResponse?.status());
+            await fallbackPage.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
+            await fallbackPage.waitForFunction(()=>{
+              const img=document.querySelector('#bamdar-installation-tutorials .bamdar-installation-tutorial img');
+              return !!img && img.naturalWidth>0 && img.currentSrc===new URL(img.dataset.originalSrc,location.href).href;
+            },{timeout:15000});
+            const fallback=await fallbackPage.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial img').first().evaluate(img=>({
+              loaded:img.naturalWidth>0,src:img.currentSrc,fallback:img.dataset.originalSrc
+            }));
+            console.log('INSTALLATION_ORIGINAL_FALLBACK',JSON.stringify(fallback));
+            if(!fallback.loaded||fallback.src!==new URL(fallback.fallback,'https://bamdarparde.ir/articles/installation.html').href)
+              throw new Error('Original image fallback did not load after simulated WebP failure');
+            await browser.close();
           })().catch(e=>{console.error('INSTALLATION_SPEED_FAILED',e);process.exit(1)});
           JS
