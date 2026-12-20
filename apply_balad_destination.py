@@ -147,6 +147,47 @@ for html_file in SITE_DIR.rglob("*.html"):
 }
 </style>
 <a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
+        # Center the homepage brand block horizontally without changing the navigation links.
+        brand_centering = """<style id="bamdar-centered-home-brand">
+header { position: relative; }
+</style>
+<script id="bamdar-center-home-brand">
+(function () {
+  function centerBrand() {
+    var roots = Array.prototype.slice.call(document.querySelectorAll('header, .header, .site-header, .topbar, .navbar'));
+    var scope = roots.find(function (el) { var t = el.innerText || ''; return t.indexOf('BAMDAR CURTAIN MAGAZINE') !== -1 && t.indexOf('بامدار') !== -1; }) || document.body;
+    var candidates = Array.prototype.slice.call(scope.querySelectorAll('*')).filter(function (el) {
+      var t = (el.innerText || '').replace(/\s+/g, ' ').trim();
+      return t.indexOf('BAMDAR CURTAIN MAGAZINE') !== -1 && t.indexOf('بامدار') !== -1;
+    });
+    candidates.sort(function (a, b) { return a.querySelectorAll('*').length - b.querySelectorAll('*').length; });
+    var brand = candidates[0];
+    if (!brand) return;
+    var host = brand.closest('header') || brand.parentElement;
+    if (host && window.getComputedStyle(host).position === 'static') host.style.setProperty('position', 'relative');
+    brand.style.setProperty('position', 'absolute', 'important');
+    brand.style.setProperty('left', '50%', 'important');
+    brand.style.setProperty('right', 'auto', 'important');
+    brand.style.setProperty('top', '50%', 'important');
+    brand.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
+    brand.style.setProperty('text-align', 'center', 'important');
+    brand.style.setProperty('width', 'max-content', 'important');
+    brand.style.setProperty('max-width', 'calc(100vw - 32px)', 'important');
+    brand.style.setProperty('z-index', '3', 'important');
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', centerBrand); else centerBrand();
+  window.addEventListener('load', centerBrand);
+})();
+</script>""";
+        if 'id="bamdar-center-home-brand"' not in source:
+            source, centered = re.subn(
+                r"</body\s*>",
+                lambda match: brand_centering + chr(10) + match.group(0),
+                source, count=1, flags=re.IGNORECASE,
+            )
+            if centered != 1:
+                raise SystemExit("Could not insert centered homepage brand styling.")
+            updated_files.append(str(html_file))
         if 'id="bamdar-home-navigation"' not in source:
             source, inserted = re.subn(
                 r"</body\s*>",
