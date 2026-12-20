@@ -1,0 +1,23 @@
+name: Inspect gallery source references
+on:
+  workflow_dispatch:
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect gallery generation code
+        run: |
+          python - <<'PY'
+          import zipfile,re
+          with zipfile.ZipFile("bamdar-curtain-magazine-seo.zip") as z:
+              for n in z.namelist():
+                  if n.lower().endswith((".html",".js")):
+                      s=z.read(n).decode("utf-8","replace")
+                      lines=s.splitlines()
+                      hits=[(i+1,x[:500]) for i,x in enumerate(lines)
+                            if "gallery-" in x or "assets/gallery" in x or "galleryImages" in x]
+                      if hits:
+                          print("FILE",n)
+                          for i,x in hits[:40]: print("LINE",i,x)
+          PY
