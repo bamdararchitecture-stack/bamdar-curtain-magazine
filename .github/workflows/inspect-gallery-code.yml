@@ -22,4 +22,12 @@ jobs:
                       if hits:
                           print("FILE",n)
                           for i,x in hits[:50]: print("LINE",i,x)
+                      if n.endswith("index.html"):
+                          print("GALLERY_GENERATOR_CONTEXT")
+                          for i in range(103,122): print("CTX",i+1,lines[i][:1200])
+              for archive in ["bamdar-gallery-crops-086-upscaled.zip","bamdar-consolidated-image-package-2026-12-20-1.zip"]:
+                  with zipfile.ZipFile(archive) as z:
+                      names=[n for n in z.namelist() if n.lower().endswith((".webp",".jpg",".jpeg",".png"))]
+                      print("CANDIDATE_ARCHIVE",archive,"COUNT",len(names))
+                      print("CANDIDATE_PATHS",names)
           PY
