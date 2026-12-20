@@ -153,7 +153,9 @@ jobs:
 
             const articleResults=[];
             for(const path of ['/articles/buying-guide.html','/articles/installation.html','/articles/cleaning.html']){
-              const articleResponse=await page.goto('https://bamdarparde.ir'+path,{waitUntil:'domcontentloaded',timeout:60000});
+              const articleResponse=await page.goto('https://bamdarparde.ir'+path,{waitUntil:'load',timeout:60000});
+              await page.waitForFunction(() => [...document.querySelectorAll('link[rel="stylesheet"]')].every(l => l.sheet), {timeout:20000}).catch(()=>{});
+              await page.waitForTimeout(1200);
               const result=await page.evaluate(async()=>{
                 const imgs=[...document.images].filter(i=>i.src.startsWith(location.origin+'/'));
                 imgs.forEach(i=>i.loading='eager');
@@ -165,9 +167,16 @@ jobs:
                   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
                   return {tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'',width:Math.round(r.width),left:Math.round(r.left),right:Math.round(r.right),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,display:s.display,position:s.position,whiteSpace:s.whiteSpace,src:el.getAttribute('src')};
                 }).filter(x=>x.width>innerWidth+1||x.scrollWidth>x.clientWidth+1||x.left< -1||x.right>innerWidth+1).slice(0,30);
-                const css=[...document.styleSheets].map(s=>s.href||'inline');
-                return {title:document.title,viewportWidth:visualViewport?.width||innerWidth,layoutViewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth,
-                  localImageCount:checks.length,failedImages:checks.filter(i=>!i.loaded),overflowNodes,css};
+                const css=[...document.querySelectorAll('link[rel="stylesheet"]')].map(l=>({href:l.href,loaded:!!l.sheet,disabled:l.sheet?.disabled??null}));
+                const hero=document.querySelector('.article-hero-image img');
+                const heroStyle=hero?getComputedStyle(hero):null;
+                const heroRect=hero?.getBoundingClientRect();
+                return {title:document.title,viewportWidth:visualViewport?.width||innerWidth,innerWidth,
+                  clientWidth:document.documentElement.clientWidth,layoutViewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                  localImageCount:checks.length,failedImages:checks.filter(i=>!i.loaded),overflowNodes,css,
+                  hero:hero?{src:hero.currentSrc||hero.src,widthAttribute:hero.getAttribute('width'),naturalWidth:hero.naturalWidth,
+                    renderedWidth:Math.round(heroRect.width),maxWidth:heroStyle.maxWidth,width:heroStyle.width,
+                    figureWidth:Math.round(hero.closest('figure')?.getBoundingClientRect().width||0)}:null};
               });
               articleResults.push({path,status:articleResponse?.status(),...result});
               if(!articleResponse?.ok()) failures.push('Article did not return HTTP 200: '+path);
