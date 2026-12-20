@@ -166,8 +166,9 @@ jobs:
             const cdp=await context.newCDPSession(page);
             await cdp.send('Network.enable');
             await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:180,downloadThroughput:1.2*1024*1024/8,uploadThroughput:500*1024/8,connectionType:'cellular4g'});
-            const errors=[],bad=[];
+            const errors=[],bad=[],imageResponses=[];
             page.on('pageerror',e=>errors.push(e.message));
+            page.on('response',r=>{if(/assets\\/installation|installation.*optimized/i.test(r.url())) imageResponses.push({status:r.status(),url:r.url(),type:r.request().resourceType()});});
             page.on('requestfailed',r=>bad.push({url:r.url(),error:r.failure()?.errorText}));
             const started=Date.now();
             const response=await page.goto('https://bamdarparde.ir/articles/installation.html?speedtest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
@@ -187,11 +188,13 @@ jobs:
               const entries=performance.getEntriesByType('resource'),src=i?.currentSrc||i?.src;
               const e=entries.find(x=>x.name===src);
               return {tutorials:s?.querySelectorAll('.bamdar-installation-tutorial').length||0,images:s?.querySelectorAll('img').length||0,
-                src,loaded:!!i?.naturalWidth,naturalWidth:i?.naturalWidth||0,
+                src,loading:i?.loading,complete:!!i?.complete,loaded:!!i?.naturalWidth,naturalWidth:i?.naturalWidth||0,
                 imageDurationMs:e?Math.round(e.duration):null,transferBytes:e?.transferSize||0,
                 encodedBytes:e?.encodedBodySize||0,webpRequests:entries.filter(x=>/\.webp(?:[?#]|$)/i.test(x.name)).length};
             });
             console.log('FIRST_COLLAGE_SPEED',JSON.stringify({...first,elapsedMs:leadMs}));
+            console.log('IMAGE_RESPONSES',JSON.stringify(imageResponses));
+            console.log('REQUEST_FAILURES',JSON.stringify(bad));
             if(first.tutorials!==20||first.images!==100||!first.loaded||!/\.webp(?:[?#]|$)/i.test(first.src||'')||leadMs>12000)
               throw new Error('First collage speed/format/count check failed');
             await page.evaluate(async()=>{
