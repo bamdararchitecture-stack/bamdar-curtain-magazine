@@ -479,11 +479,16 @@ for group_index in range(20):
     figures = []
     for step_index, image_path in enumerate(group, start=1):
         relative_url = "../" + image_path.relative_to(SITE_DIR).as_posix()
+        # Serve a compressed WebP derivative in the collage while retaining the
+        # original full-resolution file as the tap-to-open destination.
+        optimized_url = optimized_image_url(relative_url, installation_page.parent)
         safe_url = html_escape.escape(relative_url, quote=True)
+        safe_optimized_url = html_escape.escape(optimized_url, quote=True)
         alt = html_escape.escape(f"آموزش نصب پرده، روش {group_index + 1}، مرحله {step_index}", quote=True)
+        eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 and step_index <= 2 else ' loading="lazy" fetchpriority="low"'
         figures.append(
             f'<figure><a href="{safe_url}" target="_blank" rel="noopener">'
-            f'<img src="{safe_url}" alt="{alt}" loading="lazy" decoding="async">'
+            f'<img src="{safe_optimized_url}" alt="{alt}"{eager_attrs} decoding="async">'
             f'<figcaption>مرحله {step_index}</figcaption></a></figure>'
         )
     cards.append(
