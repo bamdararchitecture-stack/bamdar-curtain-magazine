@@ -1,0 +1,214 @@
+name: Build and validate the unified BAMDAR magazine archive
+
+on:
+  push:
+    branches:
+      - integration/bamdar-magazine-unified
+    paths:
+      - .github/workflows/build-unified-magazine.yml
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unify-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install validation tools
+        run: python -m pip install --quiet pillow beautifulsoup4
+      - name: Add Balad profile and validate the complete archive
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, hashlib, re, json, shutil, io
+          from pathlib import Path
+          from collections import defaultdict
+          from PIL import Image
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical archive bamdar-curtain-magazine-seo.zip is missing")
+
+          work = Path("_unified_magazine_work")
+          if work.exists():
+              shutil.rmtree(work)
+          work.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(work)
+
+          index_candidates = list(work.rglob("index.html"))
+          index = next((p for p in index_candidates if p.parent.name == "bamdar-curtain-magazine"), None)
+          if index is None:
+              raise SystemExit("Magazine index.html was not found")
+          root = index.parent
+          balad = "https://balad.ir/p/3rrlpNqnpZBqeM"
+
+          # Add the Balad profile to the homepage contact actions.
+          home = index.read_text(encoding="utf-8")
+          map_anchor = '<a class="btn" href="https://maps.app.goo.gl/Hg91ioHmGfetNK3x6" rel="noopener" target="_blank">مسیریابی فروشگاه روی نقشه</a>'
+          balad_button = f'<a class="btn" href="{balad}" rel="noopener noreferrer" target="_blank" aria-label="مشاهده صفحه پرده‌سرای بامدار در بلد">مشاهده صفحه بامدار در بلد</a>'
+          if balad not in home:
+              if map_anchor not in home:
+                  raise SystemExit("Could not locate the homepage Google Maps action")
+              home = home.replace(map_anchor, map_anchor + balad_button, 1)
+
+          # Add the profile URL to the LocalBusiness structured data.
+          scripts = re.findall(r"<script[^>]*application/ld[+]json[^>]*>(.*?)</script>", home, flags=re.I | re.S)
+          updated_jsonld = False
+          for raw in scripts:
+              try:
+                  data = json.loads(raw)
+              except Exception:
+                  continue
+              if isinstance(data, dict) and data.get("@type") in ("LocalBusiness", "Store", "CurtainStore"):
+                  same_as = data.get("sameAs", [])
+                  if isinstance(same_as, str):
+                      same_as = [same_as]
+                  if balad not in same_as:
+                      same_as.append(balad)
+                  data["sameAs"] = same_as
+                  replacement = '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+                  home = re.sub(r"<script[^>]*application/ld[+]json[^>]*>.*?</script>", lambda _: replacement, home, count=1, flags=re.I | re.S)
+                  updated_jsonld = True
+                  break
+          if not updated_jsonld and balad not in home:
+              raise SystemExit("Could not update LocalBusiness structured data")
+          # If the URL already exists from a prior build, ensure sameAs is still present.
+          if '"sameAs"' not in home and "'sameAs'" not in home:
+              marker = '"hasMap": "https://maps.app.goo.gl/Hg91ioHmGfetNK3x6"'
+              if marker in home:
+                  home = home.replace(marker, marker + ',\n  "sameAs": ["' + balad + '"]', 1)
+
+          # Add a second discoverable link in the footer.
+          footer_marker = '<p>۰۹۱۰۲۱۹۳۰۹۰</p></div></div></footer>'
+          footer_link = f'<p>۰۹۱۰۲۱۹۳۰۹۰</p><p><a href="{balad}" target="_blank" rel="noopener noreferrer">صفحه پرده‌سرای بامدار در بلد</a></p></div></div></footer>'
+          if balad not in home[home.find("<footer"):]:
+              if footer_marker not in home:
+                  raise SystemExit("Could not locate the homepage business footer")
+              home = home.replace(footer_marker, footer_link, 1)
+          index.write_text(home, encoding="utf-8")
+
+          # Add a Balad link to each standalone article contact block.
+          article_files = sorted((root / "articles").glob("*.html"))
+          if len(article_files) != 3:
+              raise SystemExit(f"Expected 3 standalone articles, found {len(article_files)}")
+          for article in article_files:
+              text = article.read_text(encoding="utf-8")
+              if balad not in text:
+                  text, count = re.subn(
+                      r'(<a href="tel:09102193090">۰۹۱۰۲۱۹۳۰۹۰</a>)',
+                      r'\1 · <a href="' + balad + r'" target="_blank" rel="noopener noreferrer">مشاهده صفحه بامدار در بلد</a>',
+                      text, count=1
+                  )
+                  if count != 1:
+                      raise SystemExit(f"Could not add Balad link to {article}")
+              article.write_text(text, encoding="utf-8")
+
+          # Correct the package notes: both local image sets are part of this archive.
+          readme = root / "README-FA.txt"
+          notes = readme.read_text(encoding="utf-8") if readme.exists() else ""
+          notes = notes.replace("نکته گالری: صفحه اصلی فعلی ۱۲۰ کارت گالری می‌سازد؛ بخشی از تصاویر گالری از منابع بیرونی بارگذاری می‌شوند و هنوز ۱۲۰ فایل تصویری محلیِ مستقل در این بسته وجود ندارد. پیش از ادعای تکمیل ۱۲۰ عکس محلی، باید تصاویر نهایی جایگزین شوند.", "تصاویر: این بسته شامل ۱۲۰ تصویر محلی مستقل برای گالری و ۱۰۰ تصویر محلی مستقل برای ۲۰ آموزش نصب (۵ تصویر برای هر آموزش) است.")
+          notes += (
+              "\n\nپروفایل کسب‌وکار بامدار در بلد: " + balad +
+              "\nاین لینک در صفحه اصلی، پابرگ، هر سه مقاله و داده ساختاریافته LocalBusiness ثبت شده است." +
+              "\nاین فایل ZIP تنها بسته انتشار مرجع است؛ Render آن را در مسیر public استخراج می‌کند."
+          )
+          readme.write_text(notes, encoding="utf-8")
+
+          # Validate image count, decodability and byte-level uniqueness.
+          report = {"archive": archive.name, "gallery": {}, "installation": {}, "balad_links": {}, "errors": []}
+          for section, expected in (("gallery", 120), ("installation", 100)):
+              folder = root / "assets" / section
+              files = sorted(p for p in folder.glob("*") if p.suffix.lower() in (".webp", ".png", ".jpg", ".jpeg", ".avif"))
+              hashes = defaultdict(list)
+              invalid = []
+              for file in files:
+                  data = file.read_bytes()
+                  hashes[hashlib.sha256(data).hexdigest()].append(file.name)
+                  try:
+                      with Image.open(io.BytesIO(data)) as image:
+                          image.verify()
+                  except Exception as error:
+                      invalid.append({"file": file.name, "error": str(error)})
+              duplicates = [names for names in hashes.values() if len(names) > 1]
+              report[section] = {
+                  "count": len(files), "expected": expected,
+                  "unique_sha256": len(hashes), "invalid": invalid,
+                  "exact_duplicates": duplicates
+              }
+              if len(files) != expected:
+                  report["errors"].append(f"{section}: expected {expected}, found {len(files)}")
+              if invalid:
+                  report["errors"].append(f"{section}: unreadable images found")
+              if duplicates:
+                  report["errors"].append(f"{section}: exact duplicate image files found")
+
+          # Verify the local image references used by all HTML pages.
+          for page in [index] + article_files:
+              soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+              missing = []
+              for element in soup.find_all(["img", "source"]):
+                  src = element.get("src")
+                  if src and src.startswith("/assets/") and not (root / src.lstrip("/")).is_file():
+                      missing.append(src)
+              if missing:
+                  report["errors"].append(f"{page.name}: missing local assets: {missing[:10]}")
+
+          home_text = index.read_text(encoding="utf-8")
+          report["balad_links"]["homepage"] = home_text.count(balad)
+          report["balad_links"]["articles"] = {p.name: p.read_text(encoding="utf-8").count(balad) for p in article_files}
+          if report["balad_links"]["homepage"] < 3 or any(v < 1 for v in report["balad_links"]["articles"].values()):
+              report["errors"].append("Balad link is missing from one or more required locations")
+
+          sitemap = root / "sitemap.xml"
+          robots = root / "robots.txt"
+          if not sitemap.is_file() or not robots.is_file():
+              report["errors"].append("robots.txt or sitemap.xml is missing")
+          elif "https://bamdarparde.ir/sitemap.xml" not in robots.read_text(encoding="utf-8"):
+              report["errors"].append("robots.txt does not reference the canonical sitemap")
+
+          if report["errors"]:
+              Path("magazine-unification-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+              raise SystemExit(json.dumps(report, ensure_ascii=False, indent=2))
+
+          updated = Path("bamdar-curtain-magazine-seo.updated.zip")
+          with zipfile.ZipFile(updated, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as output:
+              for file in sorted(work.rglob("*")):
+                  if file.is_file():
+                      output.write(file, file.relative_to(work).as_posix())
+          with zipfile.ZipFile(updated) as check:
+              members = check.namelist()
+              if not any(n.endswith("/index.html") for n in members):
+                  raise SystemExit("Repacked archive is missing index.html")
+              if len([n for n in members if "/assets/gallery/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif"))]) != 120:
+                  raise SystemExit("Repacked archive gallery count changed")
+              if len([n for n in members if "/assets/installation/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif"))]) != 100:
+                  raise SystemExit("Repacked archive installation count changed")
+          shutil.move(updated, archive)
+          report["archive_bytes"] = archive.stat().st_size
+          Path("magazine-unification-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("# BAMDAR magazine unified archive\n\n")
+              summary.write("- Gallery images: 120 / 120, valid and byte-unique\n")
+              summary.write("- Installation images: 100 / 100, valid and byte-unique\n")
+              summary.write("- Balad profile: homepage, footer, 3 articles and LocalBusiness structured data\n")
+              summary.write(f"- Archive size: {archive.stat().st_size:,} bytes\n")
+          PY
+      - name: Commit the single canonical archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "Consolidate BAMDAR magazine with Balad profile and verified local images"
+          git push
+      - name: Upload the quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-magazine-unification-report
+          path: magazine-unification-report.json
+          if-no-files-found: ignore
