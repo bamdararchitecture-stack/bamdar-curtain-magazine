@@ -1,0 +1,97 @@
+name: Publish verified 34-image gallery archive
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/publish-gallery-34.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  merge-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge gallery assets into the main magazine archive
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, os, re, shutil, tempfile
+          from pathlib import Path
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          package = Path("bamdar-consolidated-image-package-2026-12-20-1.zip")
+          if not archive.exists() or not package.exists():
+              raise SystemExit("Required source archive or consolidated image package is missing")
+          work = Path("work-magazine")
+          work.mkdir()
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(work)
+          root = work / "bamdar-curtain-magazine"
+          gallery_dir = root / "assets" / "gallery"
+          gallery_dir.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(package) as z:
+              candidates = [n for n in z.namelist()
+                            if re.search(r'(^|/)gallery-[0-9]+\\.(webp|jpe?g|png)$', n, re.I)]
+              images = {}
+              for n in candidates:
+                  base = Path(n).name
+                  m = re.search(r'gallery-(\\d+)\\.', base, re.I)
+                  if m:
+                      number = int(m.group(1))
+                      if number not in images:
+                          images[number] = z.read(n)
+          if len(images) < 34:
+              raise SystemExit(f"Expected 34 gallery files in package, found {len(images)}")
+          for number, data in images.items():
+              (gallery_dir / f"gallery-{number:02d}.webp").write_bytes(data)
+          index = root / "index.html"
+          html = index.read_text(encoding="utf-8")
+          start = html.find('<div class="gallery" id="galleryGrid">')
+          end = html.find('</section>', start)
+          if start < 0 or end < 0:
+              raise SystemExit("Could not locate galleryGrid section in index.html")
+          old = html[start:end]
+          cards = re.findall(r'<article class="tile"[^>]*>.*?</article>', old, re.S)
+          cards = [c for c in cards if re.search(r'gallery-(?:0[1-9]|1[0-6])\\.webp', c)]
+          if len(cards) != 16:
+              raise SystemExit(f"Expected 16 original gallery cards, found {len(cards)}")
+          additions = []
+          for n in range(17, 35):
+              title = f"نمونه پرده و دکوراسیون شماره {n}"
+              src = f"/assets/gallery/gallery-{n:02d}.webp"
+              additions.append(
+                  f'<article class="tile" data-kind="مدرن متنوع"><button data-full="{src}" data-title="{title}">'
+                  f'<img alt="{title}" loading="lazy" src="{src}"/>'
+                  f'<div class="tileText"><span class="tag">نمونه تصویری</span><b>{title}</b>'
+                  f'<small>نمونه تصویری برای الهام از انتخاب مدل و ترکیب رنگ</small></div></button></article>'
+              )
+          rebuilt = '<div class="gallery" id="galleryGrid">' + ''.join(cards + additions) + '</div>'
+          html = html[:start] + rebuilt + html[end:]
+          html = re.sub(r'گالری تصویری [0-9]+ نمونه', 'گالری تصویری ۳۴ نمونه', html)
+          html = re.sub(r'گالری تصویری [^<]{0,100}', 'گالری تصویری ۳۴ نمونه', html, count=0) if False else html
+          index.write_text(html, encoding="utf-8")
+          # Validate every displayed gallery path and count.
+          check = index.read_text(encoding="utf-8")
+          refs = re.findall(r'<img[^>]+src="(/assets/gallery/gallery-[0-9]+\\.webp)"', check)
+          if len(refs) != 34 or len(set(refs)) != 34:
+              raise SystemExit(f"Gallery markup validation failed: {len(refs)} refs / {len(set(refs))} unique")
+          for ref in refs:
+              if not (root / ref.lstrip("/")).exists():
+                  raise SystemExit(f"Missing gallery asset: {ref}")
+          tmp = archive.with_suffix(".zip.tmp")
+          with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as out:
+              for p in root.rglob("*"):
+                  if p.is_file():
+                      out.write(p, p.relative_to(work).as_posix())
+          tmp.replace(archive)
+          print("GALLERY_CARDS", len(refs))
+          print("GALLERY_ASSETS", len(list(gallery_dir.glob("gallery-*"))))
+          print("ARCHIVE_BYTES", archive.stat().st_size)
+          PY
+      - name: Commit updated archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "Publish corrected 34-image magazine gallery" || echo "No archive changes"
+          git push
