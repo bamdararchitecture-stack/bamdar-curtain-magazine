@@ -1,0 +1,117 @@
+name: Audit BAMDAR 16-image mobile gallery performance
+on:
+  push:
+    branches:
+      - audit/gallery-performance
+    paths:
+      - ".github/workflows/audit-gallery-performance.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  gallery-performance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund playwright >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+      - name: Measure live mobile gallery under constrained network
+        run: |
+          node - <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const context = await browser.newContext({
+              viewport:{width:360,height:780}, deviceScaleFactor:3,
+              isMobile:true, hasTouch:true,
+              userAgent:'Mozilla/5.0 (Linux; Android 10; Hisense Infinity H50 ZOOM) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+            });
+            const page = await context.newPage();
+            const cdp = await context.newCDPSession(page);
+            await cdp.send('Network.enable');
+            await cdp.send('Network.emulateNetworkConditions', {
+              offline:false, latency:150, downloadThroughput:1.6*1024*1024/8,
+              uploadThroughput:750*1024/8, connectionType:'cellular4g'
+            });
+            const failures=[];
+            const badResponses=[];
+            page.on('pageerror',e=>failures.push(e.message));
+            page.on('response',r=>{if(r.status()>=400 && new URL(r.url()).hostname==='bamdarparde.ir') badResponses.push({status:r.status(),url:r.url()})});
+            const response=await page.goto('https://bamdarparde.ir/?gallery_perf='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+            if(!response?.ok()) throw new Error('Homepage did not return HTTP 200');
+            await page.waitForSelector('#galleryGrid img',{timeout:30000});
+            await page.waitForTimeout(1000);
+            const firstPaint=await page.evaluate(()=>({
+              title:document.title,
+              viewport:innerWidth,
+              documentWidth:document.documentElement.scrollWidth,
+              tiles:document.querySelectorAll('#galleryGrid .tile').length,
+              images:document.querySelectorAll('#galleryGrid img').length
+            }));
+            await page.evaluate(async()=>{
+              const imgs=[...document.querySelectorAll('#galleryGrid img')];
+              imgs.forEach(i=>i.loading='eager');
+              for(let y=0;y<document.body.scrollHeight;y+=Math.max(450,innerHeight-100)){
+                scrollTo(0,y); await new Promise(r=>setTimeout(r,180));
+              }
+              scrollTo(0,0);
+              await Promise.all(imgs.map(i=>Promise.race([
+                i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,25000))
+              ])));
+            });
+            await page.waitForTimeout(500);
+            const result=await page.evaluate(()=>{
+              const entries=performance.getEntriesByType('resource');
+              const imgs=[...document.querySelectorAll('#galleryGrid img')].map(img=>{
+                const e=entries.filter(x=>x.name===img.currentSrc||x.name===img.src).sort((a,b)=>b.responseEnd-a.responseEnd)[0];
+                const r=img.getBoundingClientRect();
+                return {
+                  src:img.currentSrc||img.src,
+                  loaded:img.naturalWidth>0,
+                  naturalWidth:img.naturalWidth,naturalHeight:img.naturalHeight,
+                  renderedWidth:Math.round(r.width),
+                  transferBytes:e?.transferSize??null,
+                  encodedBytes:e?.encodedBodySize??null,
+                  durationMs:e?Math.round(e.duration):null,
+                  loading:img.loading
+                };
+              });
+              const nav=performance.getEntriesByType('navigation')[0];
+              const paints=performance.getEntriesByType('paint');
+              const lcp=window.__galleryLcp||null;
+              return {
+                viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                images:imgs,
+                totalTransferBytes:imgs.reduce((n,x)=>n+(x.transferBytes||0),0),
+                totalEncodedBytes:imgs.reduce((n,x)=>n+(x.encodedBytes||0),0),
+                domContentLoadedMs:nav?Math.round(nav.domContentLoadedEventEnd):null,
+                loadEventMs:nav?Math.round(nav.loadEventEnd):null,
+                firstContentfulPaintMs:Math.round(paints.find(x=>x.name==='first-contentful-paint')?.startTime||0),
+                lcpMs:lcp
+              };
+            });
+            await page.screenshot({path:'gallery-performance-mobile.png',fullPage:true});
+            const failed=result.images.filter(x=>!x.loaded);
+            const oversized=result.images.filter(x=>(x.encodedBytes??x.transferBytes??0)>700*1024);
+            const lowResolution=result.images.filter(x=>x.naturalWidth<900||x.naturalHeight<600);
+            console.log('INITIAL_RENDER',JSON.stringify(firstPaint));
+            console.log('GALLERY_PERFORMANCE',JSON.stringify(result));
+            console.log('FAILED_IMAGES',JSON.stringify(failed));
+            console.log('OVERSIZED_IMAGES_OVER_700KB',JSON.stringify(oversized));
+            console.log('LOW_RESOLUTION_IMAGES',JSON.stringify(lowResolution));
+            console.log('HTTP_ERRORS',JSON.stringify(badResponses));
+            console.log('JS_ERRORS',JSON.stringify(failures));
+            await browser.close();
+            if(firstPaint.images!==16||result.images.length!==16||failed.length||badResponses.length||failures.length||result.documentWidth>360)
+              process.exit(1);
+          })().catch(e=>{console.error('GALLERY_PERFORMANCE_FAILED',e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bamdar-gallery-performance-mobile
+          path: gallery-performance-mobile.png
+          if-no-files-found: ignore
