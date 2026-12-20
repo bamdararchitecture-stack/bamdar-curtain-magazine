@@ -461,6 +461,8 @@ collage_style = r"""
 #bamdar-installation-tutorials figure:first-child img{aspect-ratio:auto}
 #bamdar-installation-tutorials figure:not(:first-child) img{aspect-ratio:1/1}
 #bamdar-installation-tutorials figcaption{position:absolute;inset:auto 0 0;padding:9px 11px;background:linear-gradient(transparent,rgba(0,0,0,.76));color:#fff;font-size:12px;font-weight:700;text-align:right}
+#bamdar-installation-tutorials figure.image-error{min-height:110px;display:grid;place-items:center}
+#bamdar-installation-tutorials figure.image-error:after{content:"تصویر موقتاً در دسترس نیست";position:absolute;inset:0;display:grid;place-items:center;padding:10px;color:#625b50;background:#eee9df;font-size:12px;text-align:center}
 @media(max-width:600px){
  #bamdar-installation-tutorials{margin:24px auto;padding:0 12px}
  #bamdar-installation-tutorials .bamdar-installation-tutorial{padding:8px;margin:17px 0 22px;border-radius:16px}
@@ -483,12 +485,22 @@ for group_index in range(20):
         # original full-resolution file as the tap-to-open destination.
         optimized_url = optimized_image_url(relative_url, installation_page.parent)
         safe_url = html_escape.escape(relative_url, quote=True)
-        safe_optimized_url = html_escape.escape(optimized_url, quote=True)
+        # Add content-based cache keys so CDN/browser caches cannot keep stale 404s
+        # when a new optimized image is deployed at the same path.
+        optimized_path = image_path.with_name(image_path.stem + ".optimized.webp")
+        served_path = optimized_path if optimized_path.is_file() else image_path
+        optimized_version = __import__("hashlib").sha256(served_path.read_bytes()).hexdigest()[:12]
+        original_version = __import__("hashlib").sha256(image_path.read_bytes()).hexdigest()[:12]
+        optimized_url_versioned = optimized_url + ("&" if "?" in optimized_url else "?") + "v=" + optimized_version
+        fallback_url = relative_url + ("&" if "?" in relative_url else "?") + "v=" + original_version
+        safe_optimized_url = html_escape.escape(optimized_url_versioned, quote=True)
+        safe_fallback_url = html_escape.escape(fallback_url, quote=True)
         alt = html_escape.escape(f"آموزش نصب پرده، روش {group_index + 1}، مرحله {step_index}", quote=True)
         eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 else (' loading="lazy" fetchpriority="high"' if step_index == 1 else ' loading="lazy" fetchpriority="auto"')
         figures.append(
             f'<figure><a href="{safe_url}" target="_blank" rel="noopener">'
-            f'<img src="{safe_optimized_url}" alt="{alt}"{eager_attrs} decoding="async">'
+            f'<img src="{safe_optimized_url}" data-original-src="{safe_fallback_url}" alt="{alt}"{eager_attrs} decoding="async" '
+            f'onerror="if(this.dataset.originalSrc&&!this.dataset.fallback){{this.dataset.fallback=\'1\';this.src=this.dataset.originalSrc;}}else{{this.onerror=null;this.closest(\'figure\').classList.add(\'image-error\');}}">'
             f'<figcaption>مرحله {step_index}</figcaption></a></figure>'
         )
     cards.append(
@@ -506,9 +518,40 @@ tutorial_section = (
     '<p>۲۰ آموزش تصویری، هر آموزش شامل ۵ مرحله؛ برای دیدن تصویر با اندازه کامل، روی آن بزنید.</p>'
     '</div>' + "".join(cards) + '</section>'
 )
+# Promote the five images in a collage to eager loading shortly before the
+# collage approaches the viewport. This avoids blanks during fast scrolling
+# without downloading all 100 images at initial page load.
+prefetch_script = r"""
+<script id="bamdar-installation-prefetch">
+(function () {
+  var section = document.getElementById('bamdar-installation-tutorials');
+  if (!section) return;
+  var cards = Array.prototype.slice.call(section.querySelectorAll('.bamdar-installation-tutorial'));
+  if (!('IntersectionObserver' in window)) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var images = entry.target.querySelectorAll('img');
+      images.forEach(function (img, index) {
+        img.loading = 'eager';
+        img.fetchPriority = index === 0 ? 'high' : 'auto';
+      });
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: '1800px 0px 1800px 0px', threshold: 0 });
+  cards.forEach(function (card) { observer.observe(card); });
+})();
+</script>
+"""
 page = installation_page.read_text(encoding="utf-8")
 page = _re.sub(
     r'<section id="bamdar-installation-tutorials"[\s\S]*?</section>',
+    '',
+    page,
+    flags=_re.IGNORECASE,
+)
+page = _re.sub(
+    r'<script id="bamdar-installation-prefetch">[\s\S]*?</script>',
     '',
     page,
     flags=_re.IGNORECASE,
@@ -522,7 +565,7 @@ page, style_added = _re.subn(
 )
 page, section_added = _re.subn(
     r'</body\s*>',
-    lambda match: tutorial_section + chr(10) + match.group(0),
+    lambda match: tutorial_section + chr(10) + prefetch_script + chr(10) + match.group(0),
     page,
     count=1,
     flags=_re.IGNORECASE,

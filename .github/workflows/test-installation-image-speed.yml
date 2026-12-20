@@ -12,6 +12,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install image build dependency
+        run: python -m pip install --break-system-packages Pillow
+      - name: Build the branch version of the magazine
+        run: python apply_balad_destination.py
+      - name: Serve the branch build for fallback testing
+        run: |
+          nohup python -m http.server 8765 --directory public/bamdar-curtain-magazine >/tmp/bamdar-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/articles/installation.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bamdar-http.log
+          exit 1
       - name: Install Playwright
         run: |
           npm init -y >/dev/null 2>&1
@@ -109,8 +122,52 @@ jobs:
             console.log('INSTALLATION_ALL_IMAGES',JSON.stringify(all));
             console.log('REQUEST_FAILURES',JSON.stringify(bad));
             console.log('JAVASCRIPT_ERRORS',JSON.stringify(errors));
-            await browser.close();
             if(all.images!==100||all.loaded!==100||all.broken.length||all.webpCount!==100||cardResults.length!==20||cardResults.some(x=>x.loaded!==5)||bad.length||errors.length)
-              process.exit(1);
+              throw new Error('Normal image delivery checks failed');
+            // Simulate a stale/missing WebP at the CDN edge and verify the original image appears.
+            const fallbackPage=await context.newPage();
+            await fallbackPage.route('**/installation-01.optimized.webp*',route=>route.fulfill({status:503,contentType:'text/plain',body:'simulated optimized image failure'}));
+            const fallbackResponse=await fallbackPage.goto('http://127.0.0.1:8765/articles/installation.html?fallbacktest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+            if(!fallbackResponse?.ok()) throw new Error('Fallback test page HTTP status '+fallbackResponse?.status());
+            await fallbackPage.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
+            await fallbackPage.waitForFunction(()=>{
+              const img=document.querySelector('#bamdar-installation-tutorials .bamdar-installation-tutorial img');
+              return !!img && img.naturalWidth>0 && img.currentSrc===new URL(img.dataset.originalSrc,location.href).href;
+            },{timeout:15000});
+            const fallback=await fallbackPage.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial img').first().evaluate(img=>({
+              loaded:img.naturalWidth>0,src:img.currentSrc,fallback:img.dataset.originalSrc
+            }));
+            console.log('INSTALLATION_ORIGINAL_FALLBACK',JSON.stringify(fallback));
+            if(!fallback.loaded||fallback.src!==new URL(fallback.fallback,'http://127.0.0.1:8765/articles/installation.html').href)
+              throw new Error('Original image fallback did not load after simulated WebP failure');
+            // Exercise the new prefetch behavior with a fast mobile scroll on the local branch build.
+            const rapidPage=await context.newPage();
+            const rapidCdp=await context.newCDPSession(rapidPage);
+            await rapidCdp.send('Network.enable');
+            await rapidCdp.send('Network.emulateNetworkConditions',{
+              offline:false,latency:180,downloadThroughput:1.2*1024*1024/8,
+              uploadThroughput:500*1024/8,connectionType:'cellular4g'
+            });
+            await rapidPage.goto('http://127.0.0.1:8765/articles/installation.html?rapidtest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+            await rapidPage.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
+            const rapidStarted=Date.now();
+            await rapidPage.evaluate(async()=>{
+              for(let y=0;y<document.body.scrollHeight;y+=650){
+                scrollTo(0,y);
+                await new Promise(resolve=>setTimeout(resolve,220));
+              }
+              scrollTo(0,0);
+            });
+            await rapidPage.waitForFunction(()=>{
+              const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
+              return imgs.length===100 && imgs.every(img=>img.complete&&img.naturalWidth>0);
+            },{timeout:20000});
+            const rapidResult=await rapidPage.evaluate(()=>{
+              const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
+              return {total:imgs.length,loaded:imgs.filter(img=>img.complete&&img.naturalWidth>0).length};
+            });
+            console.log('INSTALLATION_FAST_SCROLL_PREFETCH',JSON.stringify({...rapidResult,elapsedMs:Date.now()-rapidStarted}));
+            if(rapidResult.total!==100||rapidResult.loaded!==100) throw new Error('Fast-scroll prefetch did not load all 100 installation images');
+            await browser.close();
           })().catch(e=>{console.error('INSTALLATION_SPEED_FAILED',e);process.exit(1)});
           JS
