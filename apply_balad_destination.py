@@ -461,6 +461,8 @@ collage_style = r"""
 #bamdar-installation-tutorials figure:first-child img{aspect-ratio:auto}
 #bamdar-installation-tutorials figure:not(:first-child) img{aspect-ratio:1/1}
 #bamdar-installation-tutorials figcaption{position:absolute;inset:auto 0 0;padding:9px 11px;background:linear-gradient(transparent,rgba(0,0,0,.76));color:#fff;font-size:12px;font-weight:700;text-align:right}
+#bamdar-installation-tutorials figure.image-error{min-height:110px;display:grid;place-items:center}
+#bamdar-installation-tutorials figure.image-error:after{content:"تصویر موقتاً در دسترس نیست";position:absolute;inset:0;display:grid;place-items:center;padding:10px;color:#625b50;background:#eee9df;font-size:12px;text-align:center}
 @media(max-width:600px){
  #bamdar-installation-tutorials{margin:24px auto;padding:0 12px}
  #bamdar-installation-tutorials .bamdar-installation-tutorial{padding:8px;margin:17px 0 22px;border-radius:16px}
@@ -483,12 +485,21 @@ for group_index in range(20):
         # original full-resolution file as the tap-to-open destination.
         optimized_url = optimized_image_url(relative_url, installation_page.parent)
         safe_url = html_escape.escape(relative_url, quote=True)
-        safe_optimized_url = html_escape.escape(optimized_url, quote=True)
+        # Add content-based cache keys so CDN/browser caches cannot keep stale 404s
+        # when a new optimized image is deployed at the same path.
+        optimized_path = image_path.with_name(image_path.stem + ".optimized.webp")
+        optimized_version = __import__("hashlib").sha256(optimized_path.read_bytes()).hexdigest()[:12]
+        original_version = __import__("hashlib").sha256(image_path.read_bytes()).hexdigest()[:12]
+        optimized_url_versioned = optimized_url + ("&" if "?" in optimized_url else "?") + "v=" + optimized_version
+        fallback_url = relative_url + ("&" if "?" in relative_url else "?") + "v=" + original_version
+        safe_optimized_url = html_escape.escape(optimized_url_versioned, quote=True)
+        safe_fallback_url = html_escape.escape(fallback_url, quote=True)
         alt = html_escape.escape(f"آموزش نصب پرده، روش {group_index + 1}، مرحله {step_index}", quote=True)
         eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 else (' loading="lazy" fetchpriority="high"' if step_index == 1 else ' loading="lazy" fetchpriority="auto"')
         figures.append(
             f'<figure><a href="{safe_url}" target="_blank" rel="noopener">'
-            f'<img src="{safe_optimized_url}" alt="{alt}"{eager_attrs} decoding="async">'
+            f'<img src="{safe_optimized_url}" data-original-src="{safe_fallback_url}" alt="{alt}"{eager_attrs} decoding="async" '
+            f'onerror="if(this.dataset.originalSrc&&!this.dataset.fallback){{this.dataset.fallback=\'1\';this.src=this.dataset.originalSrc;}}else{{this.onerror=null;this.closest(\'figure\').classList.add(\'image-error\');}}">'
             f'<figcaption>مرحله {step_index}</figcaption></a></figure>'
         )
     cards.append(
