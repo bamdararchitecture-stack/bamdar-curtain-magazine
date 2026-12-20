@@ -34,7 +34,7 @@ jobs:
                   except Exception as e: print("IMAGE_BAD",n,str(e))
               print("TILE_COUNT_STATIC",html.count('class="tile"'))
               print("SCRIPT_POSITION",html.find("<script>",html.find("</script>")+1),"BODY_CLOSE",html.rfind("</body>"))
-              print("REQUIRED_IDS",{x:bool(re.search('id=["\\']'+x+'["\\']',html)) for x in ("galleryGrid","count","empty","modal","modalImg","modalCaption","close")})
+              print("REQUIRED_IDS",{x:('id="'+x+'"' in html or "id='"+x+"'" in html) for x in ("galleryGrid","count","empty","modal","modalImg","modalCaption","close")})
               scripts=[m.group(1) for m in re.finditer(r"<script[^>]*>(.*?)</script>",html,re.I|re.S) if "photoSets" in m.group(1)]
               print("DYNAMIC_SCRIPT_COUNT",len(scripts))
               if scripts:
