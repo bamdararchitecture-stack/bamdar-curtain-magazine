@@ -1,0 +1,56 @@
+name: Audit remaining gallery WebP assets
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches:
+      - main
+      - audit/four-gallery-webp-assets
+    paths:
+      - .github/workflows/audit-four-gallery-webp.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect source archive and safe re-encode candidates
+        run: |
+          python -m pip install --quiet Pillow numpy
+          python - <<'PY'
+          import io, zipfile, pathlib, hashlib
+          import numpy as np
+          from PIL import Image
+          archive = pathlib.Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.exists():
+              raise SystemExit("SOURCE_ARCHIVE_MISSING")
+          targets = {"gallery-09.webp", "gallery-11.webp", "gallery-13.webp", "gallery-15.webp"}
+          with zipfile.ZipFile(archive) as z:
+              matches = [n for n in z.namelist() if pathlib.PurePosixPath(n).name in targets]
+              found = set(pathlib.PurePosixPath(n).name for n in matches)
+              missing = sorted(targets - found)
+              print(f"ARCHIVE_BYTES={archive.stat().st_size}")
+              print(f"TARGET_MATCHES={len(matches)} MISSING={missing}")
+              if missing:
+                  raise SystemExit("TARGET_ASSETS_MISSING")
+              for name in sorted(matches):
+                  raw = z.read(name)
+                  im = Image.open(io.BytesIO(raw)).convert("RGB")
+                  arr = np.asarray(im, dtype=np.float32)
+                  print(f"ASSET {name} bytes={len(raw)} dimensions={im.width}x{im.height} sha256={hashlib.sha256(raw).hexdigest()}")
+                  for q in (95, 97, 98):
+                      out = io.BytesIO()
+                      im.save(out, format="WEBP", quality=q, method=6)
+                      candidate = out.getvalue()
+                      rec = Image.open(io.BytesIO(candidate)).convert("RGB")
+                      b = np.asarray(rec, dtype=np.float32)
+                      mse = float(np.mean((arr-b)**2))
+                      psnr = 99.0 if mse == 0 else 10.0*np.log10((255.0**2)/mse)
+                      saving = 100.0*(1-len(candidate)/len(raw))
+                      print(f"  CANDIDATE q={q} bytes={len(candidate)} saving_pct={saving:.2f} psnr_db={psnr:.2f}")
+          PY
