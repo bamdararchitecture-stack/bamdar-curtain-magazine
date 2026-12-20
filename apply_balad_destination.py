@@ -518,9 +518,40 @@ tutorial_section = (
     '<p>۲۰ آموزش تصویری، هر آموزش شامل ۵ مرحله؛ برای دیدن تصویر با اندازه کامل، روی آن بزنید.</p>'
     '</div>' + "".join(cards) + '</section>'
 )
+# Promote the five images in a collage to eager loading shortly before the
+# collage approaches the viewport. This avoids blanks during fast scrolling
+# without downloading all 100 images at initial page load.
+prefetch_script = r"""
+<script id="bamdar-installation-prefetch">
+(function () {
+  var section = document.getElementById('bamdar-installation-tutorials');
+  if (!section) return;
+  var cards = Array.prototype.slice.call(section.querySelectorAll('.bamdar-installation-tutorial'));
+  if (!('IntersectionObserver' in window)) return;
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (entry) {
+      if (!entry.isIntersecting) return;
+      var images = entry.target.querySelectorAll('img');
+      images.forEach(function (img, index) {
+        img.loading = 'eager';
+        img.fetchPriority = index === 0 ? 'high' : 'auto';
+      });
+      observer.unobserve(entry.target);
+    });
+  }, { rootMargin: '1800px 0px 1800px 0px', threshold: 0 });
+  cards.forEach(function (card) { observer.observe(card); });
+})();
+</script>
+"""
 page = installation_page.read_text(encoding="utf-8")
 page = _re.sub(
     r'<section id="bamdar-installation-tutorials"[\s\S]*?</section>',
+    '',
+    page,
+    flags=_re.IGNORECASE,
+)
+page = _re.sub(
+    r'<script id="bamdar-installation-prefetch">[\s\S]*?</script>',
     '',
     page,
     flags=_re.IGNORECASE,
@@ -534,7 +565,7 @@ page, style_added = _re.subn(
 )
 page, section_added = _re.subn(
     r'</body\s*>',
-    lambda match: tutorial_section + chr(10) + match.group(0),
+    lambda match: tutorial_section + chr(10) + prefetch_script + chr(10) + match.group(0),
     page,
     count=1,
     flags=_re.IGNORECASE,
