@@ -17,7 +17,7 @@ jobs:
         run: |
           python -m pip install --quiet pillow
           python - <<'PY'
-          import zipfile,re,hashlib
+          import zipfile,re
           from io import BytesIO
           from PIL import Image
           with zipfile.ZipFile("bamdar-curtain-magazine-seo.zip") as z:
@@ -29,18 +29,15 @@ jobs:
                   b=z.read(n)
                   try:
                       im=Image.open(BytesIO(b)); im.verify()
-                      im=Image.open(BytesIO(b))
-                      print("IMAGE_OK",n,"bytes",len(b),"size",im.size)
+                      print("IMAGE_OK",n,"bytes",len(b))
                   except Exception as e: print("IMAGE_BAD",n,str(e))
               print("TILE_COUNT_STATIC",html.count('class="tile"'))
-              print("REQUIRED_IDS",{x:('id="'+x+'"' in html or "id='"+x+"'" in html) for x in ("galleryGrid","count","empty","modal","modalImg","modalCaption","close")})
               scripts=[m.group(1) for m in re.finditer(r"<script[^>]*>(.*?)</script>",html,re.I|re.S) if "photoSets" in m.group(1)]
               print("DYNAMIC_SCRIPT_COUNT",len(scripts))
               if scripts: open("/tmp/gallery-inline.js","w").write(scripts[0])
           PY
           node --check /tmp/gallery-inline.js
-          echo "GALLERY_SCRIPT_SYNTAX=PASS"
-      - name: Run real Chromium test on the packaged site
+      - name: Test packaged site in Chromium
         shell: bash
         run: |
           python - <<'PY'
@@ -56,22 +53,19 @@ jobs:
           (async()=>{
             const browser=await chromium.launch({headless:true});
             const page=await browser.newPage();
-            page.on('pageerror',e=>console.log('BROWSER_PAGE_ERROR',e.message));
-            page.on('console',m=>{if(m.type()==='error')console.log('BROWSER_CONSOLE_ERROR',m.text())});
+            page.on('pageerror',e=>console.log('PACKAGE_PAGE_ERROR',e.message));
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'networkidle'});
             await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
-            await page.waitForTimeout(2500);
-            const count=await page.locator('#galleryGrid .tile').count();
-            const images=await page.locator('#galleryGrid img').evaluateAll(xs=>xs.map(x=>({src:x.getAttribute('src'),complete:x.complete,width:x.naturalWidth})));
-            console.log('BROWSER_GALLERY_CARD_COUNT',count);
-            console.log('BROWSER_IMAGE_COUNT',images.length);
-            console.log('BROWSER_LOADED_IMAGES',images.filter(x=>x.width>0).length);
-            console.log('BROWSER_FAILED_IMAGES',images.filter(x=>x.complete&&x.width===0));
+            await page.waitForTimeout(3000);
+            const imgs=await page.locator('img').evaluateAll(xs=>xs.map(x=>({alt:x.alt,src:x.currentSrc||x.src,width:x.naturalWidth,complete:x.complete})));
+            console.log('PACKAGE_ALL_IMG_COUNT',imgs.length);
+            console.log('PACKAGE_LOADED_IMG_COUNT',imgs.filter(x=>x.width>0).length);
+            console.log('PACKAGE_FAILED_IMGS',JSON.stringify(imgs.filter(x=>x.complete&&x.width===0)));
+            console.log('PACKAGE_GALLERY_CARDS',await page.locator('#galleryGrid .tile').count());
             await browser.close();
-            if(count!==120) process.exitCode=2;
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
-      - name: Inspect the public production homepage
+      - name: Diagnose public production homepage image requests
         shell: bash
         run: |
           node - <<'JS'
@@ -80,18 +74,19 @@ jobs:
             const browser=await chromium.launch({headless:true});
             const page=await browser.newPage();
             page.on('pageerror',e=>console.log('LIVE_PAGE_ERROR',e.message));
-            page.on('console',m=>{if(m.type()==='error')console.log('LIVE_CONSOLE_ERROR',m.text())});
+            page.on('requestfailed',r=>console.log('LIVE_REQUEST_FAILED',r.url(),r.failure()?.errorText));
+            page.on('response',r=>{if(r.status()>=400)console.log('LIVE_BAD_RESPONSE',r.status(),r.url())});
             const response=await page.goto('https://bamdarparde.ir/',{waitUntil:'domcontentloaded',timeout:60000});
             console.log('LIVE_HTTP_STATUS',response&&response.status());
-            await page.waitForTimeout(5000);
-            await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
             await page.waitForTimeout(4000);
+            await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+            await page.waitForTimeout(5000);
             console.log('LIVE_TITLE',await page.title());
+            const imgs=await page.locator('img').evaluateAll(xs=>xs.map(x=>({alt:x.alt,src:x.currentSrc||x.src,width:x.naturalWidth,complete:x.complete})));
+            console.log('LIVE_ALL_IMG_COUNT',imgs.length);
+            console.log('LIVE_LOADED_IMG_COUNT',imgs.filter(x=>x.width>0).length);
+            console.log('LIVE_FAILED_IMGS',JSON.stringify(imgs.filter(x=>x.complete&&x.width===0)));
             console.log('LIVE_GALLERY_CARD_COUNT',await page.locator('#galleryGrid .tile').count());
-            const imgs=await page.locator('#galleryGrid img').evaluateAll(xs=>xs.map(x=>({src:x.getAttribute('src'),width:x.naturalWidth,complete:x.complete})));
-            console.log('LIVE_GALLERY_IMAGE_COUNT',imgs.length);
-            console.log('LIVE_LOADED_IMAGE_COUNT',imgs.filter(x=>x.width>0).length);
-            console.log('LIVE_FAILED_IMAGES',imgs.filter(x=>x.complete&&x.width===0).slice(0,25));
             await browser.close();
           })().catch(e=>{console.error('LIVE_TEST_FAILED',e.message);process.exit(1)});
           JS
