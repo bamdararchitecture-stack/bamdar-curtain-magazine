@@ -8,7 +8,7 @@ PUBLISH_DIR = Path("public")
 SITE_DIR = PUBLISH_DIR / "bamdar-curtain-magazine"
 
 OLD_BALAD_URL = "https://balad.ir/p/3rrlpNqnpZBqeM"
-NEW_BALAD_URL = "https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000"
+NEW_BALAD_URL = OLD_BALAD_URL  # User-approved single Balad profile link for both actions.
 GOOGLE_VERIFICATION_TAG = (
     '<meta name="google-site-verification" '
     'content="KmEp2RUBMBHg2kFMQvUXvUgWsU2NgBti4DGEEK44LXc" />'
@@ -169,8 +169,6 @@ home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
 expected_button = f'id="bamdar-home-navigation" href="{NEW_BALAD_URL}"'
 if expected_button not in home_html:
     raise SystemExit("Homepage navigation button is missing or points to the wrong Balad destination.")
-if 'id="bamdar-home-navigation" href="' + OLD_BALAD_URL + '"' in home_html:
-    raise SystemExit("Homepage navigation button incorrectly points to the store profile URL.")
 if OLD_BALAD_URL not in home_html:
     raise SystemExit("Store profile URL is missing from the homepage.")
 if 'id="bamdar-navigation-neon-style"' not in home_html:
@@ -185,7 +183,7 @@ print("Homepage navigation button destination and top neon style verified.")
 if replacement_count == 0:
     raise SystemExit("Store profile URL was not found in the published HTML.")
 print(f"Balad store profile URL preserved in {replacement_count} location(s).")
-print(f"Separate homepage navigation button uses the approved map coordinates.")
+print("Homepage navigation button uses the same user-approved Balad store profile link.")
 print("Updated HTML files:")
 for name in updated_files:
     print(name)
