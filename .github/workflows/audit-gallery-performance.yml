@@ -54,13 +54,39 @@ jobs:
               tiles:document.querySelectorAll('#galleryGrid .tile').length,
               images:document.querySelectorAll('#galleryGrid img').length
             }));
+            // Measure the first gallery viewport: the homepage intro sits above the image grid.
+            await page.locator('#galleryGrid img').first().scrollIntoViewIfNeeded();
+            await page.waitForTimeout(500);
             await page.evaluate(async()=>{
-              const imgs=[...document.querySelectorAll('#galleryGrid img')];
-              imgs.forEach(i=>i.loading='eager');
+              const visible=[...document.querySelectorAll('#galleryGrid img')].filter(i=>{
+                const r=i.getBoundingClientRect(); return r.top<innerHeight && r.bottom>0;
+              });
+              await Promise.all(visible.map(i=>Promise.race([
+                i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,12000))
+              ])));
+            });
+            const initialViewport=await page.evaluate(()=>{
+              const entries=performance.getEntriesByType('resource');
+              const imgs=[...document.querySelectorAll('#galleryGrid img')].filter(i=>{
+                const r=i.getBoundingClientRect(); return r.top<innerHeight && r.bottom>0;
+              });
+              return {
+                visibleImageCount:imgs.length,
+                loadedVisibleImages:imgs.filter(i=>i.naturalWidth>0).length,
+                visibleImages:imgs.map(i=>({
+                  src:i.currentSrc||i.src,loaded:i.naturalWidth>0,
+                  loading:i.loading,
+                  bytes:entries.filter(e=>e.name===i.currentSrc||e.name===i.src).reduce((n,e)=>n+(e.transferSize||0),0)
+                }))
+              };
+            });
+            // Then scroll through the gallery so native lazy loading can request remaining images.
+            await page.evaluate(async()=>{
               for(let y=0;y<document.body.scrollHeight;y+=Math.max(450,innerHeight-100)){
-                scrollTo(0,y); await new Promise(r=>setTimeout(r,180));
+                scrollTo(0,y); await new Promise(r=>setTimeout(r,250));
               }
               scrollTo(0,0);
+              const imgs=[...document.querySelectorAll('#galleryGrid img')];
               await Promise.all(imgs.map(i=>Promise.race([
                 i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,25000))
               ])));
@@ -101,6 +127,7 @@ jobs:
             const oversized=result.images.filter(x=>(x.encodedBytes??x.transferBytes??0)>700*1024);
             const lowResolution=result.images.filter(x=>x.naturalWidth<900||x.naturalHeight<600);
             console.log('INITIAL_RENDER',JSON.stringify(firstPaint));
+            console.log('INITIAL_VIEWPORT_PERFORMANCE',JSON.stringify(initialViewport));
             console.log('GALLERY_PERFORMANCE',JSON.stringify(result));
             console.log('FAILED_IMAGES',JSON.stringify(failed));
             console.log('OVERSIZED_IMAGES_OVER_700KB',JSON.stringify(oversized));
