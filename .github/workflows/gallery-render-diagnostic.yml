@@ -12,39 +12,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect archive HTML, gallery assets, scripts and styles
+      - name: Inspect archive gallery structure and image files
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, re
-          archive="bamdar-curtain-magazine-seo.zip"
-          with zipfile.ZipFile(archive) as z:
-              names=set(z.namelist())
-              root="bamdar-curtain-magazine/"
+          import zipfile,re
+          with zipfile.ZipFile("bamdar-curtain-magazine-seo.zip") as z:
+              names=set(z.namelist()); root="bamdar-curtain-magazine/"
               html=z.read(root+"index.html").decode("utf-8","replace")
-              print("HTML_BYTES",len(html))
-              print("IMG_TAGS",len(re.findall("<img\\\\b",html,re.I)))
-              print("GALLERY_GRID_COUNT",html.count('id="galleryGrid"'))
-              print("TILE_CLASS_COUNT",html.count('class="tile"'))
-              print("SCRIPT_TAGS",[x[:200] for x in re.findall("<script[^>]*>",html,re.I)])
-              print("SCRIPT_SOURCES",re.findall("<script[^>]+src=[\"']([^\"']+)",html,re.I))
-              print("CSS_LINKS",re.findall("<link[^>]+href=[\"']([^\"']+\\\\.css[^\"']*)",html,re.I))
-              print("GALLERY_IMAGE_REFERENCES",re.findall("<img[^>]+src=[\"']([^\"']*gallery[^\"']*)",html,re.I)[:80])
-              print("ASSET_GALLERY_COUNT",sum(1 for n in names if "/assets/gallery/" in n and re.search(r"\\\\.(webp|png|jpe?g|avif)$",n,re.I)))
-              for n in sorted(names):
-                  if n.startswith(root) and n.lower().endswith((".js",".css")):
-                      s=z.read(n).decode("utf-8","replace")
-                      if any(k in s.lower() for k in ("gallerygrid","gallery-grid","gallery","tile")):
-                          print("RELATED_SOURCE",n,"BYTES",len(s))
-                          for key in ("galleryGrid","gallery-grid","gallery","tile"):
-                              p=s.find(key)
-                              if p>=0: print("SNIP",key,s[max(0,p-200):p+500].replace("\\n"," ")[:700])
-              refs=re.findall("<(?:img|source)[^>]+(?:src|srcset)=[\"']([^\"']+)[\"']",html,re.I)
-              missing=[]
-              for ref in refs:
-                  u=ref.split()[0].split("?")[0].split("#")[0]
-                  if u.startswith(("http:","https:","data:")): continue
-                  rel=u.lstrip("/")
-                  if not any(c in names for c in (root+rel,root+"assets/"+rel)): missing.append(ref)
-              print("MISSING_LOCAL_MEDIA",missing[:100])
+              gallery_files=sorted(n for n in names if "/assets/gallery/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif")))
+              print("GALLERY_FILE_COUNT",len(gallery_files))
+              print("GALLERY_FILES",gallery_files[:150])
+              print("TILE_COUNT",html.count('class="tile"'))
+              print("GALLERY_HTML_START",html[html.find('id="galleryGrid"')-300:html.find('id="galleryGrid"')+5000])
+              print("INLINE_SCRIPT_STARTS")
+              for m in re.finditer(r"<script[^>]*>(.*?)</script>",html,re.I|re.S):
+                  if len(m.group(1))>100:
+                      print(m.group(1)[:7000])
+              print("GALLERY_STYLE_SNIPPETS")
+              for m in re.finditer(r"<style[^>]*>(.*?)</style>",html,re.I|re.S):
+                  css=m.group(1)
+                  for key in ("gallery","tile","img"):
+                      p=css.lower().find(key)
+                      if p>=0: print(css[max(0,p-300):p+1000])
           PY
