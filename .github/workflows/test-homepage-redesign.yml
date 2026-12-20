@@ -73,6 +73,36 @@ jobs:
               }
               await page.close();
             }
+            for(const viewport of [{width:360,height:780},{width:1365,height:900}]){
+              const page=await browser.newPage({viewport,deviceScaleFactor:1});
+              const errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              const response=await page.goto('http://127.0.0.1:8765/articles/installation.html?preview='+Date.now(),{waitUntil:'networkidle',timeout:60000});
+              if(!response?.ok()) failures.push('Installation page HTTP error at '+viewport.width);
+              const initial=await page.evaluate(()=>{
+                const section=document.querySelector('#bamdar-installation-tutorials');
+                return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                  tutorials:section?.querySelectorAll('.bamdar-installation-tutorial').length||0,
+                  collages:section?.querySelectorAll('.bamdar-installation-collage').length||0,
+                  figures:section?.querySelectorAll('figure').length||0,
+                  images:section?.querySelectorAll('img').length||0,
+                  steps:[...section?.querySelectorAll('.bamdar-installation-collage')||[]].map(x=>x.querySelectorAll('figure').length)};
+              });
+              console.log('INSTALLATION_COLLAGE_RESULT',JSON.stringify(initial));
+              if(initial.documentWidth>initial.width+1) failures.push('Installation page horizontal overflow at '+viewport.width);
+              if(initial.tutorials!==20||initial.collages!==20||initial.figures!==100||initial.images!==100) failures.push('Installation collage counts incorrect at '+viewport.width);
+              if(initial.steps.some(n=>n!==5)) failures.push('An installation collage does not contain exactly five steps');
+              await page.evaluate(async()=>{
+                const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
+                imgs.forEach(i=>i.loading='eager');
+                await Promise.all(imgs.map(i=>i.decode().catch(()=>null)));
+              });
+              const broken=await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.filter(i=>!i.naturalWidth).length);
+              if(broken) failures.push('Broken installation images at '+viewport.width+': '+broken);
+              if(errors.length) failures.push('Installation JS errors at '+viewport.width+': '+errors.join(';'));
+              if(viewport.width===360) await page.screenshot({path:'installation-collages-mobile.png',fullPage:true});
+              await page.close();
+            }
             await browser.close();
             console.log('REDESIGN_FAILURES',JSON.stringify(failures));
             if(failures.length) process.exit(1);
@@ -85,4 +115,5 @@ jobs:
           path: |
             homepage-mobile-redesign.png
             homepage-desktop-redesign.png
+            installation-collages-mobile.png
           if-no-files-found: ignore
