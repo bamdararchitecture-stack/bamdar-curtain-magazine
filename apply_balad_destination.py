@@ -37,7 +37,7 @@ for html_file in SITE_DIR.rglob("*.html"):
         updated_files.append(str(html_file))
     if html_file.name.lower() == "index.html" and GOOGLE_VERIFICATION_TAG not in source:
         source = re.sub(
-            r"</head\\s*>",
+            r"</head\s*>",
             lambda match: GOOGLE_VERIFICATION_TAG + chr(10) + match.group(0),
             source,
             count=1,
