@@ -146,11 +146,12 @@ def optimize_img_tag(match, html_file):
             source.thumbnail((960, 960), Image.Resampling.LANCZOS)
             if source.mode not in ("RGB", "RGBA"):
                 source = source.convert("RGBA" if "transparency" in source.info else "RGB")
-            relative = original.relative_to(SITE_DIR)
-            thumbnail_path = SITE_DIR / "_optimized" / relative.with_suffix(".webp")
+            site_root = SITE_DIR.resolve()
+            relative = original.relative_to(site_root)
+            thumbnail_path = site_root / "_optimized" / relative.with_suffix(".webp")
             thumbnail_path.parent.mkdir(parents=True, exist_ok=True)
             source.save(thumbnail_path, "WEBP", quality=82, method=5)
-        new_url = "/" + thumbnail_path.relative_to(SITE_DIR).as_posix()
+        new_url = "/" + thumbnail_path.relative_to(SITE_DIR.resolve()).as_posix()
         # Replace every lazy-source alias on this same image so a lazy-loader cannot restore the heavy original.
         tag = re.sub(
             r'(?i)\b(src|data-src|data-lazy-src|data-original)\s*=\s*(["\']).*?\2',
@@ -162,7 +163,7 @@ def optimize_img_tag(match, html_file):
         optimized_saved += max(0, original.stat().st_size - thumbnail_path.stat().st_size)
         return tag
     except Exception as error:
-        print(f"Image optimization skipped for {original.relative_to(SITE_DIR)}: {error}")
+        print(f"Image optimization skipped for {original}: {error}")
         return tag
 
 for html_file in SITE_DIR.rglob("*.html"):
