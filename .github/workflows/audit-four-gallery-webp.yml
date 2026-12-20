@@ -54,3 +54,5 @@ jobs:
                       saving = 100.0*(1-len(candidate)/len(raw))
                       print(f"  CANDIDATE q={q} bytes={len(candidate)} saving_pct={saving:.2f} psnr_db={psnr:.2f}")
           PY
+
+# Re-trigger audit after enabling the workflow on the default branch.
