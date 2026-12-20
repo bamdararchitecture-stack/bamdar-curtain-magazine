@@ -15,7 +15,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install image validation tools
-        run: pip install pillow
+        run: pip install pillow beautifulsoup4
       - name: Build and validate 120-photo gallery archive
         run: |
           python - <<'PY'
