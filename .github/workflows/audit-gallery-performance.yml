@@ -3,6 +3,7 @@ on:
   push:
     branches:
       - audit/gallery-performance
+      - main
     paths:
       - ".github/workflows/audit-gallery-performance.yml"
   pull_request:
