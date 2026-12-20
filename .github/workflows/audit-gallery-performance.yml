@@ -5,6 +5,9 @@ on:
       - audit/gallery-performance
     paths:
       - ".github/workflows/audit-gallery-performance.yml"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 permissions:
   contents: read
