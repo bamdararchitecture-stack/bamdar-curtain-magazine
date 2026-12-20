@@ -124,12 +124,11 @@ for html_file in SITE_DIR.rglob("*.html"):
         if GOOGLE_VERIFICATION_TAG not in source:
             raise SystemExit("Could not insert Google verification tag.")
     # Improve perceived loading: prioritize the first visible images and lazy-load the rest.
-    image_index = 0
     def optimize_image_tag(match):
         tag = match.group(0)
         index = optimize_image_tag.counter
         optimize_image_tag.counter += 1
-        tag = re.sub(r'\s+(?:loading|decoding|fetchpriority)\s*=\s*(["\\\']).*?\\1', '', tag, flags=re.IGNORECASE)
+        tag = re.sub(r"""\s+(?:loading|decoding|fetchpriority)\s*=\s*(["']).*?\1""", '', tag, flags=re.IGNORECASE)
         if index < 2:
             return tag[:-1] + ' loading="eager" fetchpriority="high" decoding="async">'
         return tag[:-1] + ' loading="lazy" fetchpriority="low" decoding="async">'
