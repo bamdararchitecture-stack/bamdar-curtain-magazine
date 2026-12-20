@@ -169,8 +169,10 @@ home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
 expected_button = f'id="bamdar-home-navigation" href="{NEW_BALAD_URL}"'
 if expected_button not in home_html:
     raise SystemExit("Homepage navigation button is missing or points to the wrong Balad destination.")
-if OLD_BALAD_URL in home_html:
-    raise SystemExit("Old Balad destination remains on the homepage.")
+if 'id="bamdar-home-navigation" href="' + OLD_BALAD_URL + '"' in home_html:
+    raise SystemExit("Homepage navigation button incorrectly points to the store profile URL.")
+if OLD_BALAD_URL not in home_html:
+    raise SystemExit("Store profile URL is missing from the homepage.")
 if 'id="bamdar-navigation-neon-style"' not in home_html:
     raise SystemExit("Homepage navigation neon style is missing.")
 if "top: max(16px, env(safe-area-inset-top))" not in home_html:
