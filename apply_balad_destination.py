@@ -43,7 +43,28 @@ for html_file in SITE_DIR.rglob("*.html"):
         if GOOGLE_VERIFICATION_TAG not in source:
             raise SystemExit("Could not insert Google verification tag.")
     if html_file == SITE_DIR / "index.html":
-        navigation_button = """<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;right:18px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:9999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#075b50;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 5px 20px rgba(0,0,0,.24);border:1px solid #d5b66b;">⌖ مسیریابی تا فروشگاه</a>"""
+        navigation_button = """<style id="bamdar-navigation-neon-style">
+@keyframes bamdar-neon-pulse {
+  0%, 100% { box-shadow: 0 0 5px #00fff0, 0 0 12px #00fff0, 0 0 22px rgba(0,255,240,.85), 0 0 38px rgba(0,255,240,.45); filter: brightness(1); }
+  50% { box-shadow: 0 0 2px #00fff0, 0 0 5px #00fff0, 0 0 10px rgba(0,255,240,.55); filter: brightness(.82); }
+}
+#bamdar-home-navigation {
+  position: fixed !important;
+  top: max(16px, env(safe-area-inset-top)) !important;
+  right: 16px !important;
+  bottom: auto !important;
+  z-index: 99999 !important;
+  animation: bamdar-neon-pulse 1.35s ease-in-out infinite;
+  border: 1px solid #8ffff8 !important;
+  background: #043f43 !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 7px #00fff0;
+}
+@media (prefers-reduced-motion: reduce) {
+  #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
+}
+</style>
+<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;right:16px;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
         if 'id="bamdar-home-navigation"' not in source:
             source, inserted = re.subn(
                 r"</body\s*>",
@@ -68,8 +89,12 @@ if expected_button not in home_html:
     raise SystemExit("Homepage navigation button is missing or points to the wrong Balad destination.")
 if OLD_BALAD_URL in home_html:
     raise SystemExit("Old Balad destination remains on the homepage.")
+if 'id="bamdar-navigation-neon-style"' not in home_html:
+    raise SystemExit("Homepage navigation neon style is missing.")
+if "top: max(16px, env(safe-area-inset-top))" not in home_html:
+    raise SystemExit("Homepage navigation button is not configured at the top.")
 
-print("Homepage navigation button destination verified.")
+print("Homepage navigation button destination and top neon style verified.")
 
 print(f"Approved Balad destination retained in {replacement_count} location(s).")
 print("Updated HTML files:")
