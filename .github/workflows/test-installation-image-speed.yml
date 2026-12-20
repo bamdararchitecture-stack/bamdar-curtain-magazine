@@ -12,6 +12,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Build the branch version of the magazine
+        run: python apply_balad_destination.py
+      - name: Serve the branch build for fallback testing
+        run: |
+          nohup python -m http.server 8765 --directory public/bamdar-curtain-magazine >/tmp/bamdar-http.log 2>&1 &
+          for attempt in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8765/articles/installation.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/bamdar-http.log
+          exit 1
       - name: Install Playwright
         run: |
           npm init -y >/dev/null 2>&1
@@ -114,7 +125,7 @@ jobs:
             // Simulate a stale/missing WebP at the CDN edge and verify the original image appears.
             const fallbackPage=await context.newPage();
             await fallbackPage.route('**/installation-01.optimized.webp*',route=>route.fulfill({status:503,contentType:'text/plain',body:'simulated optimized image failure'}));
-            const fallbackResponse=await fallbackPage.goto('https://bamdarparde.ir/articles/installation.html?fallbacktest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
+            const fallbackResponse=await fallbackPage.goto('http://127.0.0.1:8765/articles/installation.html?fallbacktest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
             if(!fallbackResponse?.ok()) throw new Error('Fallback test page HTTP status '+fallbackResponse?.status());
             await fallbackPage.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
             await fallbackPage.waitForFunction(()=>{
