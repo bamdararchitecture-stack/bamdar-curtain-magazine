@@ -161,12 +161,12 @@ jobs:
                   return {tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'',width:Math.round(r.width),left:Math.round(r.left),right:Math.round(r.right),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,display:s.display,position:s.position,whiteSpace:s.whiteSpace,src:el.getAttribute('src')};
                 }).filter(x=>x.width>innerWidth+1||x.scrollWidth>x.clientWidth+1||x.left< -1||x.right>innerWidth+1).slice(0,30);
                 const css=[...document.styleSheets].map(s=>s.href||'inline');
-                return {title:document.title,width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                return {title:document.title,viewportWidth:visualViewport?.width||innerWidth,layoutViewportWidth:innerWidth,documentWidth:document.documentElement.scrollWidth,
                   localImageCount:checks.length,failedImages:checks.filter(i=>!i.loaded),overflowNodes,css};
               });
               articleResults.push({path,status:articleResponse?.status(),...result});
               if(!articleResponse?.ok()) failures.push('Article did not return HTTP 200: '+path);
-              if(result.documentWidth>result.width+1) failures.push('Article horizontal overflow: '+path);
+              if(result.documentWidth>result.viewportWidth+1) failures.push('Article horizontal overflow: '+path);
               if(result.failedImages.length) failures.push('Article has broken local images: '+path);
             }
 
