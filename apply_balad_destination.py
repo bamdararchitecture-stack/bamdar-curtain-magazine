@@ -499,7 +499,7 @@ INSTALLATION_COLLAGE_SCRIPT = r"""
 
 for html_file in SITE_DIR.rglob("*.html"):
     page = html_file.read_text(encoding="utf-8")
-    if "/assets/installation/" not in page or 'id="bamdar-installation-collage-script"' in page:
+    if "assets/installation/" not in page or 'id="bamdar-installation-collage-script"' in page
         continue
     page, style_count = re.subn(r"</head\s*>", lambda match: INSTALLATION_COLLAGE_STYLE + chr(10) + match.group(0), page, count=1, flags=re.IGNORECASE)
     page, script_count = re.subn(r"</body\s*>", lambda match: INSTALLATION_COLLAGE_SCRIPT + chr(10) + match.group(0), page, count=1, flags=re.IGNORECASE)
