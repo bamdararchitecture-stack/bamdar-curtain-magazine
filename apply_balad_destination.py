@@ -62,6 +62,15 @@ if replacement_count == 0:
         "No previous Balad URL found; refusing to publish without a verified replacement."
     )
 
+home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
+expected_button = f'id="bamdar-home-navigation" href="{NEW_BALAD_URL}"'
+if expected_button not in home_html:
+    raise SystemExit("Homepage navigation button is missing or points to the wrong Balad destination.")
+if OLD_BALAD_URL in home_html:
+    raise SystemExit("Old Balad destination remains on the homepage.")
+
+print("Homepage navigation button destination verified.")
+
 print(f"Approved Balad destination retained in {replacement_count} location(s).")
 print("Updated HTML files:")
 for name in updated_files:
