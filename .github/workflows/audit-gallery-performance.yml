@@ -168,7 +168,7 @@ jobs:
             await cdp.send('Network.emulateNetworkConditions',{offline:false,latency:180,downloadThroughput:1.2*1024*1024/8,uploadThroughput:500*1024/8,connectionType:'cellular4g'});
             const errors=[],bad=[],imageResponses=[];
             page.on('pageerror',e=>errors.push(e.message));
-            page.on('response',r=>{if(/assets\\/installation|installation.*optimized/i.test(r.url())) imageResponses.push({status:r.status(),url:r.url(),type:r.request().resourceType()});});
+            page.on('response',r=>{if(r.url().includes('/assets/installation/') || r.url().includes('.optimized.webp')) imageResponses.push({status:r.status(),url:r.url(),type:r.request().resourceType()});});
             page.on('requestfailed',r=>bad.push({url:r.url(),error:r.failure()?.errorText}));
             const started=Date.now();
             const response=await page.goto('https://bamdarparde.ir/articles/installation.html?speedtest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
@@ -180,11 +180,11 @@ jobs:
               imageCount:document.images.length,links:[...document.querySelectorAll('a[href]')].slice(0,12).map(a=>a.href)
             }))));
             await page.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
-            const lead=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial:first-child img').first();
+            const lead=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial img').first();
             await Promise.race([lead.evaluate(i=>i.decode()),page.waitForTimeout(20000)]);
             const leadMs=Date.now()-started;
             const first=await page.evaluate(()=>{
-              const s=document.querySelector('#bamdar-installation-tutorials'),i=s?.querySelector('.bamdar-installation-tutorial:first-child img');
+              const s=document.querySelector('#bamdar-installation-tutorials'),i=s?.querySelector('.bamdar-installation-tutorial img');
               const entries=performance.getEntriesByType('resource'),src=i?.currentSrc||i?.src;
               const e=entries.find(x=>x.name===src);
               return {tutorials:s?.querySelectorAll('.bamdar-installation-tutorial').length||0,images:s?.querySelectorAll('img').length||0,
