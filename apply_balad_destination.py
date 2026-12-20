@@ -150,9 +150,9 @@ def optimize_img_tag(match, html_file):
                 copy.thumbnail((target_width, target_width), Image.Resampling.LANCZOS)
                 if copy.mode not in ("RGB", "RGBA"):
                     copy = copy.convert("RGBA" if "transparency" in copy.info else "RGB")
-                thumbnail_path = SITE_DIR / "_optimized" / relative.with_suffix(f".{target_width}.webp")
+                thumbnail_path = SITE_DIR.resolve() / "_optimized" / relative.with_suffix(f".{target_width}.webp")
                 thumbnail_path.parent.mkdir(parents=True, exist_ok=True)
-                copy.save(thumbnail_path, "WEBP", quality=80, method=5)
+                copy.save(thumbnail_path, "WEBP", quality=76, method=5)
                 generated.append((target_width, thumbnail_path))
         small_url = "/" + generated[0][1].relative_to(SITE_DIR.resolve()).as_posix()
         large_url = "/" + generated[1][1].relative_to(SITE_DIR.resolve()).as_posix()
