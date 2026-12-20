@@ -52,7 +52,7 @@ jobs:
               const img=section?.querySelector('.bamdar-installation-tutorial img');
               const r=img?.getBoundingClientRect();
               const resources=performance.getEntriesByType('resource');
-              const loaded=resources.filter(e=>/\\.webp(?:[?#]|$)/i.test(e.name));
+              const loaded=resources.filter(e=>e.name.toLowerCase().includes('.webp'));
               return {
                 title:document.title,
                 viewport:innerWidth,
@@ -74,7 +74,7 @@ jobs:
             console.log('INSTALLATION_IMAGE_RESPONSES',JSON.stringify(imageResponses));
             console.log('INSTALLATION_REQUEST_FAILURES',JSON.stringify(bad));
             if(first.totalImages!==100||first.tutorials!==20) throw new Error('Expected 20 tutorials and 100 images');
-            if(!/\\.webp(?:[?#]|$)/i.test(first.leadSrc||'')) throw new Error('Lead collage image is not served as WebP');
+            if(!(first.leadSrc||'').toLowerCase().includes('.webp')) throw new Error('Lead collage image is not served as WebP');
             if(!first.leadLoaded) throw new Error('Lead collage image did not decode');
             if(leadMs>12000) throw new Error('Lead collage image exceeded 12 seconds on throttled mobile network');
             // Scroll the page to request all lazy-loaded images and verify no broken assets.
@@ -91,8 +91,8 @@ jobs:
               return {
                 images:imgs.length,loaded:imgs.filter(i=>i.complete&&i.naturalWidth>0).length,
                 broken:imgs.filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.currentSrc||i.src),
-                webpCount:imgs.filter(i=>/\\.webp(?:[?#]|$)/i.test(i.currentSrc||i.src)).length,
-                webpBytes:Math.round(resources.filter(e=>/\\.webp(?:[?#]|$)/i.test(e.name)).reduce((n,e)=>n+(e.transferSize||0),0))
+                webpCount:imgs.filter(i=>(i.currentSrc||i.src).toLowerCase().includes('.webp')).length,
+                webpBytes:Math.round(resources.filter(e=>e.name.toLowerCase().includes('.webp')).reduce((n,e)=>n+(e.transferSize||0),0))
               };
             });
             console.log('INSTALLATION_ALL_IMAGES',JSON.stringify(all));
