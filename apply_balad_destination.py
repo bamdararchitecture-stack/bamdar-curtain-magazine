@@ -389,7 +389,7 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
 @media(prefers-reduced-motion:reduce){.tile,.cat{transition:none}}
 </style>"""
         source, visual_inserted = re.subn(
-            r"</body\\s*>",
+            r"</body\s*>",
             lambda match: visual_polish + chr(10) + match.group(0),
             source, count=1, flags=re.IGNORECASE,
         )
