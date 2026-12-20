@@ -67,7 +67,7 @@ jobs:
               if(viewport.width===360) await page.screenshot({path:'homepage-mobile-redesign.png',fullPage:true});
               if(viewport.width===1365) await page.screenshot({path:'homepage-desktop-redesign.png',fullPage:true});
               if(viewport.width===360&&result.menu){
-                await menu.click();
+                await page.locator('#bamdar-menu-toggle').click();
                 const opened=await page.locator('#bamdar-menu-panel').evaluate(e=>e.classList.contains('open')&&getComputedStyle(e).display!=='none');
                 if(!opened) failures.push('Mobile hamburger menu does not open');
               }
