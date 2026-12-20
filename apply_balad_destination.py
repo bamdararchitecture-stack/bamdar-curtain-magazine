@@ -488,7 +488,8 @@ for group_index in range(20):
         # Add content-based cache keys so CDN/browser caches cannot keep stale 404s
         # when a new optimized image is deployed at the same path.
         optimized_path = image_path.with_name(image_path.stem + ".optimized.webp")
-        optimized_version = __import__("hashlib").sha256(optimized_path.read_bytes()).hexdigest()[:12]
+        served_path = optimized_path if optimized_path.is_file() else image_path
+        optimized_version = __import__("hashlib").sha256(served_path.read_bytes()).hexdigest()[:12]
         original_version = __import__("hashlib").sha256(image_path.read_bytes()).hexdigest()[:12]
         optimized_url_versioned = optimized_url + ("&" if "?" in optimized_url else "?") + "v=" + optimized_version
         fallback_url = relative_url + ("&" if "?" in relative_url else "?") + "v=" + original_version
