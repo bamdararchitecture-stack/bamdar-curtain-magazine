@@ -103,11 +103,89 @@ print(f"Extracted {extracted_images} new images from {len(IMAGE_ARCHIVES)} image
 print(f"Repaired {repaired_images} image paths by unique filename.")
 print(f"Validated {len(image_refs)} image references; no missing local image files remain.")
 
+
+# Create responsive, compressed WebP delivery copies for raster images used in page content.
+# Original files remain untouched so data-full links and downloads keep their full quality.
+import subprocess
+import sys
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "Pillow"], check=True)
+    from PIL import Image, ImageOps
+
+webp_cache = {}
+converted_count = 0
+saved_bytes = 0
+
+def optimized_image_url(raw_url, base_dir):
+    global converted_count, saved_bytes
+    raw_url = raw_url.strip()
+    if not raw_url or raw_url.startswith(("data:", "blob:", "#", "//")) or re.match(r"(?i)^https?://", raw_url):
+        return raw_url
+    match = re.match(r"^([^?#]+)([?#].*)?$", raw_url)
+    if not match:
+        return raw_url
+    path, suffix = match.group(1), match.group(2) or ""
+    if Path(path).suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+        return raw_url
+    source_path = (SITE_DIR / path.lstrip("/")) if path.startswith("/") else (base_dir / path)
+    try:
+        source_path = source_path.resolve()
+        source_path.relative_to(SITE_DIR.resolve())
+    except ValueError:
+        return raw_url
+    if not source_path.is_file():
+        return raw_url
+    cached = webp_cache.get(source_path)
+    if cached is None:
+        output_path = source_path.with_suffix(".webp")
+        try:
+            if not output_path.exists() or output_path.stat().st_mtime < source_path.stat().st_mtime:
+                before = source_path.stat().st_size
+                with Image.open(source_path) as original:
+                    image = ImageOps.exif_transpose(original)
+                    if image.mode not in ("RGB", "RGBA"):
+                        image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
+                    image.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
+                    image.save(output_path, "WEBP", quality=78, method=6)
+                saved_bytes += max(0, before - output_path.stat().st_size)
+                converted_count += 1
+            cached = output_path
+        except Exception as exc:
+            print(f"WebP conversion skipped for {source_path.name}: {exc}")
+            webp_cache[source_path] = source_path
+            return raw_url
+        webp_cache[source_path] = cached
+    relative = Path(__import__("os").path.relpath(cached, base_dir)).as_posix()
+    if path.startswith("/"):
+        relative = "/" + relative
+    return relative + suffix
+
+def optimize_srcset(value, base_dir):
+    entries = []
+    for item in value.split(","):
+        parts = item.strip().split()
+        if parts:
+            parts[0] = optimized_image_url(parts[0], base_dir)
+            entries.append(" ".join(parts))
+    return ", ".join(entries)
+
 updated_files = []
 replacement_count = 0
 
 for html_file in SITE_DIR.rglob("*.html"):
     source = html_file.read_text(encoding="utf-8")
+    source = re.sub(
+        r'(?i)\b(src|data-src|data-lazy-src|data-original)\s*=\s*(["\'])(.*?)\2',
+        lambda m: m.group(1) + "=" + m.group(2) + optimized_image_url(m.group(3), html_file.parent) + m.group(2),
+        source,
+    )
+    source = re.sub(
+        r'(?i)\b(srcset|data-srcset)\s*=\s*(["\'])(.*?)\2',
+        lambda m: m.group(1) + "=" + m.group(2) + optimize_srcset(m.group(3), html_file.parent) + m.group(2),
+        source,
+    )
     count = source.count(OLD_BALAD_URL)
     if count:
         # Preserve the approved store profile URL in every page.
@@ -239,6 +317,8 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
                 raise SystemExit("Could not insert the homepage navigation button.")
             updated_files.append(str(html_file))
     html_file.write_text(source, encoding="utf-8")
+
+print(f"Generated {converted_count} optimized WebP images; estimated source-size reduction: {saved_bytes / 1024 / 1024:.2f} MB.")
 
 home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
 expected_button = f'id="bamdar-home-navigation" href="{NEW_BALAD_URL}"'
