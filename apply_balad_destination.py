@@ -110,7 +110,7 @@ for html_file in SITE_DIR.rglob("*.html"):
     source = html_file.read_text(encoding="utf-8")
     count = source.count(OLD_BALAD_URL)
     if count:
-        # Keep the shop profile URL unchanged; only the separate homepage button uses coordinates.
+        # Preserve the approved store profile URL in every page.
         replacement_count += count
         updated_files.append(str(html_file))
     if html_file.name.lower() == "index.html" and GOOGLE_VERIFICATION_TAG not in source:
@@ -124,7 +124,7 @@ for html_file in SITE_DIR.rglob("*.html"):
         if GOOGLE_VERIFICATION_TAG not in source:
             raise SystemExit("Could not insert Google verification tag.")
     if html_file == SITE_DIR / "index.html":
-        navigation_button = """<style id="bamdar-navigation-neon-style">
+        navigation_button = f"""<style id="bamdar-navigation-neon-style">
 @keyframes bamdar-neon-pulse {
   0%, 100% { box-shadow: 0 0 5px #00fff0, 0 0 12px #00fff0, 0 0 22px rgba(0,255,240,.85), 0 0 38px rgba(0,255,240,.45); filter: brightness(1); }
   50% { box-shadow: 0 0 2px #00fff0, 0 0 5px #00fff0, 0 0 10px rgba(0,255,240,.55); filter: brightness(.82); }
@@ -146,7 +146,7 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
+<a id="bamdar-home-navigation" href="{NEW_BALAD_URL}" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
         if 'id="bamdar-home-navigation"' not in source:
             source, inserted = re.subn(
                 r"</body\s*>",
