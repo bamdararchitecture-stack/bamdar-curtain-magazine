@@ -59,7 +59,8 @@ jobs:
             page.on('pageerror',e=>console.log('BROWSER_PAGE_ERROR',e.message));
             page.on('console',m=>{if(m.type()==='error')console.log('BROWSER_CONSOLE_ERROR',m.text())});
             await page.goto('http://127.0.0.1:8765/',{waitUntil:'networkidle'});
-            await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));\n            await page.waitForTimeout(2500);
+            await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+            await page.waitForTimeout(2500);
             const count=await page.locator('#galleryGrid .tile').count();
             const images=await page.locator('#galleryGrid img').evaluateAll(xs=>xs.map(x=>({src:x.getAttribute('src'),complete:x.complete,width:x.naturalWidth})));
             console.log('BROWSER_GALLERY_CARD_COUNT',count);
