@@ -485,7 +485,7 @@ for group_index in range(20):
         safe_url = html_escape.escape(relative_url, quote=True)
         safe_optimized_url = html_escape.escape(optimized_url, quote=True)
         alt = html_escape.escape(f"آموزش نصب پرده، روش {group_index + 1}، مرحله {step_index}", quote=True)
-        eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 and step_index <= 2 else ' loading="lazy" fetchpriority="low"'
+        eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 else ' loading="lazy" fetchpriority="auto"'
         figures.append(
             f'<figure><a href="{safe_url}" target="_blank" rel="noopener">'
             f'<img src="{safe_optimized_url}" alt="{alt}"{eager_attrs} decoding="async">'
