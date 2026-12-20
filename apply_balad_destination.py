@@ -127,7 +127,7 @@ def optimized_image_url(raw_url, base_dir):
     if not match:
         return raw_url
     path, suffix = match.group(1), match.group(2) or ""
-    if Path(path).suffix.lower() not in {".jpg", ".jpeg", ".png"}:
+    if Path(path).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"} or Path(path).stem.lower().endswith(".optimized"):
         return raw_url
     source_path = (SITE_DIR / path.lstrip("/")) if path.startswith("/") else (base_dir / path)
     try:
@@ -139,7 +139,7 @@ def optimized_image_url(raw_url, base_dir):
         return raw_url
     cached = webp_cache.get(source_path)
     if cached is None:
-        output_path = source_path.with_suffix(".webp")
+        output_path = source_path.with_name(source_path.stem + ".optimized.webp")
         try:
             if not output_path.exists() or output_path.stat().st_mtime < source_path.stat().st_mtime:
                 before = source_path.stat().st_size
