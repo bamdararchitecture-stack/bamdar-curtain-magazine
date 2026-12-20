@@ -71,3 +71,27 @@ jobs:
             if(count!==120) process.exitCode=2;
           })().catch(e=>{console.error(e);process.exit(1)});
           JS
+      - name: Inspect the public production homepage
+        shell: bash
+        run: |
+          node - <<'JS'
+          const { chromium } = require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const page=await browser.newPage();
+            page.on('pageerror',e=>console.log('LIVE_PAGE_ERROR',e.message));
+            page.on('console',m=>{if(m.type()==='error')console.log('LIVE_CONSOLE_ERROR',m.text())});
+            const response=await page.goto('https://bamdarparde.ir/',{waitUntil:'domcontentloaded',timeout:60000});
+            console.log('LIVE_HTTP_STATUS',response&&response.status());
+            await page.waitForTimeout(5000);
+            await page.evaluate(()=>window.scrollTo(0,document.body.scrollHeight));
+            await page.waitForTimeout(4000);
+            console.log('LIVE_TITLE',await page.title());
+            console.log('LIVE_GALLERY_CARD_COUNT',await page.locator('#galleryGrid .tile').count());
+            const imgs=await page.locator('#galleryGrid img').evaluateAll(xs=>xs.map(x=>({src:x.getAttribute('src'),width:x.naturalWidth,complete:x.complete})));
+            console.log('LIVE_GALLERY_IMAGE_COUNT',imgs.length);
+            console.log('LIVE_LOADED_IMAGE_COUNT',imgs.filter(x=>x.width>0).length);
+            console.log('LIVE_FAILED_IMAGES',imgs.filter(x=>x.complete&&x.width===0).slice(0,25));
+            await browser.close();
+          })().catch(e=>{console.error('LIVE_TEST_FAILED',e.message);process.exit(1)});
+          JS
