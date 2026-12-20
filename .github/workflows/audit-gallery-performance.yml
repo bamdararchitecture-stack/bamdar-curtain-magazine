@@ -172,6 +172,12 @@ jobs:
             const started=Date.now();
             const response=await page.goto('https://bamdarparde.ir/articles/installation.html?speedtest='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000});
             if(!response?.ok()) throw new Error('HTTP '+response?.status());
+            await page.waitForTimeout(3000);
+            console.log('LIVE_PAGE_DIAG',JSON.stringify(await page.evaluate(()=>({
+              url:location.href,title:document.title,bodyText:(document.body?.innerText||'').slice(0,1200),
+              hasTutorials:!!document.querySelector('#bamdar-installation-tutorials'),
+              imageCount:document.images.length,links:[...document.querySelectorAll('a[href]')].slice(0,12).map(a=>a.href)
+            }))));
             await page.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
             const lead=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial:first-child img').first();
             await Promise.race([lead.evaluate(i=>i.decode()),page.waitForTimeout(20000)]);
