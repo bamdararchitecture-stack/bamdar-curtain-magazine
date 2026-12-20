@@ -51,7 +51,8 @@ for html_file in SITE_DIR.rglob("*.html"):
 #bamdar-home-navigation {
   position: fixed !important;
   top: max(16px, env(safe-area-inset-top)) !important;
-  right: 16px !important;
+  left: 16px !important;
+  right: auto !important;
   bottom: auto !important;
   z-index: 99999 !important;
   animation: bamdar-neon-pulse 1.35s ease-in-out infinite;
@@ -64,7 +65,7 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;right:16px;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
+<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
         if 'id="bamdar-home-navigation"' not in source:
             source, inserted = re.subn(
                 r"</body\s*>",
@@ -93,6 +94,8 @@ if 'id="bamdar-navigation-neon-style"' not in home_html:
     raise SystemExit("Homepage navigation neon style is missing.")
 if "top: max(16px, env(safe-area-inset-top))" not in home_html:
     raise SystemExit("Homepage navigation button is not configured at the top.")
+if "left: 16px !important" not in home_html or "right: auto !important" not in home_html:
+    raise SystemExit("Homepage navigation button is not configured at the top-left.")
 
 print("Homepage navigation button destination and top neon style verified.")
 
