@@ -179,6 +179,32 @@ header { position: relative; }
   window.addEventListener('load', centerBrand);
 })();
 </script>""";
+        # Group all primary navigation links in a responsive hamburger menu.
+        hamburger_menu = """
+<style id="bamdar-hamburger-menu-style">
+#bamdar-menu-toggle{position:fixed!important;top:max(16px,env(safe-area-inset-top))!important;right:16px!important;left:auto!important;z-index:100002!important;width:46px;height:46px;border:1px solid #8ffff8;border-radius:14px;background:#043f43;color:#fff;box-shadow:0 0 12px #00fff0;display:flex;align-items:center;justify-content:center;font:inherit;font-size:25px;cursor:pointer}
+#bamdar-menu-panel{position:fixed!important;top:calc(max(16px,env(safe-area-inset-top)) + 56px)!important;right:16px!important;left:auto!important;z-index:100001!important;width:min(290px,calc(100vw - 32px));max-height:72vh;overflow-y:auto;padding:12px;border:1px solid #b9e8df;border-radius:18px;background:#fff;box-shadow:0 12px 35px #0003;direction:rtl;text-align:right;display:none}
+#bamdar-menu-panel.open{display:block!important}#bamdar-menu-panel nav{display:flex!important;flex-direction:column!important;gap:2px!important;width:100%!important;height:auto!important;overflow:visible!important}
+#bamdar-menu-panel a{display:block!important;width:100%;box-sizing:border-box;padding:12px 14px!important;border-radius:10px;color:#173c36!important;text-decoration:none!important;white-space:normal!important;text-align:right!important;font-size:15px!important}
+#bamdar-menu-panel a:hover{background:#e8fbf7!important}#bamdar-menu-backdrop{position:fixed;inset:0;z-index:100000;display:none;background:#0003}#bamdar-menu-backdrop.open{display:block}
+</style>
+<button id="bamdar-menu-toggle" type="button" aria-label="باز کردن منو" aria-expanded="false" aria-controls="bamdar-menu-panel">☰</button>
+<div id="bamdar-menu-backdrop"></div><div id="bamdar-menu-panel" aria-label="منوی اصلی" dir="rtl"></div>
+<script id="bamdar-hamburger-menu-script">
+(function(){function setup(){var b=document.getElementById("bamdar-menu-toggle"),p=document.getElementById("bamdar-menu-panel"),d=document.getElementById("bamdar-menu-backdrop");if(!b||!p||!d||b.dataset.ready)return;
+var ns=Array.from(document.querySelectorAll("nav")).filter(function(n){return n.querySelectorAll("a[href]").length&&(n.closest("header")||/گالری|انواع پرده|راهنمای خرید|آموزش نصب|مقالات|تماس با ما/.test(n.innerText||""));});
+if(!ns.length){var h=document.querySelector("header,.site-header,.header");if(h){var a=Array.from(h.querySelectorAll("a[href]"));if(a.length){var n=document.createElement("nav");a.forEach(function(x){n.appendChild(x);});ns=[n];}}}
+ns.forEach(function(n){p.appendChild(n);});if(!p.querySelector("a[href]")){b.style.display="none";return;}
+function close(){p.classList.remove("open");d.classList.remove("open");b.setAttribute("aria-expanded","false");b.textContent="☰";}
+b.addEventListener("click",function(){var o=!p.classList.contains("open");p.classList.toggle("open",o);d.classList.toggle("open",o);b.setAttribute("aria-expanded",String(o));b.textContent=o?"×":"☰";});
+d.addEventListener("click",close);p.addEventListener("click",function(e){if(e.target.closest("a"))close();});document.addEventListener("keydown",function(e){if(e.key==="Escape")close();});b.dataset.ready="1";}
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",setup);else setup();window.addEventListener("load",setup);})();
+</script>""";
+        if 'id="bamdar-hamburger-menu-script"' not in source:
+            source, menu_inserted = re.subn(r"</body\s*>", lambda match: hamburger_menu + chr(10) + match.group(0), source, count=1, flags=re.IGNORECASE)
+            if menu_inserted != 1:
+                raise SystemExit("Could not insert the homepage hamburger menu.")
+            updated_files.append(str(html_file))
         if 'id="bamdar-center-home-brand"' not in source:
             source, centered = re.subn(
                 r"</body\s*>",
