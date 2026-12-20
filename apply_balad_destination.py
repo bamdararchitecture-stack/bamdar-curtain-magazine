@@ -110,7 +110,7 @@ for html_file in SITE_DIR.rglob("*.html"):
     source = html_file.read_text(encoding="utf-8")
     count = source.count(OLD_BALAD_URL)
     if count:
-        source = source.replace(OLD_BALAD_URL, NEW_BALAD_URL)
+        # Keep the shop profile URL unchanged; only the separate homepage button uses coordinates.
         replacement_count += count
         updated_files.append(str(html_file))
     if html_file.name.lower() == "index.html" and GOOGLE_VERIFICATION_TAG not in source:
@@ -180,7 +180,10 @@ if "left: 16px !important" not in home_html or "right: auto !important" not in h
 
 print("Homepage navigation button destination and top neon style verified.")
 
-print(f"Approved Balad destination retained in {replacement_count} location(s).")
+if replacement_count == 0:
+    raise SystemExit("Store profile URL was not found in the published HTML.")
+print(f"Balad store profile URL preserved in {replacement_count} location(s).")
+print(f"Separate homepage navigation button uses the approved map coordinates.")
 print("Updated HTML files:")
 for name in updated_files:
     print(name)
