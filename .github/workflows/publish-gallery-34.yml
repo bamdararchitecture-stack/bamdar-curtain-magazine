@@ -50,23 +50,21 @@ jobs:
           end = html.find('</section>', start)
           if start < 0 or end < 0:
               raise SystemExit("Could not locate galleryGrid section in index.html")
-          old = html[start:end]
-          cards = re.findall(r'<article class="tile"[^>]*>.*?</article>', old, re.S)
-          cards = [c for c in cards if re.search(r'gallery-(?:0[1-9]|1[0-6])\.webp', c)]
-          if len(cards) != 16:
-              raise SystemExit(f"Expected 16 original gallery cards, found {len(cards)}")
-          additions = []
-          for n in range(17, 35):
+          # Rebuild from the verified numbered assets. The source archive has
+          # 12 existing cards, not 16; do not assume an old card count.
+          categories = ["مدرن", "کلاسیک", "حریر", "مخمل", "ژاکارد", "زبرا", "رومن"]
+          cards = []
+          for n in range(1, 35):
               title = f"نمونه پرده و دکوراسیون شماره {n}"
               src = f"/assets/gallery/gallery-{n:02d}.webp"
-              additions.append(
-                  f'<article class="tile" data-kind="مدرن متنوع"><button data-full="{src}" data-title="{title}">'
+              category = categories[(n - 1) % len(categories)]
+              cards.append(
+                  f'<article class="tile" data-kind="{category}"><button data-full="{src}" data-title="{title}">'
                   f'<img alt="{title}" loading="lazy" src="{src}"/>'
-                  f'<div class="tileText"><span class="tag">نمونه تصویری</span><b>{title}</b>'
-                  f'<small>نمونه تصویری برای الهام از انتخاب مدل و ترکیب رنگ</small></div></button></article>'
+                  f'<div class="tileText"><span class="tag">نمونه تصویری · {category}</span><b>{title}</b>'
+                  f'<small>تصویر الهام‌بخش برای بررسی مدل، بافت و ترکیب رنگ</small></div></button></article>'
               )
-          rebuilt = '<div class="gallery" id="galleryGrid">' + ''.join(cards + additions) + '</div>'
-          html = html[:start] + rebuilt + html[end:]
+          rebuilt = '<div class="gallery" id="galleryGrid">' + ''.join(cards) + '</div>'          html = html[:start] + rebuilt + html[end:]
           html = re.sub(r'گالری تصویری [0-9]+ نمونه', 'گالری تصویری ۳۴ نمونه', html)
           html = re.sub(r'گالری تصویری [^<]{0,100}', 'گالری تصویری ۳۴ نمونه', html, count=0) if False else html
           index.write_text(html, encoding="utf-8")
