@@ -16,38 +16,35 @@ jobs:
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, re, json, collections
-          from pathlib import PurePosixPath
+          import zipfile, re
           archive="bamdar-curtain-magazine-seo.zip"
           with zipfile.ZipFile(archive) as z:
               names=set(z.namelist())
               root="bamdar-curtain-magazine/"
               html=z.read(root+"index.html").decode("utf-8","replace")
               print("HTML_BYTES",len(html))
-              print("IMG_TAGS",len(re.findall(r"<img\\b",html,re.I)))
+              print("IMG_TAGS",len(re.findall("<img\\\\b",html,re.I)))
               print("GALLERY_GRID_COUNT",html.count('id="galleryGrid"'))
-              print("GALLERY_TILE_COUNT",len(re.findall(r'class=["\\'][^"\\']*\\btile\\b',html)))
-              print("SCRIPT_TAGS",re.findall(r"<script[^>]*>",html,re.I))
-              print("SCRIPT_SOURCES",re.findall(r'<script[^>]+src=["\\']([^"\\']+)',html,re.I))
-              print("CSS_LINKS",re.findall(r'<link[^>]+href=["\\']([^"\\']+\\.css[^"\\']*)',html,re.I))
-              print("GALLERY_IMAGE_REFERENCES",re.findall(r'<img[^>]+src=["\\']([^"\\']*gallery[^"\\']*)',html,re.I)[:60])
-              print("ASSET_GALLERY_COUNT",sum(1 for n in names if "/assets/gallery/" in n and re.search(r"\\.(webp|png|jpe?g|avif)$",n,re.I)))
-              for n in names:
+              print("TILE_CLASS_COUNT",html.count('class="tile"'))
+              print("SCRIPT_TAGS",[x[:200] for x in re.findall("<script[^>]*>",html,re.I)])
+              print("SCRIPT_SOURCES",re.findall("<script[^>]+src=[\"']([^\"']+)",html,re.I))
+              print("CSS_LINKS",re.findall("<link[^>]+href=[\"']([^\"']+\\\\.css[^\"']*)",html,re.I))
+              print("GALLERY_IMAGE_REFERENCES",re.findall("<img[^>]+src=[\"']([^\"']*gallery[^\"']*)",html,re.I)[:80])
+              print("ASSET_GALLERY_COUNT",sum(1 for n in names if "/assets/gallery/" in n and re.search(r"\\\\.(webp|png|jpe?g|avif)$",n,re.I)))
+              for n in sorted(names):
                   if n.startswith(root) and n.lower().endswith((".js",".css")):
                       s=z.read(n).decode("utf-8","replace")
                       if any(k in s.lower() for k in ("gallerygrid","gallery-grid","gallery","tile")):
                           print("RELATED_SOURCE",n,"BYTES",len(s))
                           for key in ("galleryGrid","gallery-grid","gallery","tile"):
                               p=s.find(key)
-                              if p>=0: print("SNIP",key,s[max(0,p-250):p+600].replace("\\n"," ")[:900])
-              # Check references to local gallery images from markup.
-              refs=re.findall(r'<(?:img|source)[^>]+(?:src|srcset)=["\\']([^"\\']+)["\\']',html,re.I)
+                              if p>=0: print("SNIP",key,s[max(0,p-200):p+500].replace("\\n"," ")[:700])
+              refs=re.findall("<(?:img|source)[^>]+(?:src|srcset)=[\"']([^\"']+)[\"']",html,re.I)
               missing=[]
               for ref in refs:
                   u=ref.split()[0].split("?")[0].split("#")[0]
                   if u.startswith(("http:","https:","data:")): continue
                   rel=u.lstrip("/")
-                  candidates=[root+rel,root+"assets/"+rel]
-                  if not any(c in names for c in candidates): missing.append(ref)
+                  if not any(c in names for c in (root+rel,root+"assets/"+rel)): missing.append(ref)
               print("MISSING_LOCAL_MEDIA",missing[:100])
           PY
