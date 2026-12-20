@@ -17,6 +17,32 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Inspect source and image archive structure
+        run: |
+          python - <<'PY'
+          import zipfile, re
+          from pathlib import Path
+          archives = [
+            "bamdar-curtain-magazine-seo.zip",
+            "bamdar-consolidated-image-package-2026-12-20-1.zip",
+            "bamdar-gallery-crops-086-upscaled.zip",
+            "bamdar-100-cropped-installation-images.zip",
+          ]
+          for filename in archives:
+            with zipfile.ZipFile(filename) as z:
+              names=[n for n in z.namelist() if not n.endswith("/")]
+              images=[n for n in names if Path(n).suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif",".gif"}]
+              print("ARCHIVE",filename,"FILES",len(names),"IMAGES",len(images))
+              print("IMAGE_PATH_SAMPLE",images[:45])
+              if filename.endswith("seo.zip"):
+                htmls=[n for n in names if n.lower().endswith(".html")]
+                print("HTML_FILES",htmls[:50])
+                for path in htmls:
+                  data=z.read(path).decode("utf-8","replace")
+                  if path.endswith("index.html"):
+                    print("HOME_TILE_COUNT",len(re.findall(r'class=["\'][^"\']*\btile\b',data,re.I)))
+                    print("HOME_IMAGE_TAGS",re.findall(r'<img\b[^>]*>',data,re.I)[:22])
+          PY
       - name: Install Chromium
         run: |
           npm init -y >/dev/null 2>&1
