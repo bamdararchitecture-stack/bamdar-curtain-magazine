@@ -126,17 +126,15 @@ for html_file in SITE_DIR.rglob("*.html"):
     # Improve perceived loading: prioritize the first visible images and lazy-load the rest.
     image_index = 0
     def optimize_image_tag(match):
-        nonlocal_image = None
-        global_dummy = None
         tag = match.group(0)
         index = optimize_image_tag.counter
         optimize_image_tag.counter += 1
-        tag = re.sub(r'\\s+(?:loading|decoding|fetchpriority)\\s*=\\s*(["\\\']).*?\\1', '', tag, flags=re.IGNORECASE)
+        tag = re.sub(r'\s+(?:loading|decoding|fetchpriority)\s*=\s*(["\\\']).*?\\1', '', tag, flags=re.IGNORECASE)
         if index < 2:
             return tag[:-1] + ' loading="eager" fetchpriority="high" decoding="async">'
         return tag[:-1] + ' loading="lazy" fetchpriority="low" decoding="async">'
     optimize_image_tag.counter = 0
-    source, optimized_image_count = re.subn(r'<img\\b[^>]*>', optimize_image_tag, source, flags=re.IGNORECASE)
+    source, optimized_image_count = re.subn(r'<img\b[^>]*>', optimize_image_tag, source, flags=re.IGNORECASE)
     if optimized_image_count:
         print(f"Optimized {optimized_image_count} image loading tags in {html_file.relative_to(SITE_DIR)}.")
     if html_file == SITE_DIR / "index.html":
