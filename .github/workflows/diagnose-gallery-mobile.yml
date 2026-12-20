@@ -156,8 +156,13 @@ jobs:
                   i.decode().catch(()=>{}),new Promise(r=>setTimeout(r,10000))
                 ])));
                 const checks=imgs.map(i=>({src:i.currentSrc||i.src,loaded:i.naturalWidth>0}));
+                const overflowNodes=[...document.querySelectorAll('body *')].map(el=>{
+                  const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+                  return {tag:el.tagName,id:el.id,cls:typeof el.className==='string'?el.className:'',width:Math.round(r.width),left:Math.round(r.left),right:Math.round(r.right),scrollWidth:el.scrollWidth,clientWidth:el.clientWidth,display:s.display,position:s.position,whiteSpace:s.whiteSpace,src:el.getAttribute('src')};
+                }).filter(x=>x.width>innerWidth+1||x.scrollWidth>x.clientWidth+1||x.left< -1||x.right>innerWidth+1).slice(0,30);
+                const css=[...document.styleSheets].map(s=>s.href||'inline');
                 return {title:document.title,width:innerWidth,documentWidth:document.documentElement.scrollWidth,
-                  localImageCount:checks.length,failedImages:checks.filter(i=>!i.loaded)};
+                  localImageCount:checks.length,failedImages:checks.filter(i=>!i.loaded),overflowNodes,css};
               });
               articleResults.push({path,status:articleResponse?.status(),...result});
               if(!articleResponse?.ok()) failures.push('Article did not return HTTP 200: '+path);
@@ -165,6 +170,8 @@ jobs:
               if(result.failedImages.length) failures.push('Article has broken local images: '+path);
             }
 
+            if(gallery.length!==16) failures.push('Expected 16 gallery img elements; observed '+gallery.length);
+            if(gallery.some(x=>!x.loaded||!x.visible)) failures.push('Gallery image failed or invisible');
             console.log('INITIAL_DOM',JSON.stringify(initial));
             console.log('HOME_CHECKS',JSON.stringify(homeChecks));
             console.log('GALLERY_TOTAL',gallery.length);
@@ -176,8 +183,7 @@ jobs:
             console.log('MOBILE_FAILURES',JSON.stringify(failures));
             await browser.close();
 
-            if(gallery.length!==16) failures.push('Expected 16 gallery img elements; observed '+gallery.length);
-            if(gallery.some(x=>!x.loaded||!x.visible)||failures.length||httpErrors.length) process.exit(1);
+            if(failures.length||httpErrors.length) process.exit(1);
           })().catch(e=>{console.error('MOBILE_DIAGNOSTIC_FAILED',e);process.exit(1)});
           JS
       - uses: actions/upload-artifact@v4
