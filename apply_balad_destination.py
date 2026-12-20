@@ -237,7 +237,7 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
+<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
         # Center the homepage brand block horizontally without changing the navigation links.
         brand_centering = r"""<style id="bamdar-centered-home-brand">
 header { position: relative; }
@@ -316,6 +316,86 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
             if inserted != 1:
                 raise SystemExit("Could not insert the homepage navigation button.")
             updated_files.append(str(html_file))
+
+    # A balanced editorial layout for the homepage, especially narrow Android screens.
+    if html_file == SITE_DIR / "index.html" and 'id="bamdar-home-visual-polish"' not in source:
+        visual_polish = """<style id="bamdar-home-visual-polish">
+/* Editorial palette, spacing and visual hierarchy */
+:root{--ink:#183c39;--gold:#bd9140;--cream:#f7f3e9;--muted:#68736e;--line:#e7e2d7}
+html{scroll-padding-top:90px}
+body{background:#fffefa;color:#263532}
+main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
+.top{padding:5px 0;font-size:11px}
+.head{backdrop-filter:saturate(140%) blur(10px)}
+.head .nav{min-height:76px}
+.hero{min-height:420px;border-radius:24px;box-shadow:0 16px 42px rgba(24,60,57,.12);background-position:center}
+.heroText{max-width:650px;padding:clamp(24px,5vw,48px)}
+.hero h1{font-size:clamp(28px,4.2vw,48px);line-height:1.42;text-wrap:balance}
+.hero p{font-size:clamp(14px,1.5vw,17px);line-height:2;max-width:540px}
+.btn{padding:10px 20px;font-size:14px;box-shadow:0 5px 14px rgba(91,67,26,.14)}
+.section{padding:32px 0}
+.sectionHead{margin-bottom:20px}
+.sectionHead h2{letter-spacing:-.3px}
+.cat{min-height:112px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;box-shadow:0 4px 14px rgba(25,49,43,.035)}
+.cat span{margin:0;font-size:27px}
+.tile{box-shadow:0 8px 24px rgba(25,49,43,.06);transition:transform .22s,box-shadow .22s}
+.tile:hover{transform:translateY(-3px);box-shadow:0 13px 30px rgba(25,49,43,.11)}
+.tile img{aspect-ratio:9/7;height:auto;min-height:190px}
+.tileText{padding:13px 15px}
+.guide{box-shadow:0 8px 24px rgba(25,49,43,.045)}
+.article{background:#fffefa;box-shadow:0 5px 18px rgba(25,49,43,.04)}
+#bamdar-home-navigation{width:auto!important;max-width:156px!important;min-height:40px!important;padding:7px 11px!important;font-size:11px!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;left:12px!important;top:max(10px,env(safe-area-inset-top))!important}
+#bamdar-menu-toggle{width:44px!important;height:44px!important;right:12px!important;top:max(10px,env(safe-area-inset-top))!important;border-radius:13px!important}
+#bamdar-menu-panel{top:calc(max(10px,env(safe-area-inset-top)) + 52px)!important;right:12px!important}
+.neonCall{max-width:min(220px,calc(100vw - 28px));padding:9px 14px;font-size:13px;gap:8px}
+@media(max-width:560px){
+  body{padding-bottom:82px}
+  .top{padding:4px 0;font-size:10px}
+  .top .wrap{justify-content:center;text-align:center}
+  .top .wrap span:nth-child(2){display:none}
+  .head .nav{min-height:72px;padding:8px 0}
+  .brand{font-size:20px!important;max-width:calc(100vw - 188px)!important;line-height:1.25!important}
+  .brand small{font-size:8px!important;letter-spacing:1px!important}
+  .hero{margin:15px auto 22px;min-height:370px;border-radius:20px;background-position:58% center}
+  .heroText{padding:22px;max-width:100%}
+  .eyebrow{font-size:12px}
+  .hero h1{font-size:clamp(27px,7.2vw,34px);line-height:1.45;margin:9px 0}
+  .hero p{font-size:14px;line-height:1.95}
+  .hero .btn{font-size:13px;padding:9px 17px}
+  .section{padding:25px 0}
+  .sectionHead{align-items:flex-start}
+  .sectionHead h2{font-size:20px}
+  .sectionHead p{font-size:12px;line-height:1.8}
+  .categories{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .cat{min-height:104px;padding:12px 8px;font-size:14px;border-radius:15px}
+  .cat span{font-size:25px}
+  .gallery{gap:10px}
+  .tile{border-radius:13px}
+  .tile img{height:auto;min-height:0;aspect-ratio:1/1;object-fit:cover}
+  .tileText{padding:9px 10px}
+  .tileText b{font-size:12px;line-height:1.7}
+  .tileText small{font-size:10px;line-height:1.6}
+  .filters{gap:6px;margin:12px 0 16px}
+  .filter{font-size:11px;padding:7px 11px}
+  .guide{padding:18px;margin:22px 0;border-radius:16px}
+  .guideGrid{gap:9px}
+  .guideItem{font-size:12px;line-height:1.85}
+  .cta{padding:20px;border-radius:16px}
+  .neonCall{left:auto!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:48px;height:48px;max-width:48px;padding:0!important;font-size:0!important;gap:0;justify-content:center}
+  .neonCall .callIcon{font-size:21px}
+  #bamdar-home-navigation{max-width:90px!important;padding:6px 6px!important;font-size:10px!important}
+  #bamdar-menu-toggle{width:42px!important;height:42px!important}
+}
+@media(prefers-reduced-motion:reduce){.tile,.cat{transition:none}}
+</style>"""
+        source, visual_inserted = re.subn(
+            r"</body\s*>",
+            lambda match: visual_polish + chr(10) + match.group(0),
+            source, count=1, flags=re.IGNORECASE,
+        )
+        if visual_inserted != 1:
+            raise SystemExit("Could not insert homepage visual polish stylesheet.")
+
     html_file.write_text(source, encoding="utf-8")
 
 print(f"Generated {converted_count} optimized WebP images; estimated source-size reduction: {saved_bytes / 1024 / 1024:.2f} MB.")
