@@ -54,7 +54,9 @@ jobs:
               tiles:document.querySelectorAll('#galleryGrid .tile').length,
               images:document.querySelectorAll('#galleryGrid img').length
             }));
-            // Measure the real initial viewport before changing any lazy/eager settings.
+            // Measure the first gallery viewport: the homepage intro sits above the image grid.
+            await page.locator('#galleryGrid img').first().scrollIntoViewIfNeeded();
+            await page.waitForTimeout(500);
             await page.evaluate(async()=>{
               const visible=[...document.querySelectorAll('#galleryGrid img')].filter(i=>{
                 const r=i.getBoundingClientRect(); return r.top<innerHeight && r.bottom>0;
@@ -68,8 +70,6 @@ jobs:
               const imgs=[...document.querySelectorAll('#galleryGrid img')].filter(i=>{
                 const r=i.getBoundingClientRect(); return r.top<innerHeight && r.bottom>0;
               });
-              const nav=performance.getEntriesByType('navigation')[0];
-              const paints=performance.getEntriesByType('paint');
               return {
                 visibleImageCount:imgs.length,
                 loadedVisibleImages:imgs.filter(i=>i.naturalWidth>0).length,
@@ -77,9 +77,7 @@ jobs:
                   src:i.currentSrc||i.src,loaded:i.naturalWidth>0,
                   loading:i.loading,
                   bytes:entries.filter(e=>e.name===i.currentSrc||e.name===i.src).reduce((n,e)=>n+(e.transferSize||0),0)
-                })),
-                firstContentfulPaintMs:Math.round(paints.find(x=>x.name==='first-contentful-paint')?.startTime||0),
-                loadEventMs:nav?.loadEventEnd?Math.round(nav.loadEventEnd):null
+                }))
               };
             });
             // Then scroll through the gallery so native lazy loading can request remaining images.
