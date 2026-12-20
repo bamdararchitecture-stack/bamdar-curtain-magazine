@@ -56,14 +56,14 @@ jobs:
               home = home.replace(map_anchor, map_anchor + balad_button, 1)
 
           # Add the profile URL to the LocalBusiness structured data.
-          scripts = re.findall(r'<script[^>]*type=["\\']application/ld\\+json["\\'][^>]*>(.*?)</script>', home, flags=re.I | re.S)
+          scripts = re.findall(r"<script[^>]*application/ld[+]json[^>]*>(.*?)</script>", home, flags=re.I | re.S)
           updated_jsonld = False
           for raw in scripts:
               try:
                   data = json.loads(raw)
               except Exception:
                   continue
-              if isinstance(data, dict) and data.get("@type") in ("LocalBusiness", "Store"):
+              if isinstance(data, dict) and data.get("@type") in ("LocalBusiness", "Store", "CurtainStore"):
                   same_as = data.get("sameAs", [])
                   if isinstance(same_as, str):
                       same_as = [same_as]
@@ -71,7 +71,7 @@ jobs:
                       same_as.append(balad)
                   data["sameAs"] = same_as
                   replacement = '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
-                  home = re.sub(r'<script[^>]*type=["\\']application/ld\\+json["\\'][^>]*>.*?</script>', lambda _: replacement, home, count=1, flags=re.I | re.S)
+                  home = re.sub(r"<script[^>]*application/ld[+]json[^>]*>.*?</script>", lambda _: replacement, home, count=1, flags=re.I | re.S)
                   updated_jsonld = True
                   break
           if not updated_jsonld and balad not in home:
@@ -110,7 +110,7 @@ jobs:
           # Correct the package notes: both local image sets are part of this archive.
           readme = root / "README-FA.txt"
           notes = readme.read_text(encoding="utf-8") if readme.exists() else ""
-          notes = re.sub(r"نکته گالری:.*?(?=\\n\\n|$)", "تصاویر: این بسته شامل ۱۲۰ تصویر محلی مستقل برای گالری و ۱۰۰ تصویر محلی مستقل برای ۲۰ آموزش نصب (۵ تصویر برای هر آموزش) است.", notes, flags=re.S)
+          notes = notes.replace("نکته گالری: صفحه اصلی فعلی ۱۲۰ کارت گالری می‌سازد؛ بخشی از تصاویر گالری از منابع بیرونی بارگذاری می‌شوند و هنوز ۱۲۰ فایل تصویری محلیِ مستقل در این بسته وجود ندارد. پیش از ادعای تکمیل ۱۲۰ عکس محلی، باید تصاویر نهایی جایگزین شوند.", "تصاویر: این بسته شامل ۱۲۰ تصویر محلی مستقل برای گالری و ۱۰۰ تصویر محلی مستقل برای ۲۰ آموزش نصب (۵ تصویر برای هر آموزش) است.")
           notes += (
               "\\n\\nپروفایل کسب‌وکار بامدار در بلد: " + balad +
               "\\nاین لینک در صفحه اصلی، پابرگ، هر سه مقاله و داده ساختاریافته LocalBusiness ثبت شده است." +
@@ -192,11 +192,11 @@ jobs:
           Path("magazine-unification-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
           print(json.dumps(report, ensure_ascii=False, indent=2))
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
-              summary.write("# BAMDAR magazine unified archive\\n\\n")
-              summary.write("- Gallery images: 120 / 120, valid and byte-unique\\n")
-              summary.write("- Installation images: 100 / 100, valid and byte-unique\\n")
-              summary.write("- Balad profile: homepage, footer, 3 articles and LocalBusiness structured data\\n")
-              summary.write(f"- Archive size: {archive.stat().st_size:,} bytes\\n")
+              summary.write("# BAMDAR magazine unified archive\n\n")
+              summary.write("- Gallery images: 120 / 120, valid and byte-unique\n")
+              summary.write("- Installation images: 100 / 100, valid and byte-unique\n")
+              summary.write("- Balad profile: homepage, footer, 3 articles and LocalBusiness structured data\n")
+              summary.write(f"- Archive size: {archive.stat().st_size:,} bytes\n")
           PY
       - name: Commit the single canonical archive
         run: |
