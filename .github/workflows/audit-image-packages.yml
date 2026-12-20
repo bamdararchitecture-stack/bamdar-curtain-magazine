@@ -60,4 +60,14 @@ jobs:
                   print("CATEGORY_COUNTS", dict(groups))
                   print("BAD_IMAGES", bad[:20])
                   print("IMAGE_PATH_SAMPLE", images[:35])
+                  if archive == "bamdar-curtain-magazine-seo.zip":
+                      html_name = next((n for n in files if n.endswith("/index.html")), None)
+                      if html_name:
+                          html = z.read(html_name).decode("utf-8","replace")
+                          print("HTML_ENTRY", html_name)
+                          for marker in ("photoSets", "gallery-01", "gallery-001"):
+                              pos = html.find(marker)
+                              print("HTML_MARKER", marker, "POSITION", pos)
+                              if pos >= 0: print("HTML_SNIPPET", html[max(0,pos-350):pos+1800])
+
           PY
