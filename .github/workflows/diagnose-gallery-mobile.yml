@@ -39,6 +39,11 @@ jobs:
                 print("HTML_FILES",htmls[:50])
                 for path in htmls:
                   data=z.read(path).decode("utf-8","replace")
+                  if path.endswith(("buying-guide.html","installation.html","cleaning.html")):
+                    print("ARTICLE_SOURCE",path)
+                    print("ARTICLE_HEAD",data[:7000])
+                    print("ARTICLE_VIEWPORT",re.findall(r'<meta[^>]+(?:viewport|width=device-width)[^>]*>',data,re.I))
+                    print("ARTICLE_STYLES",re.findall(r'<link[^>]+stylesheet[^>]*>|<style[^>]*>[\\s\\S]*?</style>',data,re.I)[:8])
                   if path.endswith("index.html"):
                     print("HOME_TILE_COUNT",len(re.findall(r'class=["\'][^"\']*\btile\b',data,re.I)))
                     print("HOME_IMAGE_TAGS",re.findall(r'<img\b[^>]*>',data,re.I)[:22])
