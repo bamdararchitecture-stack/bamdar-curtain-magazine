@@ -1,0 +1,52 @@
+name: Audit gallery source packages
+on:
+  push:
+    paths:
+      - "bamdar-gallery-crops-086-upscaled.zip"
+      - "bamdar-consolidated-image-package-2026-12-20-1.zip"
+      - "bamdar-curtain-magazine-seo.zip"
+      - ".github/workflows/audit-gallery-source-packages.yml"
+  workflow_dispatch:
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare gallery candidates against the live package
+        run: |
+          python - <<'PY'
+          import zipfile, hashlib, collections, re
+          archives = [
+              "bamdar-curtain-magazine-seo.zip",
+              "bamdar-gallery-crops-086-upscaled.zip",
+              "bamdar-consolidated-image-package-2026-12-20-1.zip",
+          ]
+          ext = re.compile(r"\.(?:png|jpe?g|webp|gif|avif)$", re.I)
+          pools = {}
+          for archive in archives:
+              with zipfile.ZipFile(archive) as z:
+                  entries = [(n, z.read(n)) for n in z.namelist()
+                             if ext.search(n) and not n.endswith("/")]
+              pools[archive] = entries
+              print("ARCHIVE", archive, "IMAGE_FILES", len(entries))
+              print("SAMPLE_PATHS", [n for n,_ in entries[:12]])
+          def digest(data): return hashlib.sha256(data).hexdigest()
+          for archive in archives[1:]:
+              hashes = collections.defaultdict(list)
+              for name,data in pools[archive]:
+                  hashes[digest(data)].append(name)
+              print("INTERNAL_DUPLICATES", archive,
+                    [v for v in hashes.values() if len(v)>1])
+          base = {digest(data) for _,data in pools[archives[0]]}
+          for archive in archives[1:]:
+              overlap = [(name,digest(data)) for name,data in pools[archive]
+                         if digest(data) in base]
+              print("OVERLAP_WITH_CURRENT_SITE", archive, len(overlap),
+                    [name for name,_ in overlap[:20]])
+          candidate_hashes = collections.defaultdict(list)
+          for archive in archives[1:]:
+              for name,data in pools[archive]:
+                  candidate_hashes[digest(data)].append((archive,name))
+          print("CROSS_PACKAGE_DUPLICATES",
+                [v for v in candidate_hashes.values() if len(v)>1])
+          PY
