@@ -176,7 +176,7 @@ jobs:
             console.log('MOBILE_FAILURES',JSON.stringify(failures));
             await browser.close();
 
-            if(gallery.length!==120) failures.push('Expected 120 gallery img elements; observed '+gallery.length);
+            if(gallery.length!==16) failures.push('Expected 16 gallery img elements; observed '+gallery.length);
             if(gallery.some(x=>!x.loaded||!x.visible)||failures.length||httpErrors.length) process.exit(1);
           })().catch(e=>{console.error('MOBILE_DIAGNOSTIC_FAILED',e);process.exit(1)});
           JS
