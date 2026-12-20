@@ -6,6 +6,9 @@ on:
       - audit/mobile-layout-check
     paths:
       - ".github/workflows/diagnose-gallery-mobile.yml"
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 permissions:
   contents: read
