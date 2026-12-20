@@ -77,14 +77,25 @@ jobs:
             if(!(first.leadSrc||'').toLowerCase().includes('.webp')) throw new Error('Lead collage image is not served as WebP');
             if(!first.leadLoaded) throw new Error('Lead collage image did not decode');
             if(leadMs>12000) throw new Error('Lead collage image exceeded 12 seconds on throttled mobile network');
-            // Scroll the page to request all lazy-loaded images and verify no broken assets.
-            await page.evaluate(async()=>{
-              for(let y=0;y<document.body.scrollHeight;y+=650){
-                window.scrollTo(0,y); await new Promise(r=>setTimeout(r,220));
-              }
-              window.scrollTo(0,0);
-            });
-            await page.waitForTimeout(2500);
+            // Visit each collage in order, as a reader does, and wait for its five images.
+            const cardResults=[];
+            const cardCount=await page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial').count();
+            for(let index=0;index<cardCount;index++){
+              const card=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial').nth(index);
+              await card.scrollIntoViewIfNeeded();
+              const groupStarted=Date.now();
+              const statuses=await card.locator('img').evaluateAll(async imgs=>{
+                return await Promise.all(imgs.map(async img=>{
+                  try{
+                    await Promise.race([img.decode(),new Promise((_,reject)=>setTimeout(()=>reject(new Error('image timeout')),15000))]);
+                    return {loaded:img.naturalWidth>0,src:img.currentSrc||img.src};
+                  }catch(error){return {loaded:false,src:img.currentSrc||img.src,error:String(error)};}
+                }));
+              });
+              cardResults.push({card:index+1,loaded:statuses.filter(x=>x.loaded).length,total:statuses.length,elapsedMs:Date.now()-groupStarted,failures:statuses.filter(x=>!x.loaded)});
+              console.log('INSTALLATION_COLLAGE_PROGRESS',JSON.stringify(cardResults[cardResults.length-1]));
+            }
+            await page.waitForTimeout(1000);
             const all=await page.evaluate(()=>{
               const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
               const resources=performance.getEntriesByType('resource');
@@ -99,7 +110,7 @@ jobs:
             console.log('REQUEST_FAILURES',JSON.stringify(bad));
             console.log('JAVASCRIPT_ERRORS',JSON.stringify(errors));
             await browser.close();
-            if(all.images!==100||all.loaded!==100||all.broken.length||all.webpCount!==100||bad.length||errors.length)
+            if(all.images!==100||all.loaded!==100||all.broken.length||all.webpCount!==100||cardResults.length!==20||cardResults.some(x=>x.loaded!==5)||bad.length||errors.length)
               process.exit(1);
           })().catch(e=>{console.error('INSTALLATION_SPEED_FAILED',e);process.exit(1)});
           JS
