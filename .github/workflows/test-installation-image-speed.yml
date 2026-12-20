@@ -32,8 +32,9 @@ jobs:
               offline:false,latency:180,downloadThroughput:1.2*1024*1024/8,
               uploadThroughput:500*1024/8,connectionType:'cellular4g'
             });
-            const errors=[],bad=[];
+            const errors=[],bad=[],imageResponses=[];
             page.on('pageerror',e=>errors.push(e.message));
+            page.on('response',r=>{if(r.url().includes('/assets/installation/') || r.url().includes('.optimized.webp')) imageResponses.push({status:r.status(),url:r.url(),type:r.request().resourceType()});});
             page.on('requestfailed',r=>bad.push({url:r.url(),error:r.failure()?.errorText}));
             const started=Date.now();
             const response=await page.goto('https://bamdarparde.ir/articles/installation.html?speedtest='+Date.now(),{
@@ -41,12 +42,12 @@ jobs:
             });
             if(!response?.ok()) throw new Error('Installation page HTTP status '+response?.status());
             await page.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
-            const lead=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial:first-child img').first();
+            const lead=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial img').first();
             await lead.waitFor({state:'attached'});
             await Promise.race([lead.evaluate(img=>img.decode()),page.waitForTimeout(20000)]);
             const first=await page.evaluate(()=>{
               const section=document.querySelector('#bamdar-installation-tutorials');
-              const img=section?.querySelector('.bamdar-installation-tutorial:first-child img');
+              const img=section?.querySelector('.bamdar-installation-tutorial img');
               const r=img?.getBoundingClientRect();
               const resources=performance.getEntriesByType('resource');
               const loaded=resources.filter(e=>/\\.webp(?:[?#]|$)/i.test(e.name));
@@ -68,6 +69,8 @@ jobs:
             });
             const leadMs=Date.now()-started;
             console.log('INSTALLATION_FIRST_COLLAGE',JSON.stringify({...first,leadElapsedMs:leadMs}));
+            console.log('INSTALLATION_IMAGE_RESPONSES',JSON.stringify(imageResponses));
+            console.log('INSTALLATION_REQUEST_FAILURES',JSON.stringify(bad));
             if(first.totalImages!==100||first.tutorials!==20) throw new Error('Expected 20 tutorials and 100 images');
             if(!/\\.webp(?:[?#]|$)/i.test(first.leadSrc||'')) throw new Error('Lead collage image is not served as WebP');
             if(!first.leadLoaded) throw new Error('Lead collage image did not decode');
