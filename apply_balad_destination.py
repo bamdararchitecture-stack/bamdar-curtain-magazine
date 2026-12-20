@@ -143,24 +143,30 @@ def optimize_img_tag(match, html_file):
             source = ImageOps.exif_transpose(source)
             source.load()
             original_width, original_height = source.size
-            source.thumbnail((960, 960), Image.Resampling.LANCZOS)
-            if source.mode not in ("RGB", "RGBA"):
-                source = source.convert("RGBA" if "transparency" in source.info else "RGB")
-            site_root = SITE_DIR.resolve()
-            relative = original.relative_to(site_root)
-            thumbnail_path = site_root / "_optimized" / relative.with_suffix(".webp")
-            thumbnail_path.parent.mkdir(parents=True, exist_ok=True)
-            source.save(thumbnail_path, "WEBP", quality=82, method=5)
-        new_url = "/" + thumbnail_path.relative_to(SITE_DIR.resolve()).as_posix()
-        # Replace every lazy-source alias on this same image so a lazy-loader cannot restore the heavy original.
+            relative = original.relative_to(SITE_DIR.resolve())
+            generated = []
+            for target_width in (480, 960):
+                copy = source.copy()
+                copy.thumbnail((target_width, target_width), Image.Resampling.LANCZOS)
+                if copy.mode not in ("RGB", "RGBA"):
+                    copy = copy.convert("RGBA" if "transparency" in copy.info else "RGB")
+                thumbnail_path = SITE_DIR / "_optimized" / relative.with_suffix(f".{target_width}.webp")
+                thumbnail_path.parent.mkdir(parents=True, exist_ok=True)
+                copy.save(thumbnail_path, "WEBP", quality=80, method=5)
+                generated.append((target_width, thumbnail_path))
+        small_url = "/" + generated[0][1].relative_to(SITE_DIR.resolve()).as_posix()
+        large_url = "/" + generated[1][1].relative_to(SITE_DIR.resolve()).as_posix()
+        srcset = f'{small_url} 480w, {large_url} 960w'
+        # Rewrite all lazy-source aliases and add responsive choices for mobile/desktop.
         tag = re.sub(
             r'(?i)\b(src|data-src|data-lazy-src|data-original)\s*=\s*(["\']).*?\2',
-            lambda m: m.group(1) + "=" + m.group(2) + new_url + m.group(2),
+            lambda m: m.group(1) + "=" + m.group(2) + small_url + m.group(2),
             tag,
         )
-        tag = re.sub(r'(?i)\s+(?:srcset|data-srcset)\s*=\s*(["\']).*?\1', '', tag)
+        tag = re.sub(r'(?i)\s+(?:srcset|data-srcset|sizes)\s*=\s*(["\']).*?\1', '', tag)
+        tag = tag[:-1] + f' srcset="{srcset}" sizes="(max-width: 700px) 50vw, 33vw">'
         optimized_count += 1
-        optimized_saved += max(0, original.stat().st_size - thumbnail_path.stat().st_size)
+        optimized_saved += max(0, original.stat().st_size - generated[0][1].stat().st_size)
         return tag
     except Exception as error:
         print(f"Image optimization skipped for {original}: {error}")
