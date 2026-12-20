@@ -237,7 +237,7 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
+<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
         # Center the homepage brand block horizontally without changing the navigation links.
         brand_centering = r"""<style id="bamdar-centered-home-brand">
 header { position: relative; }
@@ -381,9 +381,9 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
   .guideGrid{gap:9px}
   .guideItem{font-size:12px;line-height:1.85}
   .cta{padding:20px;border-radius:16px}
-  .neonCall{left:auto!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;max-width:205px;padding:8px 12px!important;font-size:12px!important}
-  .neonCall .callIcon{font-size:18px}
-  #bamdar-home-navigation{max-width:116px!important;padding:6px 8px!important;font-size:10px!important}
+  .neonCall{left:auto!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:48px;height:48px;max-width:48px;padding:0!important;font-size:0!important;gap:0;justify-content:center}
+  .neonCall .callIcon{font-size:21px}
+  #bamdar-home-navigation{max-width:90px!important;padding:6px 6px!important;font-size:10px!important}
   #bamdar-menu-toggle{width:42px!important;height:42px!important}
 }
 @media(prefers-reduced-motion:reduce){.tile,.cat{transition:none}}
