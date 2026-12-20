@@ -65,7 +65,7 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:9px;padding:13px 20px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:15px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
+<a id="bamdar-home-navigation" href="https://balad.ir/location?latitude=35.774495&longitude=51.771466&zoom=16.500000" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی تا فروشگاه</a>"""
         if 'id="bamdar-home-navigation"' not in source:
             source, inserted = re.subn(
                 r"</body\s*>",
