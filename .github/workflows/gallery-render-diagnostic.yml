@@ -12,27 +12,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Inspect archive gallery structure and image files
+      - name: Validate gallery image bytes and JavaScript execution prerequisites
         shell: bash
         run: |
+          python -m pip install --quiet pillow
           python - <<'PY'
-          import zipfile,re
+          import zipfile,re,hashlib
+          from io import BytesIO
+          from PIL import Image
           with zipfile.ZipFile("bamdar-curtain-magazine-seo.zip") as z:
               names=set(z.namelist()); root="bamdar-curtain-magazine/"
               html=z.read(root+"index.html").decode("utf-8","replace")
-              gallery_files=sorted(n for n in names if "/assets/gallery/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif")))
-              print("GALLERY_FILE_COUNT",len(gallery_files))
-              print("GALLERY_FILES",gallery_files[:150])
-              print("TILE_COUNT",html.count('class="tile"'))
-              print("GALLERY_HTML_START",html[html.find('id="galleryGrid"')-300:html.find('id="galleryGrid"')+5000])
-              print("INLINE_SCRIPT_STARTS")
-              for m in re.finditer(r"<script[^>]*>(.*?)</script>",html,re.I|re.S):
-                  if len(m.group(1))>100:
-                      print(m.group(1)[:7000])
-              print("GALLERY_STYLE_SNIPPETS")
-              for m in re.finditer(r"<style[^>]*>(.*?)</style>",html,re.I|re.S):
-                  css=m.group(1)
-                  for key in ("gallery","tile","img"):
-                      p=css.lower().find(key)
-                      if p>=0: print(css[max(0,p-300):p+1000])
+              files=sorted(n for n in names if "/assets/gallery/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif")))
+              print("GALLERY_FILE_COUNT",len(files))
+              for n in files:
+                  b=z.read(n)
+                  try:
+                      im=Image.open(BytesIO(b)); im.verify()
+                      im=Image.open(BytesIO(b))
+                      print("IMAGE_OK",n,"bytes",len(b),"size",im.size,"sha",hashlib.sha256(b).hexdigest()[:12])
+                  except Exception as e: print("IMAGE_BAD",n,str(e))
+              print("TILE_COUNT_STATIC",html.count('class="tile"'))
+              print("SCRIPT_POSITION",html.find("<script>",html.find("</script>")+1),"BODY_CLOSE",html.rfind("</body>"))
+              print("REQUIRED_IDS",{x:bool(re.search('id=["\\']'+x+'["\\']',html)) for x in ("galleryGrid","count","empty","modal","modalImg","modalCaption","close")})
+              scripts=[m.group(1) for m in re.finditer(r"<script[^>]*>(.*?)</script>",html,re.I|re.S) if "photoSets" in m.group(1)]
+              print("DYNAMIC_SCRIPT_COUNT",len(scripts))
+              if scripts:
+                  open("/tmp/gallery-inline.js","w").write(scripts[0])
+                  print("DYNAMIC_SCRIPT_BYTES",len(scripts[0]))
           PY
+          node --check /tmp/gallery-inline.js
+          echo "GALLERY_SCRIPT_SYNTAX=PASS"
