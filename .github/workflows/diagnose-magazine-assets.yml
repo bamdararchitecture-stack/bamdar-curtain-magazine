@@ -1,80 +1,103 @@
 name: Repair and verify magazine image assets
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+      - audit/fix-magazine-image-validator
+    paths:
+      - "bamdar-curtain-magazine-seo.zip"
+      - ".github/workflows/diagnose-magazine-assets.yml"
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
 jobs:
   inspect-assets:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Repair installation image filenames and validate archive
+      - name: Validate archive image counts, uniqueness, and every local image path
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, re, os, hashlib, collections
+          import zipfile, re, hashlib, collections, posixpath
+          from urllib.parse import urlsplit
+
           archive = "bamdar-curtain-magazine-seo.zip"
-          tmp = archive + ".tmp"
-          with zipfile.ZipFile(archive) as src:
-              names = set(src.namelist())
-              install_names = {n.rsplit("/",1)[-1] for n in names if "/assets/installation/" in n}
-              changed = 0
-              with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED) as dst:
-                  for item in src.infolist():
-                      data = src.read(item.filename)
-                      if item.filename.lower().endswith((".html",".css",".js")):
-                          text = data.decode("utf-8","replace")
-                          def fix(m):
-                              global changed
-                              original = m.group(0)
-                              num = m.group(1)
-                              candidate = "installation-" + str(int(num)).zfill(2) + ".webp"
-                              if candidate in install_names:
-                                  changed += 1
-                                  return "installation-" + str(int(num)).zfill(2) + ".webp"
-                              return original
-                          text = re.sub(r"installation-0(\d{2})\.webp", fix, text)
-                          data = text.encode("utf-8")
-                      dst.writestr(item,data)
-          os.replace(tmp,archive)
-          print("INSTALLATION_REFERENCES_NORMALIZED",changed)
+          image_ext = re.compile(r"\.(?:png|jpe?g|webp|gif|avif|svg)$", re.I)
           with zipfile.ZipFile(archive) as z:
-              names=set(z.namelist())
-              ext=re.compile(r"\.(?:png|jpe?g|webp|gif|avif|svg)$",re.I)
-              gallery=sorted(n for n in names if ext.search(n) and "/assets/gallery/" in n)
-              install=sorted(n for n in names if ext.search(n) and "/assets/installation/" in n)
-              print("GALLERY_IMAGE_COUNT",len(gallery))
-              print("INSTALLATION_IMAGE_COUNT",len(install))
-              print("TOTAL_IMAGE_COUNT",len(gallery)+len(install))
-              hashes=collections.defaultdict(list)
-              for n in gallery+install:
-                  hashes[hashlib.sha256(z.read(n)).hexdigest()].append(n)
-              print("DUPLICATE_BINARY_GROUPS",[v for v in hashes.values() if len(v)>1])
-              missing=[]
-              for page in [n for n in names if n.lower().endswith((".html",".css",".js"))]:
-                  source=z.read(page).decode("utf-8","replace")
-                  refs=re.findall(r"""(?:src|href|data-src|data-original|srcset)\s*=\s*["']([^"']*(?:assets/gallery|assets/installation)[^"']*)["']""",source,re.I)
-                  for ref in refs:
-                      path=ref.split("?",1)[0].split("#",1)[0].lstrip("/")
-                      if path.startswith(("http://","https://","data:")): continue
-                      if path not in names and page.rsplit("/",1)[0]+"/"+path not in names:
-                          missing.append((page,ref))
-              print("MISSING_IMAGE_REFERENCES",missing)
-              if missing: raise SystemExit("Broken image references remain")
-              if len(gallery)!=16 or len(install)!=100:
-                  print("TARGETS_NOT_MET: gallery 120, installation 100")
+              names = set(z.namelist())
+              roots = sorted(
+                  p.rsplit("/", 1)[0]
+                  for p in names
+                  if p.endswith("/index.html") and p.rsplit("/", 1)[0].endswith("bamdar-curtain-magazine")
+              )
+              if not roots:
+                  raise SystemExit("Magazine root containing index.html was not found")
+              site_root = roots[0]
+
+              sections = {}
+              for section, expected in (("gallery", 120), ("installation", 100)):
+                  prefix = site_root + "/assets/" + section + "/"
+                  files = sorted(n for n in names if n.startswith(prefix) and image_ext.search(n))
+                  sections[section] = files
+                  print(f"{section.upper()}_IMAGE_COUNT={len(files)}")
+                  if len(files) != expected:
+                      raise SystemExit(f"Expected {expected} {section} images, found {len(files)}")
+
+              hashes = collections.defaultdict(list)
+              for filename in sections["gallery"] + sections["installation"]:
+                  hashes[hashlib.sha256(z.read(filename)).hexdigest()].append(filename)
+              duplicates = [items for items in hashes.values() if len(items) > 1]
+              print("EXACT_DUPLICATE_GROUPS", duplicates)
+              if duplicates:
+                  raise SystemExit("Exact duplicate image files found")
+
+              missing = []
+              checked = 0
+
+              def check_url(page, raw):
+                  global checked
+                  raw = raw.strip().strip("\"'")
+                  if not raw or raw.startswith(("#", "data:", "blob:", "//")):
+                      return
+                  parsed = urlsplit(raw)
+                  if parsed.scheme or parsed.netloc:
+                      return
+                  path = parsed.path
+                  if not image_ext.search(path):
+                      return
+                  if path.startswith("/"):
+                      candidate = posixpath.normpath(posixpath.join(site_root, path.lstrip("/")))
+                  else:
+                      candidate = posixpath.normpath(posixpath.join(posixpath.dirname(page), path))
+                  checked += 1
+                  if candidate not in names:
+                      missing.append((page, raw, candidate))
+
+              attr_re = re.compile(
+                  r"""(?i)\b(src|href|poster|data-src|data-original|data-lazy-src|srcset|data-srcset)\s*=\s*(["'])(.*?)\2"""
+              )
+              css_re = re.compile(r"""(?i)url\(\s*["']?([^)"']+)["']?\s*\)""")
+
+              for page in sorted(n for n in names if n.lower().endswith((".html", ".css", ".js"))):
+                  source = z.read(page).decode("utf-8", "replace")
+                  for match in attr_re.finditer(source):
+                      attr, value = match.group(1).lower(), match.group(3)
+                      if attr in ("srcset", "data-srcset"):
+                          for candidate in value.split(","):
+                              parts = candidate.strip().split()
+                              if parts:
+                                  check_url(page, parts[0])
+                      else:
+                          check_url(page, value)
+                  if page.lower().endswith(".css"):
+                      for match in css_re.finditer(source):
+                          check_url(page, match.group(1))
+
+              print("LOCAL_IMAGE_REFERENCES_CHECKED", checked)
+              print("MISSING_LOCAL_IMAGE_REFERENCES", missing)
+              if missing:
+                  raise SystemExit("Broken local image references remain")
+
+              print("MAGAZINE_IMAGE_ASSET_AUDIT=PASS")
           PY
-      - name: Commit archive repairs
-        shell: bash
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add bamdar-curtain-magazine-seo.zip
-          if git diff --cached --quiet; then
-            echo "No archive changes required."
-          else
-            git commit -m "Repair magazine installation image references"
-            git push
-          fi
