@@ -103,6 +103,79 @@ print(f"Extracted {extracted_images} new images from {len(IMAGE_ARCHIVES)} image
 print(f"Repaired {repaired_images} image paths by unique filename.")
 print(f"Validated {len(image_refs)} image references; no missing local image files remain.")
 
+# Generate compact WebP display copies for mobile while keeping every original untouched.
+import sys
+import subprocess
+from urllib.parse import urlsplit, unquote
+
+try:
+    from PIL import Image, ImageOps
+except ImportError:
+    subprocess.check_call([sys.executable, "-m", "pip", "install", "--disable-pip-version-check", "Pillow"])
+    from PIL import Image, ImageOps
+
+optimized_count = 0
+optimized_saved = 0
+
+def optimize_img_tag(match, html_file):
+    global optimized_count, optimized_saved
+    tag = match.group(0)
+    attr_match = re.search(r'(?i)\b(?:src|data-src|data-lazy-src|data-original)\s*=\s*(["\'])(.*?)\1', tag)
+    if not attr_match:
+        return tag
+    raw_url = attr_match.group(2).strip()
+    if not raw_url or raw_url.startswith(("data:", "blob:", "//")) or re.match(r"(?i)^https?://", raw_url):
+        return tag
+    parsed = urlsplit(raw_url)
+    image_path = unquote(parsed.path)
+    if not image_path or Path(image_path).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"}:
+        return tag
+    original = (SITE_DIR / image_path.lstrip("/")) if image_path.startswith("/") else (html_file.parent / image_path)
+    try:
+        original = original.resolve()
+        original.relative_to(SITE_DIR.resolve())
+    except (ValueError, OSError):
+        return tag
+    if not original.is_file():
+        return tag
+    try:
+        with Image.open(original) as source:
+            source = ImageOps.exif_transpose(source)
+            source.load()
+            original_width, original_height = source.size
+            source.thumbnail((960, 960), Image.Resampling.LANCZOS)
+            if source.mode not in ("RGB", "RGBA"):
+                source = source.convert("RGBA" if "transparency" in source.info else "RGB")
+            relative = original.relative_to(SITE_DIR)
+            thumbnail_path = SITE_DIR / "_optimized" / relative.with_suffix(".webp")
+            thumbnail_path.parent.mkdir(parents=True, exist_ok=True)
+            source.save(thumbnail_path, "WEBP", quality=82, method=5)
+        new_url = "/" + thumbnail_path.relative_to(SITE_DIR).as_posix()
+        # Replace every lazy-source alias on this same image so a lazy-loader cannot restore the heavy original.
+        tag = re.sub(
+            r'(?i)\b(src|data-src|data-lazy-src|data-original)\s*=\s*(["\']).*?\2',
+            lambda m: m.group(1) + "=" + m.group(2) + new_url + m.group(2),
+            tag,
+        )
+        tag = re.sub(r'(?i)\s+(?:srcset|data-srcset)\s*=\s*(["\']).*?\1', '', tag)
+        optimized_count += 1
+        optimized_saved += max(0, original.stat().st_size - thumbnail_path.stat().st_size)
+        return tag
+    except Exception as error:
+        print(f"Image optimization skipped for {original.relative_to(SITE_DIR)}: {error}")
+        return tag
+
+for html_file in SITE_DIR.rglob("*.html"):
+    source = html_file.read_text(encoding="utf-8")
+    source = re.sub(
+        r'(?is)<img\b[^>]*>',
+        lambda match, page=html_file: optimize_img_tag(match, page),
+        source,
+    )
+    html_file.write_text(source, encoding="utf-8")
+
+print(f"Generated {optimized_count} compact WebP display copies; estimated saved bytes: {optimized_saved}.")
+
 updated_files = []
 replacement_count = 0
 
