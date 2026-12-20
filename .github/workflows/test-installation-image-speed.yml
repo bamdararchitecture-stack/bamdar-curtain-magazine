@@ -1,0 +1,100 @@
+name: Measure installation page image speed
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  installation-speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund playwright >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+      - name: Measure first collage on throttled mobile network
+        run: |
+          node - <<'JS'
+          const {chromium}=require('playwright');
+          (async()=>{
+            const browser=await chromium.launch({headless:true});
+            const context=await browser.newContext({
+              viewport:{width:360,height:780},deviceScaleFactor:3,isMobile:true,hasTouch:true,
+              userAgent:'Mozilla/5.0 (Linux; Android 10; Mobile) AppleWebKit/537.36 Chrome/131.0.0.0 Mobile Safari/537.36'
+            });
+            const page=await context.newPage();
+            const cdp=await context.newCDPSession(page);
+            await cdp.send('Network.enable');
+            await cdp.send('Network.emulateNetworkConditions',{
+              offline:false,latency:180,downloadThroughput:1.2*1024*1024/8,
+              uploadThroughput:500*1024/8,connectionType:'cellular4g'
+            });
+            const errors=[],bad=[];
+            page.on('pageerror',e=>errors.push(e.message));
+            page.on('requestfailed',r=>bad.push({url:r.url(),error:r.failure()?.errorText}));
+            const started=Date.now();
+            const response=await page.goto('https://bamdarparde.ir/articles/installation.html?speedtest='+Date.now(),{
+              waitUntil:'domcontentloaded',timeout:60000
+            });
+            if(!response?.ok()) throw new Error('Installation page HTTP status '+response?.status());
+            await page.waitForSelector('#bamdar-installation-tutorials img',{timeout:30000});
+            const lead=page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial:first-child img').first();
+            await lead.waitFor({state:'attached'});
+            await Promise.race([lead.evaluate(img=>img.decode()),page.waitForTimeout(20000)]);
+            const first=await page.evaluate(()=>{
+              const section=document.querySelector('#bamdar-installation-tutorials');
+              const img=section?.querySelector('.bamdar-installation-tutorial:first-child img');
+              const r=img?.getBoundingClientRect();
+              const resources=performance.getEntriesByType('resource');
+              const loaded=resources.filter(e=>/\\.webp(?:[?#]|$)/i.test(e.name));
+              return {
+                title:document.title,
+                viewport:innerWidth,
+                totalImages:section?.querySelectorAll('img').length||0,
+                tutorials:section?.querySelectorAll('.bamdar-installation-tutorial').length||0,
+                leadSrc:img?.currentSrc||img?.src,
+                leadLoaded:!!img?.naturalWidth,
+                leadNaturalWidth:img?.naturalWidth||0,
+                leadRect:r?{top:Math.round(r.top),width:Math.round(r.width)}:null,
+                leadResource:resources.filter(e=>e.name===(img?.currentSrc||img?.src)).map(e=>({
+                  durationMs:Math.round(e.duration),transferBytes:e.transferSize||0,encodedBytes:e.encodedBodySize||0
+                })),
+                webpRequestsSoFar:loaded.length,
+                initialResourceBytes:Math.round(resources.reduce((n,e)=>n+(e.transferSize||0),0))
+              };
+            });
+            const leadMs=Date.now()-started;
+            console.log('INSTALLATION_FIRST_COLLAGE',JSON.stringify({...first,leadElapsedMs:leadMs}));
+            if(first.totalImages!==100||first.tutorials!==20) throw new Error('Expected 20 tutorials and 100 images');
+            if(!/\\.webp(?:[?#]|$)/i.test(first.leadSrc||'')) throw new Error('Lead collage image is not served as WebP');
+            if(!first.leadLoaded) throw new Error('Lead collage image did not decode');
+            if(leadMs>12000) throw new Error('Lead collage image exceeded 12 seconds on throttled mobile network');
+            // Scroll the page to request all lazy-loaded images and verify no broken assets.
+            await page.evaluate(async()=>{
+              for(let y=0;y<document.body.scrollHeight;y+=650){
+                window.scrollTo(0,y); await new Promise(r=>setTimeout(r,220));
+              }
+              window.scrollTo(0,0);
+            });
+            await page.waitForTimeout(2500);
+            const all=await page.evaluate(()=>{
+              const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
+              const resources=performance.getEntriesByType('resource');
+              return {
+                images:imgs.length,loaded:imgs.filter(i=>i.complete&&i.naturalWidth>0).length,
+                broken:imgs.filter(i=>i.complete&&i.naturalWidth===0).map(i=>i.currentSrc||i.src),
+                webpCount:imgs.filter(i=>/\\.webp(?:[?#]|$)/i.test(i.currentSrc||i.src)).length,
+                webpBytes:Math.round(resources.filter(e=>/\\.webp(?:[?#]|$)/i.test(e.name)).reduce((n,e)=>n+(e.transferSize||0),0))
+              };
+            });
+            console.log('INSTALLATION_ALL_IMAGES',JSON.stringify(all));
+            console.log('REQUEST_FAILURES',JSON.stringify(bad));
+            console.log('JAVASCRIPT_ERRORS',JSON.stringify(errors));
+            await browser.close();
+            if(all.images!==100||all.loaded!==100||all.broken.length||all.webpCount!==100||bad.length||errors.length)
+              process.exit(1);
+          })().catch(e=>{console.error('INSTALLATION_SPEED_FAILED',e);process.exit(1)});
+          JS
