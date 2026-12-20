@@ -22,6 +22,86 @@ with zipfile.ZipFile(ARCHIVE) as archive:
 if not SITE_DIR.is_dir():
     raise SystemExit(f"Extracted site directory not found: {SITE_DIR}")
 
+
+# Restore gallery and installation assets, then fail the build if local image URLs are broken.
+IMAGE_ARCHIVES = [
+    Path("bamdar-consolidated-image-package-2026-12-20-1.zip"),
+    Path("bamdar-gallery-crops-086-upscaled.zip"),
+    Path("bamdar-100-cropped-installation-images.zip"),
+]
+IMAGE_EXTENSIONS = {".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
+image_candidates = {}
+extracted_images = 0
+
+for image_archive in IMAGE_ARCHIVES:
+    if not image_archive.is_file():
+        raise SystemExit(f"Required image archive not found: {image_archive}")
+    with zipfile.ZipFile(image_archive) as archive:
+        members = [item for item in archive.infolist()
+                   if not item.is_dir() and Path(item.filename).suffix.lower() in IMAGE_EXTENSIONS]
+        if not members:
+            raise SystemExit(f"No images found in {image_archive}")
+        for item in members:
+            parts = list(Path(item.filename.replace("\\\\", "/")).parts)
+            if not parts or Path(item.filename).is_absolute() or ".." in parts:
+                raise SystemExit(f"Unsafe image path in {image_archive}: {item.filename}")
+            while parts and parts[0].lower() in {"public", "site", "website", "dist", "bamdar-curtain-magazine"}:
+                parts.pop(0)
+            if not parts:
+                continue
+            relative = Path(*parts)
+            destination = SITE_DIR / relative
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            if not destination.exists():
+                with archive.open(item) as source, destination.open("wb") as target:
+                    shutil.copyfileobj(source, target)
+                extracted_images += 1
+            image_candidates.setdefault(relative.name.lower(), set()).add(destination)
+
+# Collect common HTML image references, including lazy-loaded images and srcset.
+image_refs = []
+for html_file in SITE_DIR.rglob("*.html"):
+    html = html_file.read_text(encoding="utf-8", errors="replace")
+    for match in re.finditer(r'(?i)\\b(?:src|poster|data-src|data-lazy-src|data-original)\\s*=\\s*["\\']([^"\\']+)["\\']', html):
+        image_refs.append((html_file.parent, match.group(1)))
+    for match in re.finditer(r'(?i)\\b(?:srcset|data-srcset)\\s*=\\s*["\\']([^"\\']+)["\\']', html):
+        for candidate in match.group(1).split(","):
+            if candidate.strip():
+                image_refs.append((html_file.parent, candidate.strip().split()[0]))
+    for match in re.finditer(r'(?i)url\\(\\s*["\\']?([^)"\\']+)["\\']?\\s*\\)', html):
+        image_refs.append((html_file.parent, match.group(1).strip()))
+
+missing_images = []
+repaired_images = 0
+for base_dir, value in image_refs:
+    value = value.strip()
+    if not value or value.startswith(("data:", "blob:", "#", "//")) or re.match(r"(?i)^https?://", value):
+        continue
+    path = value.split("#", 1)[0].split("?", 1)[0]
+    if Path(path).suffix.lower() not in IMAGE_EXTENSIONS:
+        continue
+    target = (SITE_DIR / path.lstrip("/")) if path.startswith("/") else (base_dir / path)
+    try:
+        target.resolve().relative_to(SITE_DIR.resolve())
+    except ValueError:
+        continue
+    if target.is_file():
+        continue
+    candidates = [p for p in image_candidates.get(Path(path).name.lower(), set()) if p.is_file()]
+    if len(candidates) == 1:
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(candidates[0], target)
+        repaired_images += 1
+    else:
+        missing_images.append(f"{value} (matching archive files: {len(candidates)})")
+
+if missing_images:
+    raise SystemExit("Image validation failed; missing local images:\\n" + "\\n".join(missing_images[:40]))
+
+print(f"Extracted {extracted_images} new images from {len(IMAGE_ARCHIVES)} image archives.")
+print(f"Repaired {repaired_images} image paths by unique filename.")
+print(f"Validated {len(image_refs)} image references; no missing local image files remain.")
+
 updated_files = []
 replacement_count = 0
 
