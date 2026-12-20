@@ -1,6 +1,8 @@
 name: Audit remaining gallery WebP assets
 
 on:
+  pull_request:
+    branches: [main]
   push:
     branches:
       - audit/four-gallery-webp-assets
