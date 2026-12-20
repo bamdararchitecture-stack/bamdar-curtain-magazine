@@ -1,6 +1,7 @@
 from pathlib import Path
 import re
 import zipfile
+import shutil
 
 ARCHIVE = Path("bamdar-curtain-magazine-seo.zip")
 PUBLISH_DIR = Path("public")
@@ -42,7 +43,7 @@ for image_archive in IMAGE_ARCHIVES:
         if not members:
             raise SystemExit(f"No images found in {image_archive}")
         for item in members:
-            parts = list(Path(item.filename.replace("\\\\", "/")).parts)
+            parts = list(Path(item.filename.replace("\\", "/")).parts)
             if not parts or Path(item.filename).is_absolute() or ".." in parts:
                 raise SystemExit(f"Unsafe image path in {image_archive}: {item.filename}")
             while parts and parts[0].lower() in {"public", "site", "website", "dist", "bamdar-curtain-magazine"}:
@@ -62,13 +63,13 @@ for image_archive in IMAGE_ARCHIVES:
 image_refs = []
 for html_file in SITE_DIR.rglob("*.html"):
     html = html_file.read_text(encoding="utf-8", errors="replace")
-    for match in re.finditer(r'(?i)\\b(?:src|poster|data-src|data-lazy-src|data-original)\\s*=\\s*["\\']([^"\\']+)["\\']', html):
+    for match in re.finditer(r'(?i)\b(?:src|poster|data-src|data-lazy-src|data-original)\s*=\s*["\']([^"\']+)["\']', html):
         image_refs.append((html_file.parent, match.group(1)))
-    for match in re.finditer(r'(?i)\\b(?:srcset|data-srcset)\\s*=\\s*["\\']([^"\\']+)["\\']', html):
+    for match in re.finditer(r'(?i)\b(?:srcset|data-srcset)\s*=\s*["\']([^"\']+)["\']', html):
         for candidate in match.group(1).split(","):
             if candidate.strip():
                 image_refs.append((html_file.parent, candidate.strip().split()[0]))
-    for match in re.finditer(r'(?i)url\\(\\s*["\\']?([^)"\\']+)["\\']?\\s*\\)', html):
+    for match in re.finditer(r'(?i)url\(\s*["\']?([^)"\']+)["\']?\s*\)', html):
         image_refs.append((html_file.parent, match.group(1).strip()))
 
 missing_images = []
