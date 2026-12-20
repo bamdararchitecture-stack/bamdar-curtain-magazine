@@ -5,6 +5,7 @@ on:
     branches: [main]
   push:
     branches:
+      - main
       - audit/four-gallery-webp-assets
     paths:
       - .github/workflows/audit-four-gallery-webp.yml
