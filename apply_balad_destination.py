@@ -436,7 +436,7 @@ installation_images = sorted(
      if path.is_file()
      and path.suffix.lower() in IMAGE_EXTENSIONS
      and not path.stem.lower().endswith(".optimized")),
-    key=lambda path: _re.sub(r"(\\d+)", lambda match: match.group(1).zfill(12), path.relative_to(installation_dir).as_posix().lower())
+    key=lambda path: _re.sub(r"(\d+)", lambda match: match.group(1).zfill(12), path.relative_to(installation_dir).as_posix().lower())
 )
 if len(installation_images) != 100:
     raise SystemExit(f"Expected exactly 100 original installation images, found {len(installation_images)}")
