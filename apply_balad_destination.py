@@ -424,8 +424,8 @@ for name in updated_files:
     print(name)
 print("Google verification tag preserved/added.")
 
-// Present installation tutorials as five-step editorial collages.
-// The source images and their original links remain untouched.
+# Present installation tutorials as five-step editorial collages.
+# The source images and their original links remain untouched.
 INSTALLATION_COLLAGE_STYLE = r"""
 <style id="bamdar-installation-collage-style">
 .bamdar-installation-collage{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(112px,1fr));gap:10px!important;margin:18px 0 30px!important;padding:10px!important;border:1px solid #e8e1d3!important;border-radius:20px!important;background:linear-gradient(145deg,#fffefa,#f6f1e7)!important;box-shadow:0 10px 28px rgba(34,54,46,.07)!important;overflow:hidden!important;direction:ltr}
@@ -499,7 +499,7 @@ INSTALLATION_COLLAGE_SCRIPT = r"""
 
 for html_file in SITE_DIR.rglob("*.html"):
     page = html_file.read_text(encoding="utf-8")
-    if "assets/installation/" not in page or 'id="bamdar-installation-collage-script"' in page
+    if "assets/installation/" not in page or 'id="bamdar-installation-collage-script"' in page:
         continue
     page, style_count = re.subn(r"</head\s*>", lambda match: INSTALLATION_COLLAGE_STYLE + chr(10) + match.group(0), page, count=1, flags=re.IGNORECASE)
     page, script_count = re.subn(r"</body\s*>", lambda match: INSTALLATION_COLLAGE_SCRIPT + chr(10) + match.group(0), page, count=1, flags=re.IGNORECASE)
