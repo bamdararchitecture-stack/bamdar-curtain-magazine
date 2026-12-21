@@ -78,6 +78,16 @@ jobs:
               visible_index = 0
               for img in imgs:
                   report["images_seen"] += 1
+                  # The gallery lightbox image is intentionally source-less until a visitor opens it.
+                  if img.get("id") == "modalImg":
+                      if not img.get("alt", "").strip():
+                          img["alt"] = "تصویر بزرگ‌شده از گالری پرده بامدار"
+                          report["alt_added"] += 1
+                      if not img.get("title", "").strip():
+                          img["title"] = img["alt"]
+                          report["title_added"] += 1
+                      report["dynamic_modal_images"] = report.get("dynamic_modal_images", 0) + 1
+                      continue
                   src = img.get("src") or img.get("data-src") or ""
                   if not src:
                       report["external_images"].append({"page": str(page.relative_to(root)), "reason":"img has no src/data-src", "html": str(img)[:500]})
