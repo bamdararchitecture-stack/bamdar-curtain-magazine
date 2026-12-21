@@ -1,0 +1,181 @@
+name: Audit and optimize magazine image SEO
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/image-seo-audit.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  image-seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install image and HTML validators
+        run: python -m pip install --quiet pillow beautifulsoup4
+      - name: Audit and repair image metadata inside the canonical archive
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, shutil, json, re, io, os
+          from pathlib import Path
+          from urllib.parse import urlparse, unquote
+          from bs4 import BeautifulSoup
+          from PIL import Image
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical archive is missing")
+          work = Path("_image_seo_work")
+          if work.exists(): shutil.rmtree(work)
+          work.mkdir()
+          with zipfile.ZipFile(archive) as z: z.extractall(work)
+
+          roots = [p.parent for p in work.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+          if not roots: raise SystemExit("Magazine root/index.html not found in archive")
+          root = roots[0]
+          html_files = sorted(root.rglob("*.html"))
+          report = {
+            "archive": archive.name, "html_pages": len(html_files),
+            "images_seen": 0, "alt_added": 0, "title_added": 0,
+            "lazy_added": 0, "dimensions_added": 0,
+            "missing_local_files": [], "external_images": [],
+            "existing_alt_preserved": 0, "examples": []
+          }
+
+          def image_path(page, src):
+              if not src: return None
+              parsed = urlparse(src.strip())
+              if parsed.scheme or parsed.netloc or src.startswith(("data:", "blob:", "//")):
+                  return None
+              path = unquote(parsed.path).split("#",1)[0]
+              candidates = [root / path.lstrip("/"), page.parent / path]
+              for candidate in candidates:
+                  if candidate.is_file(): return candidate
+              return candidates[0]
+
+          def alt_text(section, filename, index):
+              stem = Path(filename).stem
+              if section == "installation":
+                  m = re.search(r"(?:installation|install)[-_]?(\d+)", stem, re.I)
+                  number = int(m.group(1)) if m else index
+                  step = ((number - 1) % 5) + 1
+                  return f"مرحله {step} از آموزش نصب پرده بامدار، تصویر {number}"
+              m = re.search(r"(\d+)", stem)
+              number = int(m.group(1)) if m else index
+              return f"نمونه شماره {number} از گالری انواع پرده و دکوراسیون بامدار"
+
+          for page in html_files:
+              raw = page.read_text(encoding="utf-8", errors="replace")
+              if page.name == "index.html":
+                  for match in re.finditer(r".{0,180}(?:modalImg|modal-image|lightbox).{0,260}", raw, re.I | re.S):
+                      snippet = re.sub(r"\\s+", " ", match.group(0))
+                      report.setdefault("modal_script_context", []).append(snippet[:500])
+                      if len(report["modal_script_context"]) >= 12: break
+              soup = BeautifulSoup(raw, "html.parser")
+              imgs = soup.find_all("img")
+              visible_index = 0
+              for img in imgs:
+                  report["images_seen"] += 1
+                  # The gallery lightbox image is intentionally source-less until a visitor opens it.
+                  if img.get("id") == "modalImg":
+                      if not img.get("alt", "").strip():
+                          img["alt"] = "تصویر بزرگ‌شده از گالری پرده بامدار"
+                          report["alt_added"] += 1
+                      if not img.get("title", "").strip():
+                          img["title"] = img["alt"]
+                          report["title_added"] += 1
+                      report["dynamic_modal_images"] = report.get("dynamic_modal_images", 0) + 1
+                      continue
+                  src = img.get("src") or img.get("data-src") or ""
+                  if not src:
+                      report["external_images"].append({"page": str(page.relative_to(root)), "reason":"img has no src/data-src", "html": str(img)[:500]})
+                      continue
+                  section = "installation" if "/installation/" in src or "installation" in src.lower() else "gallery"
+                  if img.get("alt", "").strip():
+                      report["existing_alt_preserved"] += 1
+                  else:
+                      report["alt_added"] += 1
+                      img["alt"] = alt_text(section, src, report["images_seen"])
+                  if not img.get("title", "").strip():
+                      img["title"] = img["alt"]
+                      report["title_added"] += 1
+                  if not img.get("loading"):
+                      img["loading"] = "eager" if visible_index == 0 else "lazy"
+                      if visible_index != 0: report["lazy_added"] += 1
+                  if not img.get("decoding"): img["decoding"] = "async"
+                  if visible_index == 0 and not img.get("fetchpriority"):
+                      img["fetchpriority"] = "high"
+                  visible_index += 1
+
+                  local = image_path(page, src)
+                  if local is None:
+                      report["external_images"].append({"page":str(page.relative_to(root)), "src":src})
+                  elif not local.is_file():
+                      report["missing_local_files"].append({"page":str(page.relative_to(root)), "src":src})
+                  else:
+                      try:
+                          with Image.open(local) as im:
+                              w,h = im.size
+                          changed = False
+                          if not img.get("width"): img["width"] = str(w); changed = True
+                          if not img.get("height"): img["height"] = str(h); changed = True
+                          if changed: report["dimensions_added"] += 1
+                      except Exception:
+                          pass
+                  if len(report["examples"]) < 20:
+                      report["examples"].append({"page":str(page.relative_to(root)), "src":src, "alt":img.get("alt"), "loading":img.get("loading"), "width":img.get("width"), "height":img.get("height")})
+              page.write_text(str(soup), encoding="utf-8")
+
+          # Validate all gallery and installation image files in the package.
+          for section in ("gallery","installation"):
+              folder = root / "assets" / section
+              files = [p for p in folder.glob("*") if p.suffix.lower() in (".webp",".png",".jpg",".jpeg",".avif")]
+              report[section+"_file_count"] = len(files)
+              if not folder.is_dir():
+                  raise SystemExit(f"Required image folder is missing: {folder}")
+
+          if report["missing_local_files"]:
+              raise SystemExit("Missing local image references: " + json.dumps(report["missing_local_files"][:20], ensure_ascii=False))
+          updated = Path("bamdar-curtain-magazine-seo.updated.zip")
+          with zipfile.ZipFile(updated,"w",zipfile.ZIP_DEFLATED,compresslevel=8) as z:
+              for p in sorted(work.rglob("*")):
+                  if p.is_file(): z.write(p,p.relative_to(work).as_posix())
+          with zipfile.ZipFile(updated) as z:
+              if not any(n.endswith("/index.html") for n in z.namelist()):
+                  raise SystemExit("Repacked archive is missing index.html")
+          shutil.move(updated,archive)
+          Path("image-seo-audit-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("# BAMDAR image SEO audit\n\n")
+              f.write(f"- HTML pages inspected: {report['html_pages']}\n")
+              f.write(f"- Images inspected: {report['images_seen']}\n")
+              f.write(f"- Alt attributes added: {report['alt_added']}\n")
+              f.write(f"- Title attributes added: {report['title_added']}\n")
+              f.write(f"- Lazy loading attributes added: {report['lazy_added']}\n")
+              f.write(f"- Image dimensions added: {report['dimensions_added']}\n")
+              f.write("- Existing non-empty alt text preserved.\n")
+              f.write("- Source image filenames and image binaries were not renamed or altered.\n")
+          PY
+      - name: Commit the repaired canonical archive and report
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip image-seo-audit-report.json
+          if git diff --cached --quiet; then
+            echo "No archive changes required."
+          else
+            git commit -m "Audit and optimize magazine image SEO metadata"
+            git push
+          fi
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-image-seo-audit
+          path: image-seo-audit-report.json
+          if-no-files-found: warn
+
+# Main-branch audit: preserve the current production build script and repair only image metadata in the canonical archive.
