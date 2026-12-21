@@ -68,6 +68,11 @@ jobs:
 
           for page in html_files:
               raw = page.read_text(encoding="utf-8", errors="replace")
+              if page.name == "index.html":
+                  for match in re.finditer(r".{0,180}(?:modalImg|modal-image|lightbox).{0,260}", raw, re.I | re.S):
+                      snippet = re.sub(r"\\s+", " ", match.group(0))
+                      report.setdefault("modal_script_context", []).append(snippet[:500])
+                      if len(report["modal_script_context"]) >= 12: break
               soup = BeautifulSoup(raw, "html.parser")
               imgs = soup.find_all("img")
               visible_index = 0
