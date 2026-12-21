@@ -1,5 +1,8 @@
 name: Validate BAMDAR pricing guide
 on:
+  push:
+    branches:
+      - seo/pricing-guide-pardis
   pull_request:
     branches:
       - main
