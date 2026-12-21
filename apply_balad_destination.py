@@ -23,6 +23,63 @@ with zipfile.ZipFile(ARCHIVE) as archive:
 if not SITE_DIR.is_dir():
     raise SystemExit(f"Extracted site directory not found: {SITE_DIR}")
 
+# Publish a lightweight, original vector storefront illustration for LocalBusiness schema.
+BUSINESS_IMAGE = SITE_DIR / "assets" / "bamdar-business-image.svg"
+BUSINESS_IMAGE.parent.mkdir(parents=True, exist_ok=True)
+BUSINESS_IMAGE.write_text("""<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800" role="img" aria-labelledby="title desc">
+<title id="title">پرده‌سرای بامدار</title><desc id="desc">تصویر گرافیکی ویترین فروشگاه پرده با پرده‌های طلایی و سرمه‌ای</desc>
+<defs><linearGradient id="wall" x2="0" y2="1"><stop stop-color="#17212d"/><stop offset="1" stop-color="#394657"/></linearGradient><linearGradient id="gold"><stop stop-color="#a87525"/><stop offset=".5" stop-color="#ffe4a0"/><stop offset="1" stop-color="#b47b28"/></linearGradient><linearGradient id="glass" x2="0" y2="1"><stop stop-color="#f8e9c9"/><stop offset="1" stop-color="#9ca9ad"/></linearGradient></defs>
+<rect width="1200" height="800" fill="#e8e4dc"/><rect x="55" y="55" width="1090" height="690" rx="18" fill="url(#wall)"/>
+<rect x="95" y="85" width="1010" height="190" rx="12" fill="#101923" stroke="url(#gold)" stroke-width="5"/>
+<path d="M140 112h110v135H140z" fill="#b68a45"/><path d="M145 118q50 35 100 0v118q-50 30-100 0z" fill="#f3d89e"/><path d="M150 120q30 40 0 110m25-110q30 40 0 110m25-110q30 40 0 110m25-110q30 40 0 110" fill="none" stroke="#8c642d" stroke-width="5"/>
+<text x="680" y="165" text-anchor="middle" font-size="58" font-family="sans-serif" font-weight="bold" fill="url(#gold)">پرده‌سرای بامدار</text><text x="680" y="225" text-anchor="middle" font-size="38" letter-spacing="9" font-family="sans-serif" fill="#f5dca7">BAMDAR</text>
+<rect x="110" y="305" width="980" height="375" rx="8" fill="url(#glass)" stroke="#d7b46b" stroke-width="8"/>
+<rect x="135" y="330" width="270" height="320" fill="#243548"/><rect x="795" y="330" width="270" height="320" fill="#243548"/>
+<path d="M150 335h245v305q-120-20-245 0z" fill="#e9d8b8"/><path d="M150 335q45 50 0 305m70-305q45 50 0 305m70-305q45 50 0 305m70-305q45 50 0 305" stroke="#b48b50" stroke-width="13" fill="none"/>
+<path d="M810 335h240v305q-120-18-240 0z" fill="#31465c"/><path d="M810 335q45 50 0 305m70-305q45 50 0 305m70-305q45 50 0 305m70-305q45 50 0 305" stroke="#e5c27e" stroke-width="13" fill="none"/>
+<rect x="430" y="340" width="340" height="300" fill="#f5eee1" opacity=".8"/><path d="M460 350h280v280H460z" fill="#d9c8a9"/><path d="M460 350q50 70 0 280m70-280q50 70 0 280m70-280q50 70 0 280m70-280q50 70 0 280" stroke="#fff8e9" stroke-width="18" fill="none"/>
+<rect x="500" y="560" width="200" height="18" rx="9" fill="#80613c"/><rect x="525" y="510" width="150" height="58" rx="18" fill="#b5a28a"/><path d="M540 510v-38q55-40 110 0v38" fill="#d8c7ae"/>
+<text x="600" y="720" text-anchor="middle" font-size="26" font-family="sans-serif" fill="#f5dca7">زیبایی • آرامش • کیفیت</text>
+</svg>""", encoding="utf-8")
+
+# Enrich the existing LocalBusiness JSON-LD without inventing business facts.
+import json
+homepage = SITE_DIR / "index.html"
+home_html = homepage.read_text(encoding="utf-8")
+business_image_url = "https://bamdarparde.ir/assets/bamdar-business-image.svg"
+def enrich_business(node):
+    changed = False
+    if isinstance(node, dict):
+        types = node.get("@type", [])
+        if isinstance(types, str):
+            types = [types]
+        if any(t in ("LocalBusiness", "Store", "CurtainStore") for t in types):
+            node["priceRange"] = "اقتصادی"
+            node["image"] = business_image_url
+            changed = True
+        for value in node.values():
+            changed = enrich_business(value) or changed
+    elif isinstance(node, list):
+        for value in node:
+            changed = enrich_business(value) or changed
+    return changed
+schema_changed = False
+def replace_schema(match):
+    global schema_changed
+    raw = match.group(1)
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return match.group(0)
+    if enrich_business(data):
+        schema_changed = True
+        return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+    return match.group(0)
+home_html = re.sub(r'<script[^>]*application/ld[+]json[^>]*>(.*?)</script>', replace_schema, home_html, flags=re.I | re.S)
+if not schema_changed:
+    raise SystemExit("LocalBusiness JSON-LD was not found; refusing to publish incomplete schema changes.")
+homepage.write_text(home_html, encoding="utf-8")
+
 
 # Restore gallery and installation assets, then fail the build if local image URLs are broken.
 IMAGE_ARCHIVES = [
