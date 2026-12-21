@@ -75,7 +75,7 @@ jobs:
                   report["images_seen"] += 1
                   src = img.get("src") or img.get("data-src") or ""
                   if not src:
-                      report["external_images"].append({"page": str(page.relative_to(root)), "reason":"img has no src/data-src"})
+                      report["external_images"].append({"page": str(page.relative_to(root)), "reason":"img has no src/data-src", "html": str(img)[:500]})
                       continue
                   section = "installation" if "/installation/" in src or "installation" in src.lower() else "gallery"
                   if img.get("alt", "").strip():
