@@ -633,3 +633,194 @@ installation_page.write_text(page, encoding="utf-8")
 if page.count('<figure>') < 100 or page.count('class="bamdar-installation-tutorial"') != 20:
     raise SystemExit("Installation collage output did not contain 20 groups of five images")
 print("Installation tutorial page now contains 20 collages and all 100 original images (5 steps per tutorial).")
+
+
+# Publish the new local-intent pricing guide as part of the extracted site.
+# Keep prices qualitative: no unverified numeric quotations are published.
+import json as _json
+import html as _html
+import xml.etree.ElementTree as _ET
+
+PRICING_URL = "https://bamdarparde.ir/articles/pricing-guide.html"
+PRICING_PAGE = SITE_DIR / "articles" / "pricing-guide.html"
+PRICING_PAGE.parent.mkdir(parents=True, exist_ok=True)
+
+pricing_page_html = r'''<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>قیمت انواع پرده در پردیس | راهنمای انتخاب اقتصادی</title>
+<meta name="description" content="راهنمای عوامل مؤثر بر قیمت پرده در پردیس؛ از نوع پارچه و متراژ تا دوخت، یراق‌آلات و نصب. پیش از سفارش، هزینه‌ها را دقیق و شفاف مقایسه کنید.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bamdarparde.ir/articles/pricing-guide.html">
+<meta property="og:type" content="article">
+<meta property="og:title" content="قیمت انواع پرده در پردیس | راهنمای انتخاب اقتصادی">
+<meta property="og:description" content="چه عواملی قیمت نهایی پرده را تعیین می‌کنند و چطور انتخابی اقتصادی و متناسب با فضای خود داشته باشیم؟">
+<meta property="og:url" content="https://bamdarparde.ir/articles/pricing-guide.html">
+<style>
+:root{color-scheme:light;--ink:#183c39;--gold:#bd9140;--cream:#f7f3e9;--muted:#68736e;--line:#e7e2d7}
+*{box-sizing:border-box}body{margin:0;background:#fffefa;color:#263532;font-family:Tahoma,Arial,sans-serif;line-height:2}
+a{color:#17665b;text-decoration:none}a:hover{text-decoration:underline}
+.site-head{background:#183c39;color:#fff;padding:17px 16px;text-align:center}
+.site-head a{color:#fff;font-weight:700}.site-head small{display:block;color:#e8d5a9;font-size:11px}
+main{width:min(900px,calc(100% - 28px));margin:28px auto 48px}
+.breadcrumb{font-size:12px;color:var(--muted);margin:0 0 18px}
+article{background:#fff;border:1px solid var(--line);border-radius:20px;padding:clamp(18px,4vw,38px);box-shadow:0 8px 26px rgba(25,49,43,.05)}
+.eyebrow{color:#9a742f;font-weight:700;font-size:13px}
+h1{font-size:clamp(25px,5vw,36px);line-height:1.65;color:var(--ink);margin:8px 0 14px}
+h2{font-size:clamp(19px,3vw,24px);line-height:1.7;color:var(--ink);margin:30px 0 10px}
+h3{font-size:17px;color:var(--ink);margin:20px 0 8px}
+p,li{font-size:15px;line-height:2.15}
+.lead{font-size:16px;color:#46534e}
+.factor{padding:14px 16px;margin:12px 0;border:1px solid var(--line);border-radius:14px;background:#fffefa}
+.factor h3{margin:0 0 5px}.factor p{margin:0}
+.note{padding:15px 17px;border-right:4px solid var(--gold);background:var(--cream);border-radius:10px}
+table{width:100%;border-collapse:collapse;margin:15px 0;font-size:14px}
+th,td{border:1px solid var(--line);padding:10px;text-align:right;vertical-align:top}
+th{background:#f5f0e5;color:var(--ink)}
+.cta{margin-top:30px;padding:20px;border-radius:16px;background:#183c39;color:#fff}
+.cta h2{color:#fff;margin:0 0 8px}.cta p{margin:5px 0}.cta a{color:#ffe2a0;font-weight:700}
+.related{margin-top:28px;padding-top:18px;border-top:1px solid var(--line)}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:560px){main{margin:16px auto 30px}.factor{padding:12px}.cta{padding:16px}p,li{font-size:14px}}
+</style>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"Article","@id":"https://bamdarparde.ir/articles/pricing-guide.html#article","mainEntityOfPage":{"@type":"WebPage","@id":"https://bamdarparde.ir/articles/pricing-guide.html"},"headline":"قیمت انواع پرده در پردیس؛ راهنمای انتخاب اقتصادی","description":"راهنمای عوامل مؤثر بر قیمت پرده در پردیس و روش مقایسه هزینه پارچه، دوخت، یراق‌آلات و نصب.","inLanguage":"fa-IR","author":{"@type":"Organization","name":"مجله تخصصی پرده بامدار"},"publisher":{"@type":"Organization","name":"پرده‌سرای بامدار","url":"https://bamdarparde.ir/"},"datePublished":"2026-12-21","dateModified":"2026-12-21"}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"صفحه اصلی","item":"https://bamdarparde.ir/"},{"@type":"ListItem","position":2,"name":"مقالات","item":"https://bamdarparde.ir/#articles"},{"@type":"ListItem","position":3,"name":"راهنمای قیمت پرده در پردیس","item":"https://bamdarparde.ir/articles/pricing-guide.html"}]}
+</script>
+</head>
+<body>
+<header class="site-head"><a href="../index.html">مجله تخصصی پرده بامدار</a><small>راهنمای خرید و انتخاب پرده</small></header>
+<main>
+<nav class="breadcrumb" aria-label="مسیر صفحه"><a href="../index.html">صفحه اصلی</a> ← <a href="../index.html#articles">مقالات</a> ← راهنمای قیمت پرده</nav>
+<article>
+<span class="eyebrow">راهنمای خرید در پردیس</span>
+<h1>قیمت انواع پرده در پردیس؛ چه عواملی هزینه نهایی را تعیین می‌کند؟</h1>
+<p class="lead">برای برآورد درست هزینه پرده، فقط قیمت پارچه را مقایسه نکنید. نوع پرده، اندازه پنجره، مقدار چین، مدل دوخت، ریل و یراق‌آلات و خدمات نصب هم در هزینه نهایی اثر دارند. در این راهنما با مهم‌ترین عوامل آشنا می‌شوید تا انتخابی متناسب با بودجه و فضای خانه داشته باشید.</p>
+
+<h2>چرا قیمت پرده‌ها با هم تفاوت دارد؟</h2>
+<p>دو پرده با ظاهر نزدیک ممکن است به دلیل تفاوت جنس پارچه، کیفیت قطعات، ابعاد و جزئیات اجرا هزینه متفاوتی داشته باشند. به همین دلیل، مقایسه زمانی دقیق است که مشخصات سفارش در هر پیشنهاد یکسان باشد.</p>
+
+<h2>مهم‌ترین عوامل مؤثر بر قیمت پرده</h2>
+<section class="factor"><h3>۱. نوع و جنس پارچه</h3><p>تراکم، لطافت، ضخامت، طرح، کیفیت بافت و میزان نورگذر بودن پارچه بر قیمت اثر می‌گذارند. پارچه‌های حریر، کتان، مخمل و پارچه‌های ضخیم‌تر کاربرد و هزینه یکسانی ندارند.</p></section>
+<section class="factor"><h3>۲. متراژ و ابعاد پنجره</h3><p>عرض و ارتفاع محل نصب و میزان پارچه موردنیاز، مقدار مصرف را مشخص می‌کند. اندازه‌گیری دقیق پیش از سفارش از خرید اضافه یا کمبود پارچه جلوگیری می‌کند.</p></section>
+<section class="factor"><h3>۳. مدل دوخت و میزان چین</h3><p>مدل پانچ، پلیسه، موج‌دار یا چین‌دار به مقدار پارچه و نوع اجرای متفاوتی نیاز دارد. هرچه میزان چین و جزئیات دوخت بیشتر باشد، مصرف پارچه و دستمزد می‌تواند تغییر کند.</p></section>
+<section class="factor"><h3>۴. ریل، میل‌پرده و یراق‌آلات</h3><p>جنس و کیفیت ریل، پایه، قلاب، حلقه، اتصالات و سایر قطعات در دوام و عملکرد پرده نقش دارند و باید جداگانه در پیش‌فاکتور مشخص شوند.</p></section>
+<section class="factor"><h3>۵. نصب و خدمات جانبی</h3><p>شرایط محل نصب، ارتفاع، نوع دیوار یا سقف، نیاز به اصلاح زیرکار و هزینه حمل یا نصب ممکن است بر مبلغ نهایی اثر بگذارد. بهتر است روشن باشد که این خدمات در پیشنهاد قیمت لحاظ شده‌اند یا خیر.</p></section>
+
+<h2>مقایسه کلی چند گروه رایج پرده</h2>
+<table>
+<thead><tr><th>گروه پرده</th><th>کاربرد معمول</th><th>نکته مهم در برآورد</th></tr></thead>
+<tbody>
+<tr><td>حریر و پارچه‌ای</td><td>فضاهای روشن و پذیرایی</td><td>جنس پارچه، مقدار چین و مدل دوخت</td></tr>
+<tr><td>زبرا</td><td>تنظیم نسبی نور در فضاهای مختلف</td><td>ابعاد، کیفیت مکانیزم و قطعات</td></tr>
+<tr><td>شید</td><td>پوشش ساده و جمع‌وجور پنجره</td><td>نوع پارچه، مکانیزم و ابعاد</td></tr>
+<tr><td>بلک‌اوت و پارچه‌های ضخیم</td><td>کاهش ورود نور و افزایش پوشیدگی</td><td>درصد پوشانندگی، آستر و وزن پارچه</td></tr>
+</tbody>
+</table>
+<p class="note">این جدول مقایسه کاربردی است، نه فهرست قیمت یا تضمین موجودی. انتخاب نهایی باید بر اساس اندازه پنجره، نیاز به نور، سبک دکوراسیون و مشخصات واقعی محصول انجام شود.</p>
+
+<h2>چطور انتخابی اقتصادی و باکیفیت داشته باشیم؟</h2>
+<ul>
+<li>ابتدا نیازتان را مشخص کنید: کنترل نور، حفظ حریم خصوصی، زیبایی یا ترکیبی از این موارد.</li>
+<li>برای همه پیشنهادها، اندازه‌گیری و مدل دوخت یکسانی در نظر بگیرید.</li>
+<li>قیمت پارچه، دوخت، ریل و یراق‌آلات و نصب را تا حد امکان جداگانه بخواهید.</li>
+<li>به دوام مکانیزم و قابلیت شست‌وشو یا نظافت توجه کنید؛ ارزان‌ترین گزینه همیشه کم‌هزینه‌ترین انتخاب در بلندمدت نیست.</li>
+<li>پیش از تأیید سفارش، رنگ و نمونه پارچه و جزئیات خدمات را بررسی کنید.</li>
+</ul>
+
+<h2>پیش از سفارش چه اطلاعاتی آماده کنیم؟</h2>
+<ol>
+<li>تعداد پنجره‌ها و اندازه تقریبی عرض و ارتفاع هرکدام.</li>
+<li>نوع پرده یا تصویری از مدل موردنظر.</li>
+<li>نیاز به نصب، تعویض ریل یا استفاده از قطعات جدید.</li>
+<li>بازه بودجه و اولویت‌هایی مانند شست‌وشوی آسان یا کاهش نور.</li>
+</ol>
+<p>با این اطلاعات می‌توان پیشنهادها را دقیق‌تر مقایسه کرد و از هزینه‌های پیش‌بینی‌نشده کاست.</p>
+
+<h2>پرسش‌های متداول درباره قیمت پرده</h2>
+<h3>آیا می‌توان قیمت پرده را فقط با متراژ تعیین کرد؟</h3>
+<p>خیر. متراژ یکی از عوامل اصلی است، اما نوع پارچه، مدل دوخت، یراق‌آلات و نصب نیز باید مشخص باشند.</p>
+<h3>برای کاهش هزینه، کدام بخش را تغییر دهیم؟</h3>
+<p>می‌توان مدل دوخت، نوع پارچه یا جزئیات تزئینی را متناسب با بودجه بازبینی کرد؛ اما کیفیت ریل و قطعات اصلی و اندازه‌گیری دقیق را فدای کاهش هزینه نکنید.</p>
+<h3>آیا هزینه نصب همیشه در قیمت پرده لحاظ می‌شود؟</h3>
+<p>خیر؛ این موضوع به شرایط سفارش بستگی دارد. پیش از نهایی‌کردن خرید، هزینه نصب و حمل را جداگانه سؤال کنید.</p>
+
+<section class="cta">
+<h2>برای انتخاب پرده متناسب با فضای خود</h2>
+<p>برای بررسی مدل‌ها و دریافت راهنمایی درباره سفارش پرده در پردیس، با پرده‌سرای بامدار تماس بگیرید.</p>
+<p><a href="tel:+989102193090">تماس: ۰۹۱۰۲۱۹۳۰۹۰</a></p>
+<p><a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی به پرده‌سرای بامدار</a></p>
+</section>
+<nav class="related" aria-label="مطالب مرتبط">
+<h2>مطالب مرتبط</h2>
+<ul>
+<li><a href="buying-guide.html">راهنمای خرید پرده؛ انتخاب پارچه و مدل مناسب</a></li>
+<li><a href="installation.html">نصب پرده در پردیس؛ نکات اندازه‌گیری و اجرا</a></li>
+<li><a href="cleaning.html">شست‌وشوی پرده؛ حفظ رنگ و بافت پارچه</a></li>
+</ul>
+</nav>
+</article>
+</main>
+<footer><a href="../index.html">بازگشت به مجله پرده بامدار</a></footer>
+</body>
+</html>'''
+
+PRICING_PAGE.write_text(pricing_page_html, encoding="utf-8")
+
+# Add one discoverable link on the homepage without changing the existing gallery.
+homepage_source = homepage.read_text(encoding="utf-8")
+promo_id = 'id="bamdar-pricing-guide-link"'
+if promo_id not in homepage_source:
+    promo = """
+<section id="bamdar-pricing-guide-link" aria-labelledby="bamdar-pricing-guide-heading" style="max-width:980px;margin:28px auto;padding:18px 20px;border:1px solid #e7e2d7;border-radius:16px;background:#f7f3e9;direction:rtl;text-align:right">
+<h2 id="bamdar-pricing-guide-heading" style="color:#183c39;font-size:21px;line-height:1.7;margin:0 0 8px">راهنمای قیمت انواع پرده در پردیس</h2>
+<p style="font-size:14px;line-height:2;margin:0 0 10px">با عوامل مؤثر بر هزینه پارچه، دوخت، ریل و نصب آشنا شوید و پیش از سفارش، پیشنهادها را دقیق‌تر مقایسه کنید.</p>
+<a href="articles/pricing-guide.html" style="display:inline-block;color:#17665b;font-weight:700">مطالعه راهنمای قیمت پرده ←</a>
+</section>
+"""
+    homepage_source, promo_count = re.subn(r"</body\s*>", lambda m: promo + "\n" + m.group(0), homepage_source, count=1, flags=re.I)
+    if promo_count != 1:
+        raise SystemExit("Could not add the pricing guide link to the homepage.")
+    homepage.write_text(homepage_source, encoding="utf-8")
+
+# Add the canonical article URL to the existing sitemap, preserving its namespace.
+sitemap_path = SITE_DIR / "sitemap.xml"
+if not sitemap_path.is_file():
+    raise SystemExit("Cannot publish pricing guide: sitemap.xml is missing.")
+tree = _ET.parse(sitemap_path)
+root = tree.getroot()
+namespace = root.tag.split("}")[0] + "}" if "}" in root.tag else ""
+loc_tag = namespace + "loc"
+url_tag = namespace + "url"
+existing_locs = {node.text.strip() for node in root.iter(loc_tag) if node.text}
+if PRICING_URL not in existing_locs:
+    url_node = _ET.SubElement(root, url_tag)
+    _ET.SubElement(url_node, loc_tag).text = PRICING_URL
+    _ET.SubElement(url_node, namespace + "lastmod").text = "2026-12-21"
+    tree.write(sitemap_path, encoding="utf-8", xml_declaration=True)
+
+# Fail the build if the page's SEO essentials, structured data or internal links regress.
+from bs4 import BeautifulSoup as _BeautifulSoup
+pricing_soup = _BeautifulSoup(PRICING_PAGE.read_text(encoding="utf-8"), "html.parser")
+if pricing_soup.title is None or pricing_soup.title.get_text(strip=True) != "قیمت انواع پرده در پردیس | راهنمای انتخاب اقتصادی":
+    raise SystemExit("Pricing guide title validation failed.")
+if pricing_soup.find("h1") is None or pricing_soup.find("h1").get_text(strip=True) != "قیمت انواع پرده در پردیس؛ چه عواملی هزینه نهایی را تعیین می‌کند؟":
+    raise SystemExit("Pricing guide H1 validation failed.")
+if pricing_soup.find("link", rel="canonical") is None or pricing_soup.find("link", rel="canonical").get("href") != PRICING_URL:
+    raise SystemExit("Pricing guide canonical validation failed.")
+if not pricing_soup.find("meta", attrs={"name":"description"}):
+    raise SystemExit("Pricing guide meta description is missing.")
+for target in ("buying-guide.html", "installation.html", "cleaning.html"):
+    if not (PRICING_PAGE.parent / target).is_file() or not pricing_soup.find("a", href=target):
+        raise SystemExit(f"Pricing guide related article is missing: {target}")
+for script in pricing_soup.find_all("script", type="application/ld+json"):
+    _json.loads(script.string or script.get_text())
+if PRICING_URL not in {node.text.strip() for node in _ET.parse(sitemap_path).getroot().iter(loc_tag) if node.text}:
+    raise SystemExit("Pricing guide URL is missing from sitemap.xml.")
+if 'href="articles/pricing-guide.html"' not in homepage.read_text(encoding="utf-8"):
+    raise SystemExit("Homepage link to the pricing guide is missing.")
+print("Pricing guide validated: title, description, H1, canonical, Article/BreadcrumbList JSON-LD, 3 related links, homepage link and sitemap entry.")
