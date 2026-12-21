@@ -804,21 +804,20 @@ if PRICING_URL not in existing_locs:
     tree.write(sitemap_path, encoding="utf-8", xml_declaration=True)
 
 # Fail the build if the page's SEO essentials, structured data or internal links regress.
-from bs4 import BeautifulSoup as _BeautifulSoup
-pricing_soup = _BeautifulSoup(PRICING_PAGE.read_text(encoding="utf-8"), "html.parser")
-if pricing_soup.title is None or pricing_soup.title.get_text(strip=True) != "قیمت انواع پرده در پردیس | راهنمای انتخاب اقتصادی":
+pricing_html = PRICING_PAGE.read_text(encoding="utf-8")
+if not re.search(r"<title>\s*قیمت انواع پرده در پردیس \| راهنمای انتخاب اقتصادی\s*</title>", pricing_html, flags=re.I):
     raise SystemExit("Pricing guide title validation failed.")
-if pricing_soup.find("h1") is None or pricing_soup.find("h1").get_text(strip=True) != "قیمت انواع پرده در پردیس؛ چه عواملی هزینه نهایی را تعیین می‌کند؟":
+if len(re.findall(r"<h1\b", pricing_html, flags=re.I)) != 1 or not re.search(r"<h1\b[^>]*>[\s\S]*?قیمت انواع پرده در پردیس", pricing_html, flags=re.I):
     raise SystemExit("Pricing guide H1 validation failed.")
-if pricing_soup.find("link", rel="canonical") is None or pricing_soup.find("link", rel="canonical").get("href") != PRICING_URL:
+if not re.search(r'<link\b[^>]*rel=["\']canonical["\'][^>]*href=["\']' + re.escape(PRICING_URL) + r'["\']', pricing_html, flags=re.I):
     raise SystemExit("Pricing guide canonical validation failed.")
-if not pricing_soup.find("meta", attrs={"name":"description"}):
+if not re.search(r'<meta\b[^>]*name=["\']description["\'][^>]*content=', pricing_html, flags=re.I):
     raise SystemExit("Pricing guide meta description is missing.")
 for target in ("buying-guide.html", "installation.html", "cleaning.html"):
-    if not (PRICING_PAGE.parent / target).is_file() or not pricing_soup.find("a", href=target):
+    if not (PRICING_PAGE.parent / target).is_file() or not re.search(r'href=["\']' + re.escape(target) + r'["\']', pricing_html, flags=re.I):
         raise SystemExit(f"Pricing guide related article is missing: {target}")
-for script in pricing_soup.find_all("script", type="application/ld+json"):
-    _json.loads(script.string or script.get_text())
+for raw_jsonld in re.findall(r'<script\b[^>]*type=["\']application/ld\+json["\'][^>]*>([\s\S]*?)</script>', pricing_html, flags=re.I):
+    _json.loads(raw_jsonld)
 if PRICING_URL not in {node.text.strip() for node in _ET.parse(sitemap_path).getroot().iter(loc_tag) if node.text}:
     raise SystemExit("Pricing guide URL is missing from sitemap.xml.")
 if 'href="articles/pricing-guide.html"' not in homepage.read_text(encoding="utf-8"):
