@@ -1,10 +1,6 @@
 name: Add and validate BAMDAR LocalBusiness structured data
 
 on:
-  push:
-    branches: [seo/localbusiness-schema]
-    paths:
-      - ".github/workflows/add-localbusiness-schema.yml"
   workflow_dispatch:
 
 permissions:
