@@ -692,7 +692,8 @@ for html_path in all_html_pages:
                 figure = element.find_parent("figure")
                 caption = figure.find("figcaption") if figure else None
                 title = caption.get_text(" ", strip=True) if caption else "تصویر پرده از مجله بامدار"
-            image_map[absolute.split("#", 1)[0]] = title[:180]
+            stable_image_url = parsed._replace(query="", fragment="").geturl()
+            image_map[stable_image_url] = title[:180]
 
     # Validate JSON-LD without inventing business facts or duplicating existing schema nodes.
     schema_types = set()
@@ -724,6 +725,31 @@ for html_path in all_html_pages:
                 schema_errors.append("Homepage missing " + required + " structured data")
     elif html_path.parent.name == "articles" and "Article" not in schema_types:
         schema_errors.append("Article page missing Article structured data")
+
+    # Add semantic ImageObject nodes for real, published images (no invented metadata).
+    if image_map and not soup.find("script", attrs={"id": "bamdar-imageobject-schema"}):
+        image_graph = []
+        for image_index, (image_url, image_title) in enumerate(sorted(image_map.items())[:30]):
+            image_graph.append({
+                "@type": "ImageObject",
+                "@id": image_url + "#image",
+                "url": image_url,
+                "contentUrl": image_url,
+                "name": image_title,
+                "caption": image_title,
+                "inLanguage": "fa",
+                "representativeOfPage": image_index == 0,
+            })
+        image_schema_script = soup.new_tag("script", attrs={
+            "type": "application/ld+json",
+            "id": "bamdar-imageobject-schema",
+        })
+        image_schema_script.string = _seo_json.dumps({
+            "@context": "https://schema.org",
+            "@graph": image_graph,
+        }, ensure_ascii=False, separators=(",", ":"))
+        (soup.head or soup).append(image_schema_script)
+        schema_types.add("ImageObject")
 
     # Google image sitemap: only include images that are actually present in the published site.
     url_node = _seo_et.SubElement(image_sitemap_root, f"{{{SEO_SITEMAP_NS}}}url")
