@@ -1,6 +1,7 @@
 name: Apply three technical SEO fixes
 
 on:
+  workflow_dispatch:
   push:
     branches: [main]
     paths:
@@ -21,6 +22,7 @@ jobs:
           python -m pip install --quiet beautifulsoup4
           python - <<'PY'
           import json, tempfile, zipfile, xml.etree.ElementTree as ET
+          from datetime import datetime, timezone
           from pathlib import Path
           from bs4 import BeautifulSoup
 
@@ -37,11 +39,21 @@ jobs:
               if len(homes) != 1:
                   raise SystemExit(f"Expected one canonical homepage, found {len(homes)}")
               home = homes[0]
-              html = home.read_text(encoding="utf-8")
-              soup = BeautifulSoup(html, "html.parser")
+              soup = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
 
-              # Add concise, factual Organization + WebSite structured data.
-              if not soup.find("script", attrs={"type": "application/ld+json"}):
+              # Ensure Organization and WebSite schema exist, without duplicating them.
+              existing_types = set()
+              for existing in soup.find_all("script", attrs={"type": "application/ld+json"}):
+                  try:
+                      payload = json.loads(existing.string or existing.get_text())
+                      graph = payload.get("@graph", []) if isinstance(payload, dict) else []
+                      if isinstance(payload, dict) and payload.get("@type"):
+                          graph = [payload] + graph
+                      existing_types.update(item.get("@type") for item in graph if isinstance(item, dict))
+                  except (ValueError, TypeError):
+                      pass
+
+              if not {"Organization", "WebSite"}.issubset(existing_types):
                   node = soup.new_tag("script", type="application/ld+json")
                   node.string = json.dumps({
                       "@context": "https://schema.org",
@@ -65,38 +77,37 @@ jobs:
                   }, ensure_ascii=False, separators=(",", ":"))
                   (soup.head or soup).append(node)
 
-              # Give the lone image element without alt a meaningful Persian alternative.
+              # Add useful Persian alt text only where an image has no alternative text.
               fixed_alt = 0
               for img in soup.find_all("img"):
                   if not img.get("alt", "").strip():
                       src = img.get("src") or img.get("data-src") or img.get("data-original") or ""
                       img["alt"] = "تصویر گالری مدل‌های پرده بامدار" if src else "تصویر مرتبط با مجله تخصصی پرده بامدار"
                       fixed_alt += 1
-              if fixed_alt != 1:
-                  raise SystemExit(f"Expected to fix exactly one missing image alt, fixed {fixed_alt}")
-
+              print(f"IMAGE_ALT_FIXED={fixed_alt}")
               home.write_text(str(soup), encoding="utf-8")
 
-              # Homepage is the only page changed by this patch; set lastmod only for it.
+              # Update lastmod only for the homepage changed by this patch.
               sitemap = home.parent / "sitemap.xml"
               if not sitemap.is_file():
                   raise SystemExit("sitemap.xml is missing beside canonical homepage")
               tree = ET.parse(sitemap)
               root = tree.getroot()
               ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
-              homepage_entries = [u for u in root.findall(ns + "url")
-                                  if (u.findtext(ns + "loc") or "").strip() == "https://bamdarparde.ir/"]
+              homepage_entries = [
+                  u for u in root.findall(ns + "url")
+                  if (u.findtext(ns + "loc") or "").strip() == "https://bamdarparde.ir/"
+              ]
               if len(homepage_entries) != 1:
                   raise SystemExit(f"Expected one homepage sitemap entry, found {len(homepage_entries)}")
               lastmod = homepage_entries[0].find(ns + "lastmod")
               if lastmod is None:
                   lastmod = ET.SubElement(homepage_entries[0], ns + "lastmod")
-              from datetime import datetime, timezone
-          lastmod.text = datetime.now(timezone.utc).date().isoformat()
+              lastmod.text = datetime.now(timezone.utc).date().isoformat()
               ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
               tree.write(sitemap, encoding="utf-8", xml_declaration=True)
 
-              # Repack the canonical archive while preserving its internal paths.
+              # Repack the archive while preserving its internal file paths.
               tmp_archive = archive.with_suffix(".tmp.zip")
               with zipfile.ZipFile(tmp_archive, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as z:
                   for p in sorted(work.rglob("*")):
@@ -104,19 +115,32 @@ jobs:
                           z.write(p, p.relative_to(work).as_posix())
               tmp_archive.replace(archive)
 
-          # Post-patch assertions.
+          # Verify the canonical archive contents after repacking.
           with zipfile.ZipFile(archive) as z:
               names = z.namelist()
-              html_name = next(n for n in names if n.endswith("/bamdar-curtain-magazine/index.html"))
+              html_name = next(n for n in names if n.endswith("bamdar-curtain-magazine/index.html"))
               page = BeautifulSoup(z.read(html_name), "html.parser")
-              ld = page.find("script", attrs={"type": "application/ld+json"})
-              data = json.loads(ld.string or ld.get_text())
-              assert any(x.get("@type") == "Organization" for x in data["@graph"])
+              jsonld = []
+              for script in page.find_all("script", attrs={"type": "application/ld+json"}):
+                  try:
+                      payload = json.loads(script.string or script.get_text())
+                      graph = payload.get("@graph", []) if isinstance(payload, dict) else []
+                      if isinstance(payload, dict) and payload.get("@type"):
+                          graph = [payload] + graph
+                      jsonld.extend(item for item in graph if isinstance(item, dict))
+                  except (ValueError, TypeError):
+                      pass
+              types = {item.get("@type") for item in jsonld}
+              assert "Organization" in types and "WebSite" in types, f"Missing required JSON-LD types: {types}"
               assert all(img.get("alt", "").strip() for img in page.find_all("img"))
-              sm_name = next(n for n in names if n.endswith("/bamdar-curtain-magazine/sitemap.xml"))
+              sm_name = next(n for n in names if n.endswith("bamdar-curtain-magazine/sitemap.xml"))
               sm = ET.fromstring(z.read(sm_name))
-              entries = [u for u in sm.findall(ns + "url") if (u.findtext(ns + "loc") or "").strip() == "https://bamdarparde.ir/"]
-              assert len(entries) == 1 and entries[0].findtext(ns + "lastmod") == "2026-12-21"
+              entries = [
+                  u for u in sm.findall(ns + "url")
+                  if (u.findtext(ns + "loc") or "").strip() == "https://bamdarparde.ir/"
+              ]
+              expected_lastmod = datetime.now(timezone.utc).date().isoformat()
+              assert len(entries) == 1 and entries[0].findtext(ns + "lastmod") == expected_lastmod
           print("SEO_PATCH_OK: Organization/WebSite JSON-LD, image alt, homepage sitemap lastmod")
           PY
       - name: Commit patched canonical package
@@ -124,5 +148,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add bamdar-curtain-magazine-seo.zip
+          if git diff --cached --quiet; then
+            echo "No archive changes required."
+            exit 0
+          fi
           git commit -m "fix: complete three technical SEO findings [skip ci]"
           git push
