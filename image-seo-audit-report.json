@@ -177,6 +177,10 @@
       "height": "250"
     }
   ],
+  "modal_script_context": [
+    "on\">☎</span><span>تماس مستقیم با بامدار</span></a>\n<div class=\"modal\" id=\"modal\"><div class=\"modalBox\"><button aria-label=\"بستن\" class=\"close\" id=\"close\">×</button><img alt=\"\" id=\"modalImg\"/><div class=\"modalCaption\" id=\"modalCaption\"></div></div></div>\n<script>\n// افزودن چهار تصویر واقعی باقی‌مانده به گالری؛ بدون تکثیر صوری تصاویر.\nconst remainingPhotos=[\n {file:'gallery-09.webp',kind:'حریر مدرن',tag:'حریر · مدرن',title:'پرده حریر در فضای روشن",
+    "cument.querySelectorAll('[data-jump]').forEach(a=>a.addEventListener('click',()=>filter(a.dataset.jump)));\nconst modal=document.getElementById('modal'),mi=document.getElementById('modalImg'),mc=document.getElementById('modalCaption');\ndocument.querySelectorAll('.tile button').forEach(b=>b.addEventListener('click',()=>{mi.src=b.dataset.full;mi.alt=b.dataset.title;mc.textContent=b.dataset.title;modal.classList.add('show')}));\ndocument.getElementB"
+  ],
   "gallery_file_count": 120,
   "installation_file_count": 100
 }
