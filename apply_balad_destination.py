@@ -583,7 +583,11 @@ print("Installation tutorial page now contains 20 collages and all 100 original 
 import json as _seo_json
 import xml.etree.ElementTree as _seo_et
 from urllib.parse import urljoin as _seo_urljoin, urlparse as _seo_urlparse, unquote as _seo_unquote
-from bs4 import BeautifulSoup as _seo_soup
+try:
+    from bs4 import BeautifulSoup as _seo_soup
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "beautifulsoup4"], check=True)
+    from bs4 import BeautifulSoup as _seo_soup
 
 SEO_ORIGIN = "https://bamdarparde.ir"
 SEO_SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
