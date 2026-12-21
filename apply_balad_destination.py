@@ -538,7 +538,7 @@ prefetch_script = r"""
       });
       observer.unobserve(entry.target);
     });
-  }, { rootMargin: '1800px 0px 1800px 0px', threshold: 0 });
+  }, { rootMargin: '3200px 0px 3200px 0px', threshold: 0 });
   cards.forEach(function (card) { observer.observe(card); });
 })();
 </script>
