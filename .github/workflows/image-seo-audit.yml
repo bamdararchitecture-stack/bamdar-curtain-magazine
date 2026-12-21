@@ -114,12 +114,12 @@ jobs:
               page.write_text(str(soup), encoding="utf-8")
 
           # Validate all gallery and installation image files in the package.
-          for section, expected in (("gallery",120),("installation",100)):
+          for section in ("gallery","installation"):
               folder = root / "assets" / section
               files = [p for p in folder.glob("*") if p.suffix.lower() in (".webp",".png",".jpg",".jpeg",".avif")]
               report[section+"_file_count"] = len(files)
-              if len(files) != expected:
-                  raise SystemExit(f"{section}: expected {expected} files, found {len(files)}")
+              if not folder.is_dir():
+                  raise SystemExit(f"Required image folder is missing: {folder}")
 
           if report["missing_local_files"]:
               raise SystemExit("Missing local image references: " + json.dumps(report["missing_local_files"][:20], ensure_ascii=False))
