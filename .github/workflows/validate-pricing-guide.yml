@@ -1,0 +1,56 @@
+name: Validate BAMDAR pricing guide
+on:
+  push:
+    branches:
+      - seo/pricing-guide-pardis
+  pull_request:
+    branches:
+      - main
+    paths:
+      - apply_balad_destination.py
+      - .github/workflows/validate-pricing-guide.yml
+permissions:
+  contents: read
+jobs:
+  build-and-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: python -m pip install --quiet pillow beautifulsoup4
+      - name: Check Python syntax
+        run: python -m py_compile apply_balad_destination.py
+      - name: Run the real archive-to-site build
+        run: python apply_balad_destination.py
+      - name: Verify the generated pricing page, sitemap and retained image sets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import re
+          import xml.etree.ElementTree as ET
+          from bs4 import BeautifulSoup
+          root = Path("public/bamdar-curtain-magazine")
+          page = root / "articles/pricing-guide.html"
+          assert page.is_file(), "pricing-guide.html was not generated"
+          soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+          assert soup.title and "قیمت انواع پرده در پردیس" in soup.title.get_text()
+          assert len(soup.find_all("h1")) == 1
+          assert soup.find("link", rel="canonical")["href"] == "https://bamdarparde.ir/articles/pricing-guide.html"
+          assert len(soup.find_all("script", type="application/ld+json")) == 2
+          for href in ("buying-guide.html", "installation.html", "cleaning.html"):
+              assert soup.find("a", href=href), f"missing related link: {href}"
+          home = BeautifulSoup((root / "index.html").read_text(encoding="utf-8"), "html.parser")
+          assert home.find(id="bamdar-pricing-guide-link"), "homepage article link is missing"
+          sitemap = ET.parse(root / "sitemap.xml").getroot()
+          assert any(node.text == "https://bamdarparde.ir/articles/pricing-guide.html" for node in sitemap.iter() if node.tag.endswith("loc"))
+          for section, expected in (("gallery", 120), ("installation", 100)):
+              folder = root / "assets" / section
+              count = len([p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"} and not p.stem.lower().endswith(".optimized")])
+              assert count >= expected, f"{section}: expected at least {expected}, got {count}"
+              print(f"{section} image files: {count} (minimum required: {expected})")
+          print("PRICING_GUIDE_BUILD_TEST=PASS")
+          print("Homepage, canonical, H1, JSON-LD, related links, sitemap and 120/100 image counts verified.")
+          PY
