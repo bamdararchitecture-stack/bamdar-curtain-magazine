@@ -107,5 +107,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bamdar-content-seo-audit
-          path: content-seo-audit.json
+          path: |
+            content-seo-audit.json
+            _content_audit/bamdar-curtain-magazine/index.html
+            _content_audit/bamdar-curtain-magazine/articles/*.html
           if-no-files-found: ignore
