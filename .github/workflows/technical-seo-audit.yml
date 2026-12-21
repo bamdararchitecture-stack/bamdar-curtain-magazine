@@ -56,9 +56,18 @@ jobs:
               h1 = [x.get_text(" ", strip=True) for x in soup.find_all("h1")]
               lang = soup.html.get("lang") if soup.html else None
               jsonld, jsonld_errors = [], []
+              def collect_jsonld(value):
+                  if isinstance(value, list):
+                      for child in value:
+                          collect_jsonld(child)
+                  elif isinstance(value, dict):
+                      if value.get("@type"):
+                          jsonld.append(value)
+                      if "@graph" in value:
+                          collect_jsonld(value["@graph"])
               for node in soup.find_all("script", type="application/ld+json"):
                   try:
-                      jsonld.append(json.loads(node.string or node.get_text()))
+                      collect_jsonld(json.loads(node.string or node.get_text()))
                   except Exception as exc:
                       jsonld_errors.append(str(exc))
               images = soup.find_all("img")
@@ -84,6 +93,13 @@ jobs:
               if not lang: report["errors"].append(f"{item['path']}: missing html lang")
               if len(h1) != 1: report["errors"].append(f"{item['path']}: expected one H1, found {len(h1)}")
               if jsonld_errors: report["errors"].append(f"{item['path']}: invalid JSON-LD")
+              if item["path"] == "index.html":
+                  required_types = {"Organization", "WebSite"}
+                  missing_types = required_types - set(item["jsonld_types"])
+                  if missing_types:
+                      report["errors"].append(f"{item['path']}: missing required JSON-LD types: {sorted(missing_types)}")
+              elif path.parent.name == "articles" and "Article" not in item["jsonld_types"]:
+                  report["errors"].append(f"{item['path']}: missing Article JSON-LD")
           robots_path = root / "robots.txt"
           sitemap_path = root / "sitemap.xml"
           if robots_path.exists():
@@ -93,9 +109,21 @@ jobs:
           if sitemap_path.exists():
               xml = ET.parse(sitemap_path).getroot()
               urls = [x.text.strip() for x in xml.iter() if x.tag.endswith("}loc") and x.text]
-              report["sitemap"] = {"url_count": len(urls), "urls": urls, "has_lastmod": any(x.tag.endswith("}lastmod") for x in xml.iter())}
+              lastmod_by_url = {
+                  (u.findtext("{http://www.sitemaps.org/schemas/sitemap/0.9}loc") or "").strip():
+                  (u.findtext("{http://www.sitemaps.org/schemas/sitemap/0.9}lastmod") or "").strip()
+                  for u in xml.iter() if u.tag.endswith("}url")
+              }
+              homepage_lastmod = lastmod_by_url.get("https://bamdarparde.ir/", "")
+              report["sitemap"] = {
+                  "url_count": len(urls), "urls": urls,
+                  "lastmod_count": sum(bool(v) for v in lastmod_by_url.values()),
+                  "homepage_lastmod": homepage_lastmod,
+                  "all_urls_have_lastmod": bool(urls) and all(lastmod_by_url.get(u) for u in urls)
+              }
               if not urls: report["errors"].append("sitemap has no URLs")
               if len(urls) != len(set(urls)): report["errors"].append("sitemap contains duplicate URLs")
+              if not homepage_lastmod: report["errors"].append("homepage sitemap entry is missing lastmod")
           else: report["errors"].append("sitemap.xml missing")
           Path("technical-seo-audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
           print(json.dumps(report, ensure_ascii=False, indent=2))
