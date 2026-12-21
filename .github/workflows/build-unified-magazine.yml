@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - integration/bamdar-magazine-unified
+      - fix/pr35-conflict-resolution
     paths:
       - .github/workflows/build-unified-magazine.yml
   workflow_dispatch:
