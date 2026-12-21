@@ -107,6 +107,43 @@ jobs:
                       raise SystemExit(f"Could not add Balad link to {article}")
               article.write_text(text, encoding="utf-8")
 
+          # Improve page titles and add contextual cross-links across the magazine.
+          title_map = {
+              "index.html": "مجله پرده بامدار | مدل پرده و آموزش نصب",
+              "buying-guide.html": "راهنمای خرید پرده در پردیس | انتخاب پارچه و مدل",
+              "cleaning.html": "شست‌وشوی پرده | حفظ رنگ و بافت پارچه",
+              "installation.html": "نصب پرده در پردیس | اندازه‌گیری و اجرا",
+          }
+          for page in [index] + article_files:
+              source = page.read_text(encoding="utf-8")
+              soup = BeautifulSoup(source, "html.parser")
+              if soup.title is None:
+                  raise SystemExit(f"Missing title element in {page}")
+              soup.title.string = title_map[page.name]
+              if page.name != "index.html":
+                  related = {
+                      "buying-guide.html": [
+                          ("installation.html", "راهنمای اندازه‌گیری و نصب پرده"),
+                          ("cleaning.html", "روش درست شست‌وشو و نگهداری پرده"),
+                      ],
+                      "cleaning.html": [
+                          ("buying-guide.html", "راهنمای انتخاب پارچه و مدل پرده"),
+                          ("installation.html", "نکات اندازه‌گیری و نصب پرده"),
+                      ],
+                      "installation.html": [
+                          ("buying-guide.html", "راهنمای انتخاب مدل و پارچه پرده"),
+                          ("cleaning.html", "روش مراقبت و شست‌وشوی پرده"),
+                      ],
+                  }
+                  related_html = '<nav class="related-articles" aria-label="مطالب مرتبط"><h2>مطالب مرتبط</h2><ul>' + ''.join(
+                      f'<li><a href="{href}">{label}</a></li>' for href, label in related[page.name]
+                  ) + '</ul></nav>'
+                  if 'class="related-articles"' not in source:
+                      if soup.body is None:
+                          raise SystemExit(f"Missing body element in {page}")
+                      soup.body.append(BeautifulSoup(related_html, "html.parser"))
+              page.write_text(str(soup), encoding="utf-8")
+
           # Correct the package notes: both local image sets are part of this archive.
           readme = root / "README-FA.txt"
           notes = readme.read_text(encoding="utf-8") if readme.exists() else ""
