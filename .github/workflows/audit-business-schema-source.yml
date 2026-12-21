@@ -1,0 +1,68 @@
+name: Audit existing business contact data for LocalBusiness schema
+
+on:
+  push:
+    branches: [seo/localbusiness-source-audit]
+    paths:
+      - ".github/workflows/audit-business-schema-source.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/audit-business-schema-source.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract existing public business details without changing site files
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, re, zipfile
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.exists():
+              raise SystemExit("Canonical archive missing")
+          with zipfile.ZipFile(archive) as z:
+              z.extractall("_business_audit")
+          roots = [p.parent for p in Path("_business_audit").rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+          if len(roots) != 1:
+              raise SystemExit(f"Expected one site root, found {len(roots)}")
+          root = roots[0]
+          report = {"source":"existing published HTML only","pages":[],"telephone_links":[],"email_links":[],"address_candidates":[],"existing_business_jsonld":[]}
+          for page in sorted(root.rglob("*.html")):
+              soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+              rel = page.relative_to(root).as_posix()
+              for a in soup.select('a[href^="tel:"]'):
+                  report["telephone_links"].append({"page":rel,"href":a.get("href"),"label":a.get_text(" ",strip=True)})
+              for a in soup.select('a[href^="mailto:"]'):
+                  report["email_links"].append({"page":rel,"href":a.get("href"),"label":a.get_text(" ",strip=True)})
+              for node in soup.select("address"):
+                  report["address_candidates"].append({"page":rel,"text":node.get_text(" ",strip=True)})
+              for s in soup.select('script[type="application/ld+json"]'):
+                  try: data=json.loads(s.string or s.get_text())
+                  except Exception: continue
+                  nodes=[]
+                  if isinstance(data,dict):
+                      nodes=data.get("@graph",[]) if isinstance(data.get("@graph"),list) else []
+                      if data.get("@type"): nodes.append(data)
+                  elif isinstance(data,list): nodes=data
+                  for n in nodes:
+                      if isinstance(n,dict) and any(t in str(n.get("@type")) for t in ["LocalBusiness","Store","CurtainStore"]):
+                          report["existing_business_jsonld"].append({"page":rel,"node":n})
+              text=soup.get_text(" ",strip=True)
+              for m in re.finditer(r"آدرس|نشانی|تلفن|تماس با ما|دفتر|فروشگاه",text):
+                  report["pages"].append({"page":rel,"keyword":m.group(0),"context":text[max(0,m.start()-120):m.start()+260]})
+          Path("business-schema-source-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: business-schema-source-report
+          path: business-schema-source-report.json
