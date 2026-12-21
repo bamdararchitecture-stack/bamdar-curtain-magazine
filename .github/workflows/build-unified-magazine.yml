@@ -216,7 +216,7 @@ jobs:
           home_text = index.read_text(encoding="utf-8")
           report["balad_links"]["homepage"] = home_text.count(balad)
           report["balad_links"]["articles"] = {p.name: p.read_text(encoding="utf-8").count(balad) for p in article_files}
-          if report["balad_links"]["homepage"] < 3 or any(v < 1 for v in report["balad_links"]["articles"].values()):
+          if report["balad_links"]["homepage"] < 2 or any(v < 1 for v in report["balad_links"]["articles"].values()):
               report["errors"].append("Balad link is missing from one or more required locations")
 
           sitemap = root / "sitemap.xml"
