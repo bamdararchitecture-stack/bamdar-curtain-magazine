@@ -576,3 +576,244 @@ installation_page.write_text(page, encoding="utf-8")
 if page.count('<figure>') < 100 or page.count('class="bamdar-installation-tutorial"') != 20:
     raise SystemExit("Installation collage output did not contain 20 groups of five images")
 print("Installation tutorial page now contains 20 collages and all 100 original images (5 steps per tutorial).")
+
+
+# --- BAMDAR image SEO + structured-data validation ---
+# Run after all gallery/tutorial image archives have been extracted and optimized.
+import json as _seo_json
+import xml.etree.ElementTree as _seo_et
+from urllib.parse import urljoin as _seo_urljoin, urlparse as _seo_urlparse, unquote as _seo_unquote
+try:
+    from bs4 import BeautifulSoup as _seo_soup
+except ImportError:
+    subprocess.run([sys.executable, "-m", "pip", "install", "--quiet", "beautifulsoup4"], check=True)
+    from bs4 import BeautifulSoup as _seo_soup
+
+SEO_ORIGIN = "https://bamdarparde.ir"
+SEO_SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+SEO_IMAGE_NS = "http://www.google.com/schemas/sitemap-image/1.1"
+_seo_et.register_namespace("", SEO_SITEMAP_NS)
+_seo_et.register_namespace("image", SEO_IMAGE_NS)
+
+image_url_count = 0
+page_reports = []
+image_sitemap_root = _seo_et.Element(f"{{{SEO_SITEMAP_NS}}}urlset")
+all_html_pages = sorted(SITE_DIR.rglob("*.html"))
+
+def _seo_page_url(path):
+    relative = path.relative_to(SITE_DIR).as_posix()
+    return SEO_ORIGIN + ("/" if relative == "index.html" else "/" + relative)
+
+def _seo_image_candidates(element):
+    values = []
+    for key in ("src", "data-src", "data-lazy-src", "data-original", "poster"):
+        value = element.get(key)
+        if value:
+            values.append(value.strip())
+    for key in ("srcset", "data-srcset"):
+        value = element.get(key)
+        if value:
+            for candidate in value.split(","):
+                parts = candidate.strip().split()
+                if parts:
+                    values.append(parts[0])
+    return values
+
+def _seo_local_image_path(page, image_url):
+    parsed = _seo_urlparse(image_url)
+    if parsed.scheme and parsed.netloc:
+        if parsed.netloc.lower() not in ("bamdarparde.ir", "www.bamdarparde.ir"):
+            return None
+        raw_path = _seo_unquote(parsed.path)
+    else:
+        raw_path = _seo_unquote(parsed.path or image_url.split("?", 1)[0].split("#", 1)[0])
+    if not raw_path:
+        return None
+    candidate = (SITE_DIR / raw_path.lstrip("/")) if raw_path.startswith("/") else (page.parent / raw_path)
+    try:
+        candidate = candidate.resolve()
+        candidate.relative_to(SITE_DIR.resolve())
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() else None
+
+for html_path in all_html_pages:
+    raw_html = html_path.read_text(encoding="utf-8", errors="replace")
+    soup = _seo_soup(raw_html, "html.parser")
+    canonical_url = _seo_page_url(html_path)
+    image_map = {}
+    missing_alt = 0
+    repaired_alt = 0
+
+    for img_index, img in enumerate(soup.find_all("img")):
+        # Preserve intentional alt="" on decorative images. Repair only a missing attribute.
+        if not img.has_attr("alt"):
+            figure = img.find_parent("figure")
+            caption = figure.find("figcaption") if figure else None
+            nearby_heading = img.find_previous(["h1", "h2", "h3"])
+            inferred = (
+                caption.get_text(" ", strip=True) if caption else
+                (img.get("title", "").strip() or
+                 (nearby_heading.get_text(" ", strip=True) if nearby_heading else ""))
+            )
+            if not inferred:
+                inferred = "تصویر مرتبط با پرده در مجله تخصصی بامدار"
+            img["alt"] = inferred[:180]
+            repaired_alt += 1
+        alt_text = str(img.get("alt", "")).strip()
+        if not alt_text:
+            missing_alt += 1
+        elif not img.get("title"):
+            img["title"] = alt_text[:180]
+        if not img.get("decoding"):
+            img["decoding"] = "async"
+        if not img.get("loading"):
+            img["loading"] = "eager" if img_index < 2 else "lazy"
+        if img_index < 2 and not img.get("fetchpriority"):
+            img["fetchpriority"] = "high"
+
+    # Reparse after image metadata edits; collect img and picture/source image URLs.
+    for element in soup.find_all(["img", "source"]):
+        alt_text = str(element.get("alt", "")).strip()
+        for candidate in _seo_image_candidates(element):
+            candidate = candidate.strip()
+            if not candidate or candidate.startswith(("data:", "blob:", "#")):
+                continue
+            absolute = _seo_urljoin(canonical_url, candidate)
+            parsed = _seo_urlparse(absolute)
+            if parsed.scheme not in ("http", "https"):
+                continue
+            if parsed.netloc.lower() not in ("bamdarparde.ir", "www.bamdarparde.ir"):
+                continue
+            if not _seo_local_image_path(html_path, absolute):
+                continue
+            title = alt_text or str(element.get("title", "")).strip()
+            if not title:
+                figure = element.find_parent("figure")
+                caption = figure.find("figcaption") if figure else None
+                title = caption.get_text(" ", strip=True) if caption else "تصویر پرده از مجله بامدار"
+            stable_image_url = parsed._replace(query="", fragment="").geturl()
+            image_map[stable_image_url] = title[:180]
+
+    # Validate JSON-LD without inventing business facts or duplicating existing schema nodes.
+    schema_types = set()
+    schema_errors = []
+    article_nodes = []
+    def _seo_collect_schema(value):
+        if isinstance(value, list):
+            for child in value:
+                _seo_collect_schema(child)
+        elif isinstance(value, dict):
+            node_type = value.get("@type")
+            if isinstance(node_type, list):
+                schema_types.update(str(x) for x in node_type)
+            elif node_type:
+                schema_types.add(str(node_type))
+            if str(node_type) == "Article" or (isinstance(node_type, list) and "Article" in node_type):
+                article_nodes.append(value)
+            if isinstance(value.get("@graph"), (dict, list)):
+                _seo_collect_schema(value["@graph"])
+    for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
+        try:
+            _seo_collect_schema(_seo_json.loads(script.string or script.get_text()))
+        except Exception as exc:
+            schema_errors.append(str(exc))
+
+    if html_path == SITE_DIR / "index.html":
+        for required in ("Organization", "WebSite"):
+            if required not in schema_types:
+                schema_errors.append("Homepage missing " + required + " structured data")
+    elif html_path.parent.name == "articles" and "Article" not in schema_types:
+        schema_errors.append("Article page missing Article structured data")
+
+    # Add semantic ImageObject nodes for real, published images (no invented metadata).
+    if image_map and not soup.find("script", attrs={"id": "bamdar-imageobject-schema"}):
+        image_graph = []
+        for image_index, (image_url, image_title) in enumerate(sorted(image_map.items())[:30]):
+            image_graph.append({
+                "@type": "ImageObject",
+                "@id": image_url + "#image",
+                "url": image_url,
+                "contentUrl": image_url,
+                "name": image_title,
+                "caption": image_title,
+                "inLanguage": "fa",
+                "representativeOfPage": image_index == 0,
+            })
+        image_schema_script = soup.new_tag("script", attrs={
+            "type": "application/ld+json",
+            "id": "bamdar-imageobject-schema",
+        })
+        image_schema_script.string = _seo_json.dumps({
+            "@context": "https://schema.org",
+            "@graph": image_graph,
+        }, ensure_ascii=False, separators=(",", ":"))
+        (soup.head or soup).append(image_schema_script)
+        schema_types.add("ImageObject")
+
+    # Google image sitemap: only include images that are actually present in the published site.
+    url_node = _seo_et.SubElement(image_sitemap_root, f"{{{SEO_SITEMAP_NS}}}url")
+    _seo_et.SubElement(url_node, f"{{{SEO_SITEMAP_NS}}}loc").text = canonical_url
+    for image_url, title in sorted(image_map.items()):
+        image_node = _seo_et.SubElement(url_node, f"{{{SEO_IMAGE_NS}}}image")
+        _seo_et.SubElement(image_node, f"{{{SEO_IMAGE_NS}}}loc").text = image_url
+        _seo_et.SubElement(image_node, f"{{{SEO_IMAGE_NS}}}title").text = title
+        image_url_count += 1
+
+    page_reports.append({
+        "page": canonical_url,
+        "image_count": len(image_map),
+        "images_missing_alt": missing_alt,
+        "missing_alt_attributes_repaired": repaired_alt,
+        "jsonld_types": sorted(schema_types),
+        "jsonld_errors": schema_errors,
+    })
+    html_path.write_text(str(soup), encoding="utf-8")
+
+image_sitemap_path = SITE_DIR / "image-sitemap.xml"
+_seo_et.ElementTree(image_sitemap_root).write(image_sitemap_path, encoding="utf-8", xml_declaration=True)
+
+robots_path = SITE_DIR / "robots.txt"
+if not robots_path.is_file():
+    raise SystemExit("robots.txt is missing from the published magazine package")
+robots_text = robots_path.read_text(encoding="utf-8", errors="replace")
+image_sitemap_directive = "Sitemap: https://bamdarparde.ir/image-sitemap.xml"
+if image_sitemap_directive not in robots_text:
+    robots_text = robots_text.rstrip() + "\n" + image_sitemap_directive + "\n"
+robots_path.write_text(robots_text, encoding="utf-8")
+
+# Re-open the XML to catch malformed output before Render publishes the site.
+parsed_image_sitemap = _seo_et.parse(image_sitemap_path).getroot()
+published_image_urls = [
+    node.text for node in parsed_image_sitemap.iter(f"{{{SEO_IMAGE_NS}}}loc") if node.text
+]
+if len(published_image_urls) != image_url_count:
+    raise SystemExit("Image sitemap validation failed: image URL count mismatch")
+for page_node in parsed_image_sitemap.findall(f"{{{SEO_SITEMAP_NS}}}url"):
+    page_images = [node.text for node in page_node.findall(f"{{{SEO_IMAGE_NS}}}image/{{{SEO_IMAGE_NS}}}loc") if node.text]
+    if len(page_images) != len(set(page_images)):
+        raise SystemExit("Image sitemap validation failed: duplicate image URL on one page")
+if image_url_count == 0:
+    raise SystemExit("Image sitemap validation failed: no published local images were discovered")
+if len(all_html_pages) < 4:
+    raise SystemExit(f"Expected at least four published HTML pages, found {len(all_html_pages)}")
+schema_failures = [
+    {"page": report["page"], "errors": report["jsonld_errors"]}
+    for report in page_reports if report["jsonld_errors"]
+]
+if schema_failures:
+    raise SystemExit("Structured-data validation failed: " + _seo_json.dumps(schema_failures, ensure_ascii=False))
+
+seo_report = {
+    "site": SEO_ORIGIN,
+    "html_pages": len(all_html_pages),
+    "image_urls_in_sitemap": image_url_count,
+    "image_sitemap": str(image_sitemap_path),
+    "robots_image_sitemap_declared": image_sitemap_directive in robots_text,
+    "schema_validation": "passed",
+    "pages": page_reports,
+}
+Path("image-seo-schema-audit.json").write_text(_seo_json.dumps(seo_report, ensure_ascii=False, indent=2), encoding="utf-8")
+print("BAMDAR_IMAGE_SEO_SCHEMA_AUDIT=" + _seo_json.dumps(seo_report, ensure_ascii=False))
+print(f"Google Image sitemap generated with {image_url_count} verified local image URLs.")
+print("JSON-LD syntax and required page schema types validated on every published HTML page.")
