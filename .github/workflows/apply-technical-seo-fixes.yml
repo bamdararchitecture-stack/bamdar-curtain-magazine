@@ -87,6 +87,29 @@ jobs:
               print(f"IMAGE_ALT_FIXED={fixed_alt}")
               home.write_text(str(soup), encoding="utf-8")
 
+              # Ensure every published HTML page declares its production-domain canonical URL.
+              site_root = home.parent
+              canonical_updates = 0
+              for html_path in sorted(site_root.rglob("*.html")):
+                  page_soup = BeautifulSoup(html_path.read_text(encoding="utf-8"), "html.parser")
+                  canonicals = page_soup.find_all("link", rel=lambda value: value and "canonical" in value)
+                  relative = html_path.relative_to(site_root).as_posix()
+                  expected = "https://bamdarparde.ir/" if relative == "index.html" else "https://bamdarparde.ir/" + relative
+                  if not canonicals:
+                      tag = page_soup.new_tag("link", rel="canonical", href=expected)
+                      (page_soup.head or page_soup).append(tag)
+                      canonical_updates += 1
+                  else:
+                      primary = canonicals[0]
+                      if primary.get("href") != expected:
+                          primary["href"] = expected
+                          canonical_updates += 1
+                      for duplicate in canonicals[1:]:
+                          duplicate.decompose()
+                          canonical_updates += 1
+                  html_path.write_text(str(page_soup), encoding="utf-8")
+              print(f"PRODUCTION_CANONICALS_UPDATED={canonical_updates}")
+
               # Update lastmod only for the homepage changed by this patch.
               sitemap = home.parent / "sitemap.xml"
               if not sitemap.is_file():
