@@ -144,6 +144,24 @@ jobs:
                       soup.body.append(BeautifulSoup(related_html, "html.parser"))
               page.write_text(str(soup), encoding="utf-8")
 
+          # Verify the SEO edits in the actual extracted HTML before repacking.
+          expected_related = {
+              "buying-guide.html": {"installation.html", "cleaning.html"},
+              "cleaning.html": {"buying-guide.html", "installation.html"},
+              "installation.html": {"buying-guide.html", "cleaning.html"},
+          }
+          for page in [index] + article_files:
+              verified = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+              expected_title = title_map[page.name]
+              actual_title = verified.title.get_text(strip=True) if verified.title else ""
+              if actual_title != expected_title:
+                  raise SystemExit(f"SEO title mismatch in {page.name}: {actual_title!r}")
+              if page.name != "index.html":
+                  related_nav = verified.select_one("nav.related-articles")
+                  actual_links = {a.get("href") for a in related_nav.select("a[href]")} if related_nav else set()
+                  if actual_links != expected_related[page.name]:
+                      raise SystemExit(f"Related-article links mismatch in {page.name}: {sorted(actual_links)}")
+
           # Correct the package notes: both local image sets are part of this archive.
           readme = root / "README-FA.txt"
           notes = readme.read_text(encoding="utf-8") if readme.exists() else ""
