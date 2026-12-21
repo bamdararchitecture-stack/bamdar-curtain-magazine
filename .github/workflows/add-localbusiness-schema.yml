@@ -1,6 +1,10 @@
 name: Add and validate BAMDAR LocalBusiness structured data
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/add-localbusiness-schema.yml"
   push:
     branches: [seo/localbusiness-schema]
     paths:
@@ -38,8 +42,7 @@ jobs:
           if len(candidates) != 1:
               raise SystemExit(f"Expected one homepage, found {len(candidates)}")
           homepage = candidates[0]
-          html = homepage.read_text(encoding="utf-8")
-          soup = BeautifulSoup(html, "html.parser")
+          soup = BeautifulSoup(homepage.read_text(encoding="utf-8"), "html.parser")
 
           existing_nodes = []
           for script in soup.select('script[type="application/ld+json"]'):
@@ -77,10 +80,7 @@ jobs:
               "addressRegion": "تهران",
               "addressCountry": "IR"
             },
-            "areaServed": {
-              "@type": "City",
-              "name": "پردیس"
-            }
+            "areaServed": {"@type": "City", "name": "پردیس"}
           }
           tag = soup.new_tag("script", type="application/ld+json")
           tag.string = json.dumps(business, ensure_ascii=False, separators=(",", ":"))
@@ -89,7 +89,6 @@ jobs:
           soup.head.append(tag)
           homepage.write_text(str(soup), encoding="utf-8")
 
-          # Validate every JSON-LD block across all magazine pages and the new business node.
           report = {"status": "PASS", "archive": archive.name, "business": business, "pages": [], "errors": []}
           site_root = homepage.parent
           for page in sorted(site_root.rglob("*.html")):
@@ -117,7 +116,7 @@ jobs:
                               page_result["types"].extend(typ)
                           elif typ:
                               page_result["types"].append(typ)
-                          if node.get("@type") == "LocalBusiness":
+                          if typ == "LocalBusiness":
                               for field in ("@id", "name", "url", "telephone", "address"):
                                   if not node.get(field):
                                       report["errors"].append(f"LocalBusiness missing {field}")
@@ -126,6 +125,7 @@ jobs:
                                   if not address.get(field):
                                       report["errors"].append(f"PostalAddress missing {field}")
               report["pages"].append(page_result)
+
           matches = []
           for script in BeautifulSoup(homepage.read_text(encoding="utf-8"), "html.parser").select('script[type="application/ld+json"]'):
               payload = json.loads(script.string or script.get_text())
@@ -149,7 +149,6 @@ jobs:
                   raise SystemExit(f"Repacked archive failed ZIP integrity: {broken}")
           shutil.move(updated, archive)
           report["archive_bytes"] = archive.stat().st_size
-          report["status"] = "PASS"
           Path("localbusiness-schema-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
           print(json.dumps(report, ensure_ascii=False, indent=2))
           PY
