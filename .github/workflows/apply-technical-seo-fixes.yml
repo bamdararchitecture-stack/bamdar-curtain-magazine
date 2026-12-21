@@ -91,7 +91,8 @@ jobs:
               lastmod = homepage_entries[0].find(ns + "lastmod")
               if lastmod is None:
                   lastmod = ET.SubElement(homepage_entries[0], ns + "lastmod")
-              lastmod.text = "2026-12-21"
+              from datetime import datetime, timezone
+          lastmod.text = datetime.now(timezone.utc).date().isoformat()
               ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
               tree.write(sitemap, encoding="utf-8", xml_declaration=True)
 
