@@ -757,8 +757,12 @@ parsed_image_sitemap = _seo_et.parse(image_sitemap_path).getroot()
 published_image_urls = [
     node.text for node in parsed_image_sitemap.iter(f"{{{SEO_IMAGE_NS}}}loc") if node.text
 ]
-if len(published_image_urls) != image_url_count or len(set(published_image_urls)) != image_url_count:
-    raise SystemExit("Image sitemap validation failed: image URL count or uniqueness mismatch")
+if len(published_image_urls) != image_url_count:
+    raise SystemExit("Image sitemap validation failed: image URL count mismatch")
+for page_node in parsed_image_sitemap.findall(f"{{{SEO_SITEMAP_NS}}}url"):
+    page_images = [node.text for node in page_node.findall(f"{{{SEO_IMAGE_NS}}}image/{{{SEO_IMAGE_NS}}}loc") if node.text]
+    if len(page_images) != len(set(page_images)):
+        raise SystemExit("Image sitemap validation failed: duplicate image URL on one page")
 if image_url_count == 0:
     raise SystemExit("Image sitemap validation failed: no published local images were discovered")
 if len(all_html_pages) < 4:
