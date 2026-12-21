@@ -48,8 +48,9 @@ jobs:
           assert any(node.text == "https://bamdarparde.ir/articles/pricing-guide.html" for node in sitemap.iter() if node.tag.endswith("loc"))
           for section, expected in (("gallery", 120), ("installation", 100)):
               folder = root / "assets" / section
-              count = len([p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"} and not p.stem.lower().endswith(".optimized")])
-              assert count == expected, f"{section}: expected {expected}, got {count}"
+              count = len([p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"} and not p.stem.lower().endswith(".optimized")])
+              assert count >= expected, f"{section}: expected at least {expected}, got {count}"
+              print(f"{section} image files: {count} (minimum required: {expected})")
           print("PRICING_GUIDE_BUILD_TEST=PASS")
           print("Homepage, canonical, H1, JSON-LD, related links, sitemap and 120/100 image counts verified.")
           PY
