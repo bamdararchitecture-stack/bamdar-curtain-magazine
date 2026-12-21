@@ -1,0 +1,108 @@
+name: BAMDAR technical SEO audit
+
+on:
+  pull_request:
+    paths:
+      - "bamdar-curtain-magazine-seo.zip"
+      - "public/bamdar-curtain-magazine/robots.txt"
+      - "public/bamdar-curtain-magazine/sitemap.xml"
+      - ".github/workflows/technical-seo-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit the canonical magazine package
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, re, zipfile
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical archive is missing")
+          work = Path("_seo_audit")
+          work.mkdir(exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(work)
+          candidates = list(work.rglob("index.html"))
+          home = next((p for p in candidates if p.parent.name == "bamdar-curtain-magazine"), None)
+          if home is None:
+              raise SystemExit("Canonical homepage index.html not found")
+          root = home.parent
+          pages = [home] + sorted((root / "articles").glob("*.html"))
+          report = {"pages": [], "robots": {}, "sitemap": {}, "errors": []}
+          for path in pages:
+              raw = path.read_text(encoding="utf-8", errors="replace")
+              soup = BeautifulSoup(raw, "html.parser")
+              title = soup.title.get_text(" ", strip=True) if soup.title else ""
+              desc = soup.find("meta", attrs={"name": re.compile("^description$", re.I)})
+              canonical = soup.find_all("link", rel=lambda v: v and "canonical" in v)
+              robots = soup.find("meta", attrs={"name": re.compile("^robots$", re.I)})
+              h1 = [x.get_text(" ", strip=True) for x in soup.find_all("h1")]
+              lang = soup.html.get("lang") if soup.html else None
+              jsonld, jsonld_errors = [], []
+              for node in soup.find_all("script", type="application/ld+json"):
+                  try:
+                      jsonld.append(json.loads(node.string or node.get_text()))
+                  except Exception as exc:
+                      jsonld_errors.append(str(exc))
+              images = soup.find_all("img")
+              missing_alt = [img.get("src", "") for img in images if not img.has_attr("alt") or not img.get("alt", "").strip()]
+              item = {
+                  "path": str(path.relative_to(root)),
+                  "title": title, "title_chars": len(title),
+                  "description": desc.get("content", "").strip() if desc else "",
+                  "description_chars": len(desc.get("content", "").strip()) if desc else 0,
+                  "canonical": [x.get("href") for x in canonical],
+                  "robots": robots.get("content") if robots else None,
+                  "lang": lang, "h1_count": len(h1), "h1": h1[:4],
+                  "jsonld_types": [v.get("@type") for obj in jsonld for v in (obj if isinstance(obj, list) else [obj]) if isinstance(v, dict)],
+                  "jsonld_errors": jsonld_errors,
+                  "image_count": len(images), "images_missing_alt": len(missing_alt),
+                  "missing_alt_examples": missing_alt[:8]
+              }
+              report["pages"].append(item)
+              if not title: report["errors"].append(f"{item['path']}: missing title")
+              if not item["description"]: report["errors"].append(f"{item['path']}: missing meta description")
+              if len(canonical) != 1: report["errors"].append(f"{item['path']}: expected exactly one canonical")
+              if robots and "noindex" in robots.get("content", "").lower(): report["errors"].append(f"{item['path']}: noindex directive")
+              if not lang: report["errors"].append(f"{item['path']}: missing html lang")
+              if len(h1) != 1: report["errors"].append(f"{item['path']}: expected one H1, found {len(h1)}")
+              if jsonld_errors: report["errors"].append(f"{item['path']}: invalid JSON-LD")
+          robots_path = root / "robots.txt"
+          sitemap_path = root / "sitemap.xml"
+          if robots_path.exists():
+              report["robots"]["content"] = robots_path.read_text(encoding="utf-8", errors="replace")
+              if "Sitemap:" not in report["robots"]["content"]: report["errors"].append("robots.txt does not declare sitemap")
+          else: report["errors"].append("robots.txt missing")
+          if sitemap_path.exists():
+              xml = BeautifulSoup(sitemap_path.read_text(encoding="utf-8", errors="replace"), "xml")
+              urls = [x.get_text(strip=True) for x in xml.find_all("loc")]
+              report["sitemap"] = {"url_count": len(urls), "urls": urls, "has_lastmod": bool(xml.find("lastmod"))}
+              if not urls: report["errors"].append("sitemap has no URLs")
+              if len(urls) != len(set(urls)): report["errors"].append("sitemap contains duplicate URLs")
+          else: report["errors"].append("sitemap.xml missing")
+          Path("technical-seo-audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# BAMDAR technical SEO audit\\n\\n")
+              f.write(f"- Pages checked: {len(report['pages'])}\\n")
+              f.write(f"- Sitemap URLs: {report.get('sitemap', {}).get('url_count', 0)}\\n")
+              f.write(f"- Findings: {len(report['errors'])}\\n")
+              for error in report["errors"]: f.write(f"- {error}\\n")
+          PY
+      - name: Upload audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-technical-seo-audit
+          path: technical-seo-audit.json
+          if-no-files-found: ignore
