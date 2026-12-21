@@ -26,6 +26,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Build published site and validate image SEO + structured data
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python apply_balad_destination.py
+      - name: Upload image and schema audit report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-image-seo-schema-audit
+          path: image-seo-schema-audit.json
+          if-no-files-found: error
       - name: Audit the canonical magazine package
         run: |
           python -m pip install --quiet beautifulsoup4
