@@ -1,0 +1,181 @@
+{
+  "archive": "bamdar-curtain-magazine-seo.zip",
+  "html_pages": 4,
+  "images_seen": 116,
+  "alt_added": 0,
+  "title_added": 115,
+  "lazy_added": 0,
+  "dimensions_added": 0,
+  "missing_local_files": [],
+  "external_images": [
+    {
+      "page": "index.html",
+      "reason": "img has no src/data-src"
+    }
+  ],
+  "existing_alt_preserved": 115,
+  "examples": [
+    {
+      "page": "articles/buying-guide.html",
+      "src": "../assets/gallery/gallery-09.webp",
+      "alt": "نمونه پرده حریر روشن در فضای نشیمن؛ راهنمای انتخاب مدل پرده",
+      "loading": "eager",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "articles/cleaning.html",
+      "src": "../assets/gallery/gallery-11.webp",
+      "alt": "نمونه پرده پارچه‌ای گل‌دار؛ توجه به جنس و دستور شست‌وشوی پارچه",
+      "loading": "eager",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "articles/installation.html",
+      "src": "../assets/installation/installation-01.webp",
+      "alt": "ابزار و آماده‌سازی اولیه برای نصب پرده پانچ",
+      "loading": "eager",
+      "width": "305",
+      "height": "254"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-01.webp",
+      "alt": "پرده مخمل سبز و حریر روشن در پذیرایی",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-02.webp",
+      "alt": "پرده زبرا و حریر در اتاق روشن",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-03.webp",
+      "alt": "شید رومن طرح‌دار در فضای مدرن",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-04.webp",
+      "alt": "پرده زبرا بژ با بافت ساده",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-05.webp",
+      "alt": "پرده ژاکارد آبی و سفید کنار حریر",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-06.webp",
+      "alt": "پرده مخمل و شید رومن در پذیرایی",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-07.webp",
+      "alt": "پرده حریر سفید و شید در اتاق غذاخوری",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-08.webp",
+      "alt": "پرده زبرا شب و روز در فضای نشیمن",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-10.webp",
+      "alt": "دکوراسیون روشن و پرده‌های لطیف",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-12.webp",
+      "alt": "فضای کلاسیک با پارچه‌های سنگین",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-14.webp",
+      "alt": "دکوراسیون مدرن با بافت‌های پارچه‌ای",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "/assets/gallery/gallery-16.webp",
+      "alt": "فضای دنج با رنگ‌های طبیعی و پارچه‌ای",
+      "loading": "lazy",
+      "width": "900",
+      "height": "700"
+    },
+    {
+      "page": "index.html",
+      "src": "assets/installation/installation-01.webp",
+      "alt": "نصب پرده پانچ - ابزار و آماده‌سازی",
+      "loading": "lazy",
+      "width": "305",
+      "height": "254"
+    },
+    {
+      "page": "index.html",
+      "src": "assets/installation/installation-021.webp",
+      "alt": "نصب پرده پانچ - اندازه‌گیری",
+      "loading": "lazy",
+      "width": "299",
+      "height": "250"
+    },
+    {
+      "page": "index.html",
+      "src": "assets/installation/installation-041.webp",
+      "alt": "نصب پرده پانچ - نصب اتصالات",
+      "loading": "lazy",
+      "width": "299",
+      "height": "250"
+    },
+    {
+      "page": "index.html",
+      "src": "assets/installation/installation-061.webp",
+      "alt": "نصب پرده پانچ - نصب پرده و مکانیزم",
+      "loading": "lazy",
+      "width": "299",
+      "height": "250"
+    },
+    {
+      "page": "index.html",
+      "src": "assets/installation/installation-081.webp",
+      "alt": "نصب پرده پانچ - تنظیم و نتیجه نهایی",
+      "loading": "lazy",
+      "width": "299",
+      "height": "250"
+    }
+  ],
+  "gallery_file_count": 120,
+  "installation_file_count": 100
+}
