@@ -10,7 +10,8 @@
   "external_images": [
     {
       "page": "index.html",
-      "reason": "img has no src/data-src"
+      "reason": "img has no src/data-src",
+      "html": "<img alt=\"\" id=\"modalImg\"/>"
     }
   ],
   "existing_alt_preserved": 115,
