@@ -822,4 +822,30 @@ if PRICING_URL not in {node.text.strip() for node in _ET.parse(sitemap_path).get
     raise SystemExit("Pricing guide URL is missing from sitemap.xml.")
 if 'href="articles/pricing-guide.html"' not in homepage.read_text(encoding="utf-8"):
     raise SystemExit("Homepage link to the pricing guide is missing.")
+
+# Complete bidirectional internal linking: each existing article should point to the new pricing guide.
+pricing_related_link = '<li><a href="pricing-guide.html">قیمت انواع پرده در پردیس؛ راهنمای انتخاب اقتصادی</a></li>'
+for article_name in ("buying-guide.html", "installation.html", "cleaning.html"):
+    article_path = PRICING_PAGE.parent / article_name
+    if not article_path.is_file():
+        raise SystemExit(f"Cannot add pricing cross-link; article is missing: {article_name}")
+    article_html = article_path.read_text(encoding="utf-8")
+    if not re.search(r'href=["\']pricing-guide\.html["\']', article_html, flags=re.I):
+        related_pattern = re.compile(
+            r'(<nav\b[^>]*(?:class=["\'][^"\']*(?:related|مطالب)[^"\']*["\']|aria-label=["\'][^"\']*مطالب مرتبط[^"\']*["\'])[^>]*>[\s\S]*?<ul\b[^>]*>)([\s\S]*?)(</ul>[\s\S]*?</nav>)',
+            flags=re.I,
+        )
+        match = related_pattern.search(article_html)
+        if match:
+            article_html = article_html[:match.start()] + match.group(1) + match.group(2) + pricing_related_link + match.group(3) + article_html[match.end():]
+        else:
+            related_block = '<nav class="related" aria-label="مطالب مرتبط"><h2>مطالب مرتبط</h2><ul>' + pricing_related_link + '</ul></nav>'
+            article_html, inserted = re.subn(r'</article\s*>', lambda m: related_block + m.group(0), article_html, count=1, flags=re.I)
+            if inserted != 1:
+                raise SystemExit(f"Could not add a related-articles section to {article_name}")
+    link_count = len(re.findall(r'href=["\']pricing-guide\.html["\']', article_html, flags=re.I))
+    if link_count != 1:
+        raise SystemExit(f"Expected exactly one pricing-guide link in {article_name}; found {link_count}")
+    article_path.write_text(article_html, encoding="utf-8")
+
 print("Pricing guide validated: title, description, H1, canonical, Article/BreadcrumbList JSON-LD, 3 related links, homepage link and sitemap entry.")
