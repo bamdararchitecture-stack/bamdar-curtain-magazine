@@ -1,0 +1,111 @@
+name: BAMDAR content SEO audit
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/content-seo-audit.yml"
+      - "bamdar-curtain-magazine-seo.zip"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Audit titles, descriptions, headings and internal links
+        shell: bash
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, re, zipfile
+          from pathlib import Path
+          from urllib.parse import urlparse, unquote
+          from bs4 import BeautifulSoup
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical magazine archive is missing")
+          work = Path("_content_audit")
+          work.mkdir(exist_ok=True)
+          with zipfile.ZipFile(archive) as z:
+              z.extractall(work)
+          candidates = list(work.rglob("index.html"))
+          home = next((p for p in candidates if p.parent.name == "bamdar-curtain-magazine"), None)
+          if home is None:
+              raise SystemExit("Canonical homepage was not found inside the archive")
+          root = home.parent
+          pages = [home] + sorted((root / "articles").glob("*.html"))
+          report = {"archive": archive.name, "page_count": len(pages), "pages": [], "findings": []}
+          for path in pages:
+              raw = path.read_text(encoding="utf-8", errors="replace")
+              soup = BeautifulSoup(raw, "html.parser")
+              title = soup.title.get_text(" ", strip=True) if soup.title else ""
+              desc_node = soup.find("meta", attrs={"name": re.compile("^description$", re.I)})
+              description = desc_node.get("content", "").strip() if desc_node else ""
+              h1 = [x.get_text(" ", strip=True) for x in soup.find_all("h1")]
+              h2 = [x.get_text(" ", strip=True) for x in soup.find_all("h2")]
+              canonical = soup.find_all("link", rel=lambda v: v and "canonical" in v)
+              lang = soup.html.get("lang") if soup.html else ""
+              text = soup.get_text(" ", strip=True)
+              words = re.findall(r"[^\W_]+", text, flags=re.UNICODE)
+              links = []
+              broken = []
+              for a in soup.find_all("a", href=True):
+                  href = a["href"].strip()
+                  parsed = urlparse(href)
+                  if href.startswith("/") and not href.startswith("//"):
+                      target = root / unquote(parsed.path.lstrip("/"))
+                      if parsed.path and not target.exists():
+                          broken.append(href)
+                      links.append(href)
+                  elif parsed.scheme in ("http", "https") and parsed.netloc.lower() in ("bamdarparde.ir", "www.bamdarparde.ir"):
+                      target_path = unquote(parsed.path.lstrip("/"))
+                      target = root / target_path if target_path else home
+                      if parsed.path and not target.exists() and not (target_path.endswith("/") and (target / "index.html").exists()):
+                          broken.append(href)
+                      links.append(href)
+              item = {
+                  "path": str(path.relative_to(root)),
+                  "title": title, "title_chars": len(title),
+                  "description": description, "description_chars": len(description),
+                  "h1_count": len(h1), "h1": h1,
+                  "h2_count": len(h2), "h2_examples": h2[:12],
+                  "word_count": len(words),
+                  "canonical_count": len(canonical),
+                  "canonical": [x.get("href") for x in canonical],
+                  "html_lang": lang,
+                  "internal_link_count": len(links),
+                  "broken_internal_links": sorted(set(broken))
+              }
+              report["pages"].append(item)
+              if not title: report["findings"].append(f"{item['path']}: missing title")
+              if len(title) > 65: report["findings"].append(f"{item['path']}: title longer than 65 characters")
+              if not description: report["findings"].append(f"{item['path']}: missing meta description")
+              if description and len(description) > 170: report["findings"].append(f"{item['path']}: meta description longer than 170 characters")
+              if len(h1) != 1: report["findings"].append(f"{item['path']}: expected one H1, found {len(h1)}")
+              if len(canonical) != 1: report["findings"].append(f"{item['path']}: expected exactly one canonical")
+              if not lang: report["findings"].append(f"{item['path']}: missing html lang")
+              if broken: report["findings"].append(f"{item['path']}: {len(set(broken))} broken internal links")
+              if len(words) < 250: report["findings"].append(f"{item['path']}: short visible text ({len(words)} words); review content depth")
+          Path("content-seo-audit.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          print(json.dumps(report, ensure_ascii=False, indent=2))
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("# BAMDAR content SEO audit\n\n")
+              f.write(f"- Pages checked: {len(pages)}\n- Findings: {len(report['findings'])}\n")
+              for item in report["pages"]:
+                  f.write(f"\n## {item['path']}\n")
+                  f.write(f"- Title ({item['title_chars']} chars): {item['title']}\n")
+                  f.write(f"- Description ({item['description_chars']} chars): {item['description']}\n")
+                  f.write(f"- H1: {item['h1']}\n- H2 count: {item['h2_count']}\n")
+                  f.write(f"- Visible words: {item['word_count']}\n")
+                  f.write(f"- Internal links: {item['internal_link_count']}\n")
+                  f.write(f"- Broken internal links: {item['broken_internal_links']}\n")
+              f.write("\n## Findings\n")
+              for finding in report["findings"]: f.write(f"- {finding}\n")
+          PY
+      - name: Upload content SEO report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-content-seo-audit
+          path: content-seo-audit.json
+          if-no-files-found: ignore
