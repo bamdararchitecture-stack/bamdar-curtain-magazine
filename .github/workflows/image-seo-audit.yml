@@ -162,3 +162,5 @@ jobs:
           name: bamdar-image-seo-audit
           path: image-seo-audit-report.json
           if-no-files-found: warn
+
+# Trigger the first full image metadata audit after installing this workflow.
