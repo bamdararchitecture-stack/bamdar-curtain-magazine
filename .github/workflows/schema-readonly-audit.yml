@@ -2,7 +2,7 @@ name: Read-only Schema.org audit
 
 on:
   push:
-    branches: [audit/schema-readonly-20261221]
+    branches: [main]
     paths:
       - ".github/workflows/schema-readonly-audit.yml"
   workflow_dispatch:
