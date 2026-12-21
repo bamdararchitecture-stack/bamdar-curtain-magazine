@@ -1,0 +1,103 @@
+name: Read-only Schema.org audit
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - ".github/workflows/schema-readonly-audit.yml"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/schema-readonly-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install audit dependency
+        run: python -m pip install beautifulsoup4
+      - name: Audit JSON-LD without modifying production files
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, json, re
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical archive missing")
+          report = {"archive": archive.name, "pages": [], "jsonld_errors": [], "schema_types": {}, "warnings": []}
+          with zipfile.ZipFile(archive) as z:
+              z.extractall("_schema_audit")
+          roots = [p.parent for p in Path("_schema_audit").rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+          if len(roots) != 1:
+              raise SystemExit(f"Expected one magazine root, found {len(roots)}")
+          root = roots[0]
+          pages = sorted(root.rglob("*.html"))
+          ids = {}
+          for page in pages:
+              soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+              page_report = {"path": str(page.relative_to(root)), "jsonld_blocks": 0, "valid_blocks": 0, "types": []}
+              for n, script in enumerate(soup.find_all("script", attrs={"type":"application/ld+json"}), 1):
+                  page_report["jsonld_blocks"] += 1
+                  raw = script.string or script.get_text()
+                  try:
+                      payload = json.loads(raw)
+                      page_report["valid_blocks"] += 1
+                  except Exception as e:
+                      report["jsonld_errors"].append({"page":page_report["path"],"block":n,"error":str(e)})
+                      continue
+                  nodes = []
+                  if isinstance(payload, dict):
+                      nodes = payload.get("@graph", []) if isinstance(payload.get("@graph"), list) else []
+                      if payload.get("@type"): nodes.append(payload)
+                  elif isinstance(payload, list): nodes = payload
+                  for node in nodes:
+                      if not isinstance(node, dict): continue
+                      typ = node.get("@type")
+                      types = typ if isinstance(typ, list) else [typ] if typ else []
+                      for t in types:
+                          report["schema_types"][t] = report["schema_types"].get(t, 0) + 1
+                          page_report["types"].append(t)
+                      ident = node.get("@id")
+                      if ident:
+                          if ident in ids:
+                              report["warnings"].append({"kind":"repeated_id","id":ident,"first_page":ids[ident],"page":page_report["path"]})
+                          else: ids[ident] = page_report["path"]
+                      if any(t in ("LocalBusiness","Store","CurtainStore") for t in types):
+                          for field in ("name","url","telephone","address"):
+                              if not node.get(field):
+                                  report["warnings"].append({"kind":"localbusiness_missing_field","field":field,"page":page_report["path"]})
+              report["pages"].append(page_report)
+          report["page_count"] = len(pages)
+          report["unique_schema_ids"] = len(ids)
+          report["passed_jsonld_blocks"] = sum(p["valid_blocks"] for p in report["pages"])
+          report["total_jsonld_blocks"] = sum(p["jsonld_blocks"] for p in report["pages"])
+          if report["jsonld_errors"]:
+              status = "FAIL"
+          elif report["total_jsonld_blocks"] == 0:
+              status = "FAIL"
+              report["warnings"].append({"kind":"no_jsonld_found"})
+          else:
+              status = "PASS_WITH_WARNINGS" if report["warnings"] else "PASS"
+          report["status"] = status
+          Path("schema-audit-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          with open(__import__("os").environ["GITHUB_STEP_SUMMARY"],"a",encoding="utf-8") as f:
+              f.write("# BAMDAR Schema.org read-only audit\n\n")
+              f.write(f"- Status: **{status}**\n- HTML pages: {report['page_count']}\n")
+              f.write(f"- JSON-LD blocks valid: {report['passed_jsonld_blocks']}/{report['total_jsonld_blocks']}\n")
+              f.write(f"- Schema types: {', '.join(sorted(report['schema_types'])) or 'none'}\n")
+              f.write(f"- Warnings: {len(report['warnings'])}\n")
+          PY
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-schema-audit
+          path: schema-audit-report.json
