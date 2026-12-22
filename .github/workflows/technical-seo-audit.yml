@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - "bamdar-curtain-magazine-seo.zip"
+      - "apply_balad_destination.py"
       - "public/bamdar-curtain-magazine/robots.txt"
       - "public/bamdar-curtain-magazine/sitemap.xml"
       - ".github/workflows/technical-seo-audit.yml"
@@ -141,3 +142,45 @@ jobs:
           name: bamdar-technical-seo-audit
           path: technical-seo-audit.json
           if-no-files-found: ignore
+
+  homepage-local-seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install build and audit dependencies
+        run: python -m pip install --quiet pillow beautifulsoup4
+      - name: Build the complete site from the canonical archive
+        run: python apply_balad_destination.py
+      - name: Validate generated homepage local SEO
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          page = Path("public/bamdar-curtain-magazine/index.html")
+          if not page.is_file():
+              raise SystemExit("Generated homepage was not found")
+          soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+          title = soup.title.get_text(" ", strip=True) if soup.title else ""
+          description = soup.find("meta", attrs={"name": "description"})
+          local = soup.find(id="bamdar-pardis-local-seo")
+          if title != "پرده فروشی در پردیس | خرید و سفارش پرده بامدار":
+              raise SystemExit(f"Unexpected homepage title: {title}")
+          if not description or "خرید و سفارش پرده در پردیس" not in description.get("content", ""):
+              raise SystemExit("Homepage meta description does not target local purchase intent")
+          if not local:
+              raise SystemExit("Visible Pardis local-intent section is missing")
+          text = local.get_text(" ", strip=True)
+          for phrase in ("پرده‌سرای بامدار", "پرده‌فروشی در پردیس", "قیمت انواع پرده در پردیس", "پردیس، فاز ۱۱"):
+              if phrase not in text:
+                  raise SystemExit(f"Missing local SEO phrase: {phrase}")
+          for href in ("articles/pricing-guide.html", "articles/buying-guide.html", "articles/installation.html", "https://balad.ir/p/3rrlpNqnpZBqeM", "tel:+989102193090"):
+              if not local.find("a", href=href):
+                  raise SystemExit(f"Missing expected homepage link: {href}")
+          if len(soup.select("#bamdar-pardis-local-seo")) != 1:
+              raise SystemExit("Local SEO section is duplicated")
+          print("PASS: generated homepage title, description, visible local copy and links")
+          PY
