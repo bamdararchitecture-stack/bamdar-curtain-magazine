@@ -860,7 +860,7 @@ homepage_local_html = homepage_path.read_text(encoding="utf-8")
 homepage_title = "پرده فروشی در پردیس | خرید و سفارش پرده بامدار"
 homepage_description = "برای خرید و سفارش پرده در پردیس، مدل‌های پرده پذیرایی و اتاق خواب، راهنمای انتخاب پارچه و خدمات پرده‌سرای بامدار را ببینید. نشانی و راه تماس در این صفحه."
 
-title_pattern = re.compile(r"<title\\b[^>]*>[\\s\\S]*?</title>", re.I)
+title_pattern = re.compile(r"<title\b[^>]*>[\s\S]*?</title>", re.I)
 homepage_local_html, title_count = title_pattern.subn(
     "<title>" + homepage_title + "</title>", homepage_local_html, count=1
 )
@@ -868,12 +868,12 @@ if title_count != 1:
     raise SystemExit("Homepage SEO title could not be updated safely.")
 
 def set_meta_content(source, selector, value):
-    pattern = re.compile(r"<meta\\b(?=[^>]*" + selector + r")[^>]*>", re.I)
+    pattern = re.compile(r"<meta\b(?=[^>]*" + selector + r")[^>]*>", re.I)
     def replace_tag(match):
         tag = match.group(0)
         escaped = _homepage_html.escape(value, quote=True)
-        if re.search(r"\\bcontent\\s*=", tag, re.I):
-            return re.sub(r"""\\bcontent\\s*=\\s*(["']).*?\\1""",
+        if re.search(r"\bcontent\s*=", tag, re.I):
+            return re.sub(r"""\bcontent\s*=\s*(["']).*?\1""",
                           lambda m: "content=" + m.group(1) + escaped + m.group(1),
                           tag, count=1, flags=re.I)
         return tag[:-1] + ' content="' + escaped + '">'
@@ -883,13 +883,13 @@ def set_meta_content(source, selector, value):
     return updated
 
 homepage_local_html = set_meta_content(
-    homepage_local_html, r"""name\\s*=\\s*["']description["']""", homepage_description
+    homepage_local_html, r"""name\s*=\s*["']description["']""", homepage_description
 )
 homepage_local_html = set_meta_content(
-    homepage_local_html, r"""property\\s*=\\s*["']og:title["']""", homepage_title
+    homepage_local_html, r"""property\s*=\s*["']og:title["']""", homepage_title
 )
 homepage_local_html = set_meta_content(
-    homepage_local_html, r"""property\\s*=\\s*["']og:description["']""", homepage_description
+    homepage_local_html, r"""property\s*=\s*["']og:description["']""", homepage_description
 )
 
 local_section_id = 'id="bamdar-pardis-local-seo"'
@@ -903,11 +903,11 @@ if local_section_id not in homepage_local_html:
   <p><a href="tel:+989102193090">تماس برای راهنمایی و سفارش: ۰۹۱۰۲۱۹۳۰۹۰</a> · <a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی به فروشگاه در بلد</a></p>
 </section>
 """
-    insertion = re.search(r"</main\\s*>", homepage_local_html, re.I)
+    insertion = re.search(r"</main\s*>", homepage_local_html, re.I)
     if insertion:
         homepage_local_html = homepage_local_html[:insertion.start()] + local_section + homepage_local_html[insertion.start():]
     else:
-        body_end = re.search(r"</body\\s*>", homepage_local_html, re.I)
+        body_end = re.search(r"</body\s*>", homepage_local_html, re.I)
         if not body_end:
             raise SystemExit("Homepage insertion point not found.")
         homepage_local_html = homepage_local_html[:body_end.start()] + local_section + homepage_local_html[body_end.start():]
