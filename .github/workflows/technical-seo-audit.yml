@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - "bamdar-curtain-magazine-seo.zip"
+      - "apply_balad_destination.py"
       - "public/bamdar-curtain-magazine/robots.txt"
       - "public/bamdar-curtain-magazine/sitemap.xml"
       - ".github/workflows/technical-seo-audit.yml"
