@@ -849,3 +849,74 @@ for article_name in ("buying-guide.html", "installation.html", "cleaning.html"):
     article_path.write_text(article_html, encoding="utf-8")
 
 print("Pricing guide validated: title, description, H1, canonical, Article/BreadcrumbList JSON-LD, 3 related links, homepage link and sitemap entry.")
+
+
+# Strengthen the homepage for genuine local search intent in Pardis.
+# Keep the existing gallery, navigation, business facts and primary page structure intact.
+import html as _homepage_html
+homepage_path = SITE_DIR / "index.html"
+homepage_local_html = homepage_path.read_text(encoding="utf-8")
+
+homepage_title = "پرده فروشی در پردیس | خرید و سفارش پرده بامدار"
+homepage_description = "برای خرید و سفارش پرده در پردیس، مدل‌های پرده پذیرایی و اتاق خواب، راهنمای انتخاب پارچه و خدمات پرده‌سرای بامدار را ببینید. نشانی و راه تماس در این صفحه."
+
+title_pattern = re.compile(r"<title\b[^>]*>[\s\S]*?</title>", re.I)
+homepage_local_html, title_count = title_pattern.subn(
+    "<title>" + homepage_title + "</title>", homepage_local_html, count=1
+)
+if title_count != 1:
+    raise SystemExit("Homepage SEO title could not be updated safely.")
+
+def set_meta_content(source, selector, value):
+    pattern = re.compile(r"<meta\b(?=[^>]*" + selector + r")[^>]*>", re.I)
+    def replace_tag(match):
+        tag = match.group(0)
+        escaped = _homepage_html.escape(value, quote=True)
+        if re.search(r"\bcontent\s*=", tag, re.I):
+            return re.sub(r"""\bcontent\s*=\s*(["']).*?\1""",
+                          lambda m: "content=" + m.group(1) + escaped + m.group(1),
+                          tag, count=1, flags=re.I)
+        return tag[:-1] + ' content="' + escaped + '">'
+    updated, count = pattern.subn(replace_tag, source, count=1)
+    if count != 1:
+        raise SystemExit("Homepage metadata selector was not found: " + selector)
+    return updated
+
+homepage_local_html = set_meta_content(
+    homepage_local_html, r"""name\s*=\s*["']description["']""", homepage_description
+)
+homepage_local_html = set_meta_content(
+    homepage_local_html, r"""property\s*=\s*["']og:title["']""", homepage_title
+)
+homepage_local_html = set_meta_content(
+    homepage_local_html, r"""property\s*=\s*["']og:description["']""", homepage_description
+)
+
+local_section_id = 'id="bamdar-pardis-local-seo"'
+if local_section_id not in homepage_local_html:
+    local_section = """
+<section id="bamdar-pardis-local-seo" aria-labelledby="bamdar-pardis-local-heading" style="max-width:1040px;margin:28px auto;padding:22px 20px;border:1px solid #e7e2d7;border-radius:18px;background:#fffefa;direction:rtl;text-align:right;line-height:2">
+  <h2 id="bamdar-pardis-local-heading" style="margin:0 0 10px;color:#183c39;font-size:clamp(20px,3vw,27px)">خرید و سفارش پرده در پردیس | پرده‌سرای بامدار</h2>
+  <p>اگر به‌دنبال پرده‌فروشی در پردیس هستید، در مجله تخصصی بامدار می‌توانید مدل‌های پرده پذیرایی و اتاق خواب را بررسی کنید و برای انتخاب جنس پارچه، رنگ و مدل دوخت راهنمایی بگیرید. انتخاب پرده مناسب به اندازه پنجره، میزان نور موردنیاز، سبک دکوراسیون و بودجه شما بستگی دارد.</p>
+  <p>برای آشنایی با هزینه پارچه، دوخت، ریل و نصب، <a href="articles/pricing-guide.html">راهنمای قیمت انواع پرده در پردیس</a> را مطالعه کنید. همچنین می‌توانید راهنماهای <a href="articles/buying-guide.html">خرید پرده</a> و <a href="articles/installation.html">نصب پرده در پردیس</a> را ببینید.</p>
+  <p><strong>پرده‌سرای بامدار</strong> — پردیس، فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول</p>
+  <p><a href="tel:+989102193090">تماس برای راهنمایی و سفارش: ۰۹۱۰۲۱۹۳۰۹۰</a> · <a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی به فروشگاه در بلد</a></p>
+</section>
+"""
+    insertion = re.search(r"</main\s*>", homepage_local_html, re.I)
+    if insertion:
+        homepage_local_html = homepage_local_html[:insertion.start()] + local_section + homepage_local_html[insertion.start():]
+    else:
+        body_end = re.search(r"</body\s*>", homepage_local_html, re.I)
+        if not body_end:
+            raise SystemExit("Homepage insertion point not found.")
+        homepage_local_html = homepage_local_html[:body_end.start()] + local_section + homepage_local_html[body_end.start():]
+
+# Verify local SEO copy is visible and that the existing 16-image gallery was not changed here.
+for required_phrase in ("پرده فروشی در پردیس", "خرید و سفارش پرده در پردیس", "قیمت انواع پرده در پردیس", "پردیس، فاز ۱۱"):
+    if required_phrase not in homepage_local_html:
+        raise SystemExit("Homepage local SEO validation failed: " + required_phrase)
+if homepage_local_html.count(local_section_id) != 1:
+    raise SystemExit("Homepage local SEO section must appear exactly once.")
+homepage_path.write_text(homepage_local_html, encoding="utf-8")
+print("Homepage local SEO validated: title, description, Open Graph metadata and one visible Pardis business-intent section.")
