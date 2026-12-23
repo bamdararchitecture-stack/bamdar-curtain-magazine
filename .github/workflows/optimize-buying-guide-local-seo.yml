@@ -35,14 +35,14 @@ jobs:
               if len(homes) != 1:
                   raise SystemExit(f"Expected exactly one homepage, found {len(homes)}")
               site = homes[0].parent
-              page = site / "articles" / "cleaning.html"
+              page = site / "articles" / "buying-guide.html"
               if not page.is_file():
                   raise SystemExit("articles/buying-guide.html is missing")
 
               title = "خرید پرده در پردیس | راهنمای انتخاب و خرید پرده مناسب"
               description = (
-                  "راهنمای خرید پرده در پردیس؛ روش تمیزکردن پرده‌های پارچه‌ای، توری و حریر، "
-                  "نکات نگهداری و زمان مناسب شست‌وشو با راهنمایی پرده‌سرای بامدار در فاز ۱۱ پردیس."
+                  "راهنمای خرید پرده در پردیس؛ بررسی انواع پارچه، مدل‌های مناسب پذیرایی و اتاق، "
+                  "اندازه‌گیری پنجره و انتخاب پرده متناسب با نور و دکوراسیون با راهنمایی پرده‌سرای بامدار."
               )
               soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
               if soup.head is None or soup.body is None:
@@ -77,15 +77,15 @@ jobs:
 
               # Preserve existing article content and H1; add a local paragraph only if absent.
               page_text = soup.get_text(" ", strip=True)
-              if "خرید پرده در پردیس" not in page_text and "خرید پرده در پردیس" not in page_text:
+              if "خرید پرده در پردیس" not in page_text:
                   h1 = soup.find("h1")
                   intro = soup.new_tag("p")
                   intro["class"] = ["local-search-intro"]
                   intro.string = (
-                      "برای خرید پرده در پردیس، ابتدا باید جنس پارچه و دستورالعمل نگهداری آن بررسی شود. "
-                      "پرده‌های حریر، توری و پارچه‌ای به روش یکسانی تمیز نمی‌شوند. "
+                      "برای خرید پرده در پردیس، ابتدا کاربری فضا، میزان نور، ابعاد پنجره و سبک دکوراسیون را مشخص کنید. "
+                      "پارچه‌های حریر، کتان، مخمل و تور هرکدام کاربرد و میزان عبور نور متفاوتی دارند. "
                       "پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول، "
-                      "برای انتخاب روش مناسب نگهداری و هماهنگی خدمات پرده راهنمایی ارائه می‌کند."
+                      "برای انتخاب مدل و پارچه متناسب با فضای خانه راهنمایی ارائه می‌کند."
                   )
                   if h1:
                       h1.insert_after(intro)
@@ -106,8 +106,8 @@ jobs:
                   listing = soup.new_tag("ul")
                   nav.append(listing)
               related = [
-                  ("buying-guide.html", "راهنمای خرید و انتخاب مدل پرده"),
                   ("installation.html", "راهنمای نصب پرده در پردیس"),
+                  ("cleaning.html", "راهنمای شست‌وشوی پرده"),
                   ("../", "مشاهده مجله تخصصی پرده بامدار"),
               ]
               existing_hrefs = {a.get("href") for a in nav.select("a[href]")}
@@ -132,7 +132,7 @@ jobs:
                   if (item.findtext(ns + "loc") or "").strip() == canonical_url
               ]
               if len(entries) != 1:
-                  raise SystemExit(f"Expected exactly one cleaning sitemap entry, found {len(entries)}")
+                  raise SystemExit(f"Expected exactly one buying-guide sitemap entry, found {len(entries)}")
               lastmod = entries[0].find(ns + "lastmod")
               if lastmod is None:
                   lastmod = ET.SubElement(entries[0], ns + "lastmod")
@@ -144,8 +144,8 @@ jobs:
               assert check.find("meta", attrs={"name":"description"})["content"] == description
               assert check.find("link", rel="canonical")["href"] == canonical_url
               text = check.get_text(" ", strip=True)
-              if "خرید پرده در پردیس" not in text and "خرید پرده در پردیس" not in text:
-                  raise SystemExit("Local cleaning phrase missing")
+              if "خرید پرده در پردیس" not in text:
+                  raise SystemExit("Local buying phrase missing")
               links = {a.get("href") for a in check.select("nav.related-articles a[href]")}
               missing = {"installation.html", "cleaning.html", "../"} - links
               if missing:
