@@ -1,0 +1,130 @@
+name: Refresh BAMDAR article search snippets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/refresh-article-search-snippets.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  refresh-snippets:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Refresh titles and descriptions for CTR
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import zipfile, tempfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+
+          updates = {
+              "installation.html": {
+                  "title": "نصب پرده در پردیس؛ اندازه‌گیری و نکات اجرا | بامدار",
+                  "description": "برای نصب پرده در پردیس، با اصول اندازه‌گیری پنجره، انتخاب محل نصب و نکات اجرای تمیز آشنا شوید؛ راهنمای پرده‌سرای بامدار در فاز ۱۱ پردیس.",
+                  "canonical": "https://bamdarparde.ir/articles/installation.html",
+              },
+              "cleaning.html": {
+                  "title": "شستشوی پرده در پردیس؛ روش تمیزکردن حریر و پارچه‌ای | بامدار",
+                  "description": "روش درست شستشوی پرده‌های حریر، توری و پارچه‌ای را بشناسید؛ نکات نگهداری و راهنمایی پرده‌سرای بامدار در فاز ۱۱ پردیس.",
+                  "canonical": "https://bamdarparde.ir/articles/cleaning.html",
+              },
+          }
+
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(root)
+              homes = [p for p in root.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+              if len(homes) != 1:
+                  raise SystemExit(f"Expected exactly one homepage, found {len(homes)}")
+              site = homes[0].parent
+
+              for filename, data in updates.items():
+                  page = site / "articles" / filename
+                  if not page.is_file():
+                      raise SystemExit(f"Missing article: {filename}")
+                  soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                  if soup.head is None or soup.body is None:
+                      raise SystemExit(f"Invalid HTML structure: {filename}")
+                  if soup.title is None:
+                      soup.head.append(soup.new_tag("title"))
+                  soup.title.string = data["title"]
+
+                  def set_meta(attrs, value):
+                      tag = soup.find("meta", attrs=attrs)
+                      if tag is None:
+                          tag = soup.new_tag("meta")
+                          for key, val in attrs.items():
+                              tag[key] = val
+                          soup.head.append(tag)
+                      tag["content"] = value
+
+                  set_meta({"name": "description"}, data["description"])
+                  set_meta({"property": "og:title"}, data["title"])
+                  set_meta({"property": "og:description"}, data["description"])
+                  set_meta({"name": "twitter:title"}, data["title"])
+                  set_meta({"name": "twitter:description"}, data["description"])
+
+                  canonicals = soup.find_all("link", rel=lambda v: v and "canonical" in v)
+                  if not canonicals:
+                      soup.head.append(soup.new_tag("link", rel="canonical", href=data["canonical"]))
+                  else:
+                      canonicals[0]["href"] = data["canonical"]
+                      for extra in canonicals[1:]:
+                          extra.decompose()
+
+                  page.write_text(str(soup), encoding="utf-8")
+
+                  check = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                  assert check.title and check.title.get_text(strip=True) == data["title"]
+                  assert check.find("meta", attrs={"name":"description"})["content"] == data["description"]
+                  canonical = check.find("link", rel="canonical")
+                  assert canonical and canonical["href"] == data["canonical"]
+                  assert check.find("h1"), f"H1 missing in {filename}"
+                  print(f"PASS: {filename}: title, description, canonical, H1")
+
+              sitemap = site / "sitemap.xml"
+              if not sitemap.is_file():
+                  raise SystemExit("sitemap.xml is missing")
+              ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
+              tree = ET.parse(sitemap)
+              smroot = tree.getroot()
+              ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              today = datetime.now(timezone.utc).date().isoformat()
+              for data in updates.values():
+                  entries = [item for item in smroot.findall(ns + "url")
+                             if (item.findtext(ns + "loc") or "").strip() == data["canonical"]]
+                  if len(entries) != 1:
+                      raise SystemExit(f"Expected one sitemap entry for {data['canonical']}, found {len(entries)}")
+                  lastmod = entries[0].find(ns + "lastmod")
+                  if lastmod is None:
+                      lastmod = ET.SubElement(entries[0], ns + "lastmod")
+                  lastmod.text = today
+              tree.write(sitemap, encoding="utf-8", xml_declaration=True)
+
+              temp_archive = archive.with_suffix(".tmp.zip")
+              with zipfile.ZipFile(temp_archive, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(root.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(root).as_posix())
+              temp_archive.replace(archive)
+              print("PASS: both article snippets refreshed and sitemap lastmod updated")
+          PY
+      - name: Commit refreshed canonical archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "SEO: improve article search snippets for local CTR [skip ci]"
+          git push
