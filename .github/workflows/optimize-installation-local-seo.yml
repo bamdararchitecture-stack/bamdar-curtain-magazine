@@ -57,8 +57,8 @@ jobs:
                   tag = soup.find("meta", attrs=attrs)
                   if tag is None:
                       tag = soup.new_tag("meta")
-            for key, val in attrs.items():
-                tag[key] = val
+                      for key, val in attrs.items():
+                          tag[key] = val
                       soup.head.append(tag)
                   tag["content"] = value
 
@@ -155,7 +155,3 @@ jobs:
           git add bamdar-curtain-magazine-seo.zip
           git commit -m "SEO: optimize installation article for Pardis local searches [skip ci]"
           git push
-
-# Retry after fixing BeautifulSoup meta-tag creation.
-
-# Trigger validation after syntax correction.
