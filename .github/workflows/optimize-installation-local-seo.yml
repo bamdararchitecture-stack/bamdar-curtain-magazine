@@ -94,16 +94,32 @@ jobs:
                       soup.body.insert(0, intro)
 
               # Add useful contextual internal links without duplicating an existing related-links block.
-              if soup.select_one("nav.related-articles") is None:
-                  nav = BeautifulSoup(
-                      '<nav class="related-articles" aria-label="مطالب مرتبط">'
-                      '<h2>مطالب مرتبط</h2><ul>'
-                      '<li><a href="buying-guide.html">راهنمای خرید و انتخاب مدل پرده</a></li>'
-                      '<li><a href="cleaning.html">راهنمای شست‌وشو و نگهداری پرده</a></li>'
-                      '<li><a href="../">مشاهده مجله تخصصی پرده بامدار</a></li>'
-                      '</ul></nav>', "html.parser"
-                  )
+              nav = soup.select_one("nav.related-articles")
+              if nav is None:
+                  nav = soup.new_tag("nav", attrs={"class": "related-articles", "aria-label": "مطالب مرتبط"})
+                  heading = soup.new_tag("h2")
+                  heading.string = "مطالب مرتبط"
+                  nav.append(heading)
+                  listing = soup.new_tag("ul")
+                  nav.append(listing)
                   soup.body.append(nav)
+              listing = nav.find("ul")
+              if listing is None:
+                  listing = soup.new_tag("ul")
+                  nav.append(listing)
+              related = [
+                  ("buying-guide.html", "راهنمای خرید و انتخاب مدل پرده"),
+                  ("cleaning.html", "راهنمای شست‌وشو و نگهداری پرده"),
+                  ("../", "مشاهده مجله تخصصی پرده بامدار"),
+              ]
+              existing_hrefs = {a.get("href") for a in nav.select("a[href]")}
+              for href, label in related:
+                  if href not in existing_hrefs:
+                      item = soup.new_tag("li")
+                      anchor = soup.new_tag("a", href=href)
+                      anchor.string = label
+                      item.append(anchor)
+                      listing.append(item)
 
               page.write_text(str(soup), encoding="utf-8")
 
@@ -134,7 +150,9 @@ jobs:
               assert check.find("link", rel="canonical")["href"] == canonical_url
               assert "نصب پرده در پردیس" in check.get_text(" ", strip=True)
               links = {a.get("href") for a in check.select("nav.related-articles a[href]")}
-              assert {"buying-guide.html", "cleaning.html", "../"}.issubset(links)
+              missing_links = {"buying-guide.html", "cleaning.html", "../"} - links
+              if missing_links:
+                  raise SystemExit(f"Related article links missing after update: {sorted(missing_links)}")
 
               temp_archive = archive.with_suffix(".tmp.zip")
               with zipfile.ZipFile(temp_archive, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
