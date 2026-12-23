@@ -1,4 +1,5 @@
 name: Optimize BAMDAR buying guide for local search
+# Corrected target file and validation rules; run against the fixed version.
 
 on:
   push:
