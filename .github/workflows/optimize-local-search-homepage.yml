@@ -1,0 +1,133 @@
+name: Optimize BAMDAR homepage for local search
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/optimize-local-search-homepage.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize-homepage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Optimize homepage title, description and local business relevance
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, zipfile, tempfile
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(root)
+              matches = [p for p in root.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one homepage, found {len(matches)}")
+              home = matches[0]
+              soup = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
+              if soup.head is None or soup.body is None:
+                  raise SystemExit("Homepage is missing head or body")
+
+              title = "پرده فروشی در پردیس | پرده‌سرای بامدار"
+              description = "پرده‌سرای بامدار در فاز ۱۱ پردیس؛ انتخاب مدل و پارچه پرده، مشاوره خرید، اندازه‌گیری، نصب و راهنمای شست‌وشوی پرده. مشاهده مدل‌ها و راه‌های ارتباط با بامدار."
+              if soup.title is None:
+                  soup.head.append(soup.new_tag("title"))
+              soup.title.string = title
+
+              def set_meta(attrs, value):
+                  tag = soup.find("meta", attrs=attrs)
+                  if tag is None:
+                      tag = soup.new_tag("meta", **attrs)
+                      soup.head.append(tag)
+                  tag["content"] = value
+
+              set_meta({"name": "description"}, description)
+              set_meta({"property": "og:title"}, title)
+              set_meta({"property": "og:description"}, description)
+              set_meta({"name": "twitter:title"}, title)
+              set_meta({"name": "twitter:description"}, description)
+
+              # Add a concise, visible local-intent paragraph only when equivalent content is absent.
+              local_phrase = "پرده‌سرای بامدار در فاز ۱۱ پردیس"
+              if local_phrase not in soup.get_text(" ", strip=True):
+                  h1 = soup.find("h1")
+                  paragraph = soup.new_tag("p")
+                  paragraph["class"] = ["local-search-intro"]
+                  paragraph.string = (
+                      "پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول؛ "
+                      "برای آشنایی با مدل‌های پرده، انتخاب پارچه، راهنمای خرید، نصب و نگهداری پرده، "
+                      "مطالب مجله را ببینید و برای هماهنگی با فروشگاه تماس بگیرید."
+                  )
+                  if h1:
+                      h1.insert_after(paragraph)
+                  else:
+                      soup.body.insert(0, paragraph)
+
+              # Keep structured data aligned with the actual local business and its public profile.
+              updated_schema = False
+              for script in soup.find_all("script", attrs={"type": "application/ld+json"}):
+                  try:
+                      payload = json.loads(script.string or script.get_text())
+                  except Exception:
+                      continue
+                  nodes = payload.get("@graph", []) if isinstance(payload, dict) else []
+                  if isinstance(payload, dict) and payload.get("@type"):
+                      nodes = [payload] + nodes
+                  for node in nodes:
+                      if isinstance(node, dict) and node.get("@type") in ("LocalBusiness", "Store", "CurtainStore"):
+                          node["name"] = node.get("name") or "پرده‌سرای بامدار"
+                          node["url"] = "https://bamdarparde.ir/"
+                          node["address"] = node.get("address") or {
+                              "@type": "PostalAddress",
+                              "addressLocality": "پردیس",
+                              "streetAddress": "فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول",
+                              "addressCountry": "IR"
+                          }
+                          same = node.get("sameAs", [])
+                          if isinstance(same, str):
+                              same = [same]
+                          if "https://balad.ir/p/3rrlpNqnpZBqeM" not in same:
+                              same.append("https://balad.ir/p/3rrlpNqnpZBqeM")
+                          node["sameAs"] = same
+                          updated_schema = True
+                  if updated_schema:
+                      script.string = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+                      break
+
+              home.write_text(str(soup), encoding="utf-8")
+
+              # Validate the exact homepage artifact before repacking.
+              check = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
+              assert check.title and check.title.get_text(strip=True) == title
+              assert check.find("meta", attrs={"name":"description"})["content"] == description
+              assert check.find("meta", attrs={"property":"og:title"})["content"] == title
+              assert "فاز ۱۱ پردیس" in check.get_text(" ", strip=True)
+              tmp = archive.with_suffix(".tmp.zip")
+              with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(root.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(root).as_posix())
+              with zipfile.ZipFile(tmp) as z:
+                  names = z.namelist()
+                  assert any(n.endswith("bamdar-curtain-magazine/index.html") for n in names)
+              tmp.replace(archive)
+              print("PASS: homepage title, meta description, social metadata and local-intent content verified")
+              print("LocalBusiness schema found and aligned:", updated_schema)
+          PY
+      - name: Commit optimized site package
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "SEO: optimize homepage for curtain shop searches in Pardis [skip ci]"
+          git push
