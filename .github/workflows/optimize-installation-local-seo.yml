@@ -56,7 +56,9 @@ jobs:
               def set_meta(attrs, value):
                   tag = soup.find("meta", attrs=attrs)
                   if tag is None:
-                      tag = soup.new_tag("meta")\n            for key, val in attrs.items():\n                tag[key] = val
+                      tag = soup.new_tag("meta")
+            for key, val in attrs.items():
+                tag[key] = val
                       soup.head.append(tag)
                   tag["content"] = value
 
