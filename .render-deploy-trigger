@@ -1,2 +1,2 @@
 Render deployment trigger
-The magazine archive update is on main. This file exists only to create a user-authorized Git commit so Render can pick up the latest main revision.
+The optimized BAMDAR homepage archive is committed on main. This commit requests Render to pick up the latest main revision.
