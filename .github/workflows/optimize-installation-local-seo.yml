@@ -153,3 +153,5 @@ jobs:
           git add bamdar-curtain-magazine-seo.zip
           git commit -m "SEO: optimize installation article for Pardis local searches [skip ci]"
           git push
+
+# Retry after fixing BeautifulSoup meta-tag creation.
