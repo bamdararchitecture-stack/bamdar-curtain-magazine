@@ -920,3 +920,122 @@ if homepage_local_html.count(local_section_id) != 1:
     raise SystemExit("Homepage local SEO section must appear exactly once.")
 homepage_path.write_text(homepage_local_html, encoding="utf-8")
 print("Homepage local SEO validated: title, description, Open Graph metadata and one visible Pardis business-intent section.")
+
+
+# Build a Google Image sitemap from the final, post-optimization HTML and real local assets.
+# Keep the existing page URLs/lastmod values and add image:image entries per page.
+from html.parser import HTMLParser as _HTMLParser
+from urllib.parse import urljoin as _urljoin, urlsplit as _urlsplit, unquote as _unquote
+from xml.etree import ElementTree as _image_ET
+
+IMAGE_NS = "http://www.google.com/schemas/sitemap-image/1.1"
+SITEMAP_NS = "http://www.sitemaps.org/schemas/sitemap/0.9"
+_image_ET.register_namespace("", SITEMAP_NS)
+_image_ET.register_namespace("image", IMAGE_NS)
+
+class _PageImageParser(_HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.images = []
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        alt = (attrs.get("alt") or "").strip()
+        values = []
+        if tag.lower() == "img":
+            for key in ("src", "data-src", "data-lazy-src", "data-original"):
+                if attrs.get(key):
+                    values.append(attrs[key])
+            for key in ("srcset", "data-srcset"):
+                if attrs.get(key):
+                    values.extend(part.strip().split()[0] for part in attrs[key].split(",") if part.strip())
+        elif tag.lower() == "source":
+            for key in ("src", "srcset"):
+                if attrs.get(key):
+                    raw = attrs[key]
+                    values.extend(part.strip().split()[0] for part in raw.split(",") if part.strip()) if key.endswith("srcset") else values.append(raw)
+        for value in values:
+            self.images.append((value.strip(), alt))
+
+def _page_file_for_url(page_url):
+    parsed = _urlsplit(page_url)
+    if parsed.netloc and parsed.netloc.lower() not in {"bamdarparde.ir", "www.bamdarparde.ir"}:
+        return None
+    path = _unquote(parsed.path or "/")
+    if path.endswith("/"):
+        path += "index.html"
+    candidate = (SITE_DIR / path.lstrip("/")).resolve()
+    try:
+        candidate.relative_to(SITE_DIR.resolve())
+    except ValueError:
+        return None
+    return candidate if candidate.is_file() and candidate.suffix.lower() in {".html", ".htm"} else None
+
+sitemap_path = SITE_DIR / "sitemap.xml"
+if not sitemap_path.is_file():
+    raise SystemExit("Cannot create image sitemap entries: sitemap.xml is missing.")
+sitemap_tree = _image_ET.parse(sitemap_path)
+sitemap_root = sitemap_tree.getroot()
+if sitemap_root.tag.split("}")[-1] != "urlset":
+    raise SystemExit("Image sitemap builder expected a sitemap urlset root.")
+
+# Remove prior image extensions so repeated builds are deterministic.
+for url_node in sitemap_root.findall(f"{{{SITEMAP_NS}}}url"):
+    for child in list(url_node):
+        if child.tag == f"{{{IMAGE_NS}}}image":
+            url_node.remove(child)
+
+image_page_count = 0
+image_entry_count = 0
+for url_node in sitemap_root.findall(f"{{{SITEMAP_NS}}}url"):
+    loc_node = url_node.find(f"{{{SITEMAP_NS}}}loc")
+    if loc_node is None or not loc_node.text:
+        continue
+    page_url = loc_node.text.strip()
+    page_file = _page_file_for_url(page_url)
+    if page_file is None:
+        continue
+    parser = _PageImageParser()
+    parser.feed(page_file.read_text(encoding="utf-8", errors="replace"))
+    seen = set()
+    for raw_url, alt_text in parser.images:
+        if not raw_url or raw_url.startswith(("data:", "blob:", "#", "javascript:")):
+            continue
+        absolute = _urljoin(page_url, raw_url)
+        parsed_image = _urlsplit(absolute)
+        if parsed_image.scheme not in {"http", "https"} or parsed_image.netloc.lower() not in {"bamdarparde.ir", "www.bamdarparde.ir"}:
+            continue
+        clean_url = parsed_image._replace(fragment="").geturl()
+        image_path = _unquote(parsed_image.path)
+        local_file = (SITE_DIR / image_path.lstrip("/")).resolve()
+        try:
+            local_file.relative_to(SITE_DIR.resolve())
+        except ValueError:
+            continue
+        if not local_file.is_file() or local_file.suffix.lower() not in IMAGE_EXTENSIONS:
+            continue
+        if clean_url in seen:
+            continue
+        seen.add(clean_url)
+        image_node = _image_ET.SubElement(url_node, f"{{{IMAGE_NS}}}image")
+        _image_ET.SubElement(image_node, f"{{{IMAGE_NS}}}loc").text = clean_url
+        if alt_text:
+            _image_ET.SubElement(image_node, f"{{{IMAGE_NS}}}title").text = alt_text[:500]
+        image_entry_count += 1
+    if seen:
+        image_page_count += 1
+
+if image_entry_count == 0:
+    raise SystemExit("Image sitemap validation failed: no existing local page images were discovered.")
+
+sitemap_tree.write(sitemap_path, encoding="utf-8", xml_declaration=True)
+# Reparse the exact output and verify the image extension and every emitted local file.
+verified_tree = _image_ET.parse(sitemap_path)
+verified_root = verified_tree.getroot()
+verified_images = verified_root.findall(f".//{{{IMAGE_NS}}}image")
+if len(verified_images) != image_entry_count:
+    raise SystemExit("Image sitemap validation failed: serialized image count does not match.")
+for image_node in verified_images:
+    image_loc = image_node.find(f"{{{IMAGE_NS}}}loc")
+    if image_loc is None or not image_loc.text or not image_loc.text.startswith("https://bamdarparde.ir/"):
+        raise SystemExit("Image sitemap validation failed: invalid image URL.")
+print(f"Google Image sitemap extension validated: {image_entry_count} real local images across {image_page_count} pages.")
