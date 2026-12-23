@@ -47,7 +47,7 @@ jobs:
               )
               soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
               if soup.head is None or soup.body is None:
-                  raise SystemExit("Cleaning article is missing head or body")
+                  raise SystemExit("Buying guide is missing head or body")
               if soup.title is None:
                   soup.head.append(soup.new_tag("title"))
               soup.title.string = title
@@ -111,7 +111,7 @@ jobs:
                   ("cleaning.html", "راهنمای شست‌وشوی پرده"),
                   ("../", "مشاهده مجله تخصصی پرده بامدار"),
               ]
-              existing_hrefs = {a.get("href") for a in nav.select("a[href]")}
+              existing_hrefs = {a.get("href") for a in listing.select("a[href]")}
               for href, label in related:
                   if href not in existing_hrefs:
                       item = soup.new_tag("li")
