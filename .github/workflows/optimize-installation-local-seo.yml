@@ -1,0 +1,155 @@
+name: Optimize BAMDAR installation article for local search
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/optimize-installation-local-seo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  optimize-installation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Optimize installation article and validate canonical archive
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import zipfile, tempfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(root)
+              homes = [p for p in root.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+              if len(homes) != 1:
+                  raise SystemExit(f"Expected exactly one homepage, found {len(homes)}")
+              site = homes[0].parent
+              page = site / "articles" / "installation.html"
+              if not page.is_file():
+                  raise SystemExit("articles/installation.html is missing")
+
+              title = "نصب پرده در پردیس | راهنمای اندازه‌گیری و اجرای پرده"
+              description = (
+                  "راهنمای نصب پرده در پردیس؛ آشنایی با اندازه‌گیری پنجره، انتخاب محل نصب، "
+                  "نکات اجرای دقیق و هماهنگی نصب با پرده‌سرای بامدار در فاز ۱۱ پردیس."
+              )
+              soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+              if soup.head is None or soup.body is None:
+                  raise SystemExit("Installation article is missing head or body")
+
+              if soup.title is None:
+                  soup.head.append(soup.new_tag("title"))
+              soup.title.string = title
+
+              def set_meta(attrs, value):
+                  tag = soup.find("meta", attrs=attrs)
+                  if tag is None:
+                      tag = soup.new_tag("meta", **attrs)
+                      soup.head.append(tag)
+                  tag["content"] = value
+
+              set_meta({"name": "description"}, description)
+              set_meta({"property": "og:title"}, title)
+              set_meta({"property": "og:description"}, description)
+              set_meta({"name": "twitter:title"}, title)
+              set_meta({"name": "twitter:description"}, description)
+
+              canonical_url = "https://bamdarparde.ir/articles/installation.html"
+              canonicals = soup.find_all("link", rel=lambda v: v and "canonical" in v)
+              if not canonicals:
+                  soup.head.append(soup.new_tag("link", rel="canonical", href=canonical_url))
+              else:
+                  canonicals[0]["href"] = canonical_url
+                  for extra in canonicals[1:]:
+                      extra.decompose()
+
+              # Preserve the article's existing H1 and add a useful local introduction only if absent.
+              local_phrase = "نصب پرده در پردیس"
+              if local_phrase not in soup.get_text(" ", strip=True):
+                  h1 = soup.find("h1")
+                  intro = soup.new_tag("p")
+                  intro["class"] = ["local-search-intro"]
+                  intro.string = (
+                      "برای نصب پرده در پردیس، اندازه‌گیری درست عرض و ارتفاع پنجره و انتخاب محل مناسب "
+                      "نصب اهمیت زیادی دارد. پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، "
+                      "طبقه اول، امکان هماهنگی برای مشاوره خرید و نصب را فراهم می‌کند."
+                  )
+                  if h1:
+                      h1.insert_after(intro)
+                  else:
+                      soup.body.insert(0, intro)
+
+              # Add useful contextual internal links without duplicating an existing related-links block.
+              if soup.select_one("nav.related-articles") is None:
+                  nav = BeautifulSoup(
+                      '<nav class="related-articles" aria-label="مطالب مرتبط">'
+                      '<h2>مطالب مرتبط</h2><ul>'
+                      '<li><a href="buying-guide.html">راهنمای خرید و انتخاب مدل پرده</a></li>'
+                      '<li><a href="cleaning.html">راهنمای شست‌وشو و نگهداری پرده</a></li>'
+                      '<li><a href="../">مشاهده مجله تخصصی پرده بامدار</a></li>'
+                      '</ul></nav>', "html.parser"
+                  )
+                  soup.body.append(nav)
+
+              page.write_text(str(soup), encoding="utf-8")
+
+              # Update only this article's sitemap lastmod.
+              sitemap = site / "sitemap.xml"
+              if not sitemap.is_file():
+                  raise SystemExit("sitemap.xml is missing")
+              ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
+              tree = ET.parse(sitemap)
+              smroot = tree.getroot()
+              ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              entries = [
+                  item for item in smroot.findall(ns + "url")
+                  if (item.findtext(ns + "loc") or "").strip() == canonical_url
+              ]
+              if len(entries) != 1:
+                  raise SystemExit(f"Expected exactly one installation sitemap entry, found {len(entries)}")
+              lastmod = entries[0].find(ns + "lastmod")
+              if lastmod is None:
+                  lastmod = ET.SubElement(entries[0], ns + "lastmod")
+              lastmod.text = datetime.now(timezone.utc).date().isoformat()
+              tree.write(sitemap, encoding="utf-8", xml_declaration=True)
+
+              # Validate the resulting article before repacking.
+              check = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+              assert check.title and check.title.get_text(strip=True) == title
+              assert check.find("meta", attrs={"name":"description"})["content"] == description
+              assert check.find("link", rel="canonical")["href"] == canonical_url
+              assert "نصب پرده در پردیس" in check.get_text(" ", strip=True)
+              links = {a.get("href") for a in check.select("nav.related-articles a[href]")}
+              assert {"buying-guide.html", "cleaning.html", "../"}.issubset(links)
+
+              temp_archive = archive.with_suffix(".tmp.zip")
+              with zipfile.ZipFile(temp_archive, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(root.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(root).as_posix())
+              with zipfile.ZipFile(temp_archive) as z:
+                  names = z.namelist()
+                  assert any(n.endswith("bamdar-curtain-magazine/articles/installation.html") for n in names)
+                  assert any(n.endswith("bamdar-curtain-magazine/sitemap.xml") for n in names)
+              temp_archive.replace(archive)
+              print("PASS: installation title, description, canonical, local intro, internal links and sitemap lastmod")
+          PY
+      - name: Commit optimized canonical archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "SEO: optimize installation article for Pardis local searches [skip ci]"
+          git push
