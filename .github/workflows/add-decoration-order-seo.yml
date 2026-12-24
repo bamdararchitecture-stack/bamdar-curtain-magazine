@@ -1,0 +1,138 @@
+name: Add Pardis decoration and curtain-order SEO terms
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/add-decoration-order-seo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-seo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update canonical site archive
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, zipfile, tempfile
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(root)
+
+              homes = [p for p in root.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+              if len(homes) != 1:
+                  raise SystemExit(f"Expected one homepage, found {len(homes)}")
+              home = homes[0]
+              article_dir = home.parent / "articles"
+              buying = article_dir / "buying-guide.html"
+              if not buying.is_file():
+                  raise SystemExit("Buying guide page is missing")
+
+              def set_meta(soup, attrs, value):
+                  tag = soup.find("meta", attrs=attrs)
+                  if tag is None:
+                      tag = soup.new_tag("meta", **attrs)
+                      soup.head.append(tag)
+                  tag["content"] = value
+
+              # Homepage: preserve its local curtain-shop positioning while adding the new search intent.
+              soup = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
+              if soup.head is None or soup.body is None:
+                  raise SystemExit("Homepage head/body is missing")
+              home_title = "دکوراسیون در پردیس و سفارش پرده | پرده‌سرای بامدار"
+              home_desc = "برای دکوراسیون در پردیس، مدل‌های پرده را ببینید و سفارش پرده را با راهنمای انتخاب پارچه، اندازه‌گیری و نصب در پرده‌سرای بامدار پیگیری کنید؛ فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول."
+              if soup.title is None:
+                  soup.head.append(soup.new_tag("title"))
+              soup.title.string = home_title
+              set_meta(soup, {"name":"description"}, home_desc)
+              set_meta(soup, {"property":"og:title"}, home_title)
+              set_meta(soup, {"property":"og:description"}, home_desc)
+              set_meta(soup, {"name":"twitter:title"}, home_title)
+              set_meta(soup, {"name":"twitter:description"}, home_desc)
+
+              if soup.find(id="pardis-decoration-order") is None:
+                  section = BeautifulSoup("""
+          <section id="pardis-decoration-order" class="local-seo-section" aria-labelledby="pardis-decoration-heading">
+            <h2 id="pardis-decoration-heading">دکوراسیون در پردیس؛ انتخاب و سفارش پرده</h2>
+            <p>اگر برای دکوراسیون منزل یا محل کار در پردیس به دنبال پرده‌ای هماهنگ با سبک فضا هستید، ابتدا مدل و جنس پارچه را انتخاب کنید و سپس برای اندازه‌گیری و ثبت سفارش پرده با پرده‌سرای بامدار هماهنگ شوید. انتخاب درست رنگ، بافت و میزان عبور نور می‌تواند ظاهر فضا را کامل‌تر کند.</p>
+            <p>برای شروع، <a href="/articles/buying-guide.html">راهنمای خرید و سفارش پرده</a> را بخوانید یا برای هماهنگی سفارش با فروشگاه تماس بگیرید: <a href="tel:09102193090">۰۹۱۰۲۱۹۳۰۹۰</a>.</p>
+          </section>
+          """, "html.parser")
+                  footer = soup.find("footer")
+                  if footer:
+                      footer.insert_before(section)
+                  else:
+                      soup.body.append(section)
+              home.write_text(str(soup), encoding="utf-8")
+
+              # Buying guide: reinforce the transactional query on the most relevant article.
+              soup = BeautifulSoup(buying.read_text(encoding="utf-8"), "html.parser")
+              if soup.head is None or soup.body is None:
+                  raise SystemExit("Buying guide head/body is missing")
+              buying_title = "راهنمای خرید و سفارش پرده در پردیس | بامدار"
+              buying_desc = "راهنمای انتخاب مدل و پارچه، اندازه‌گیری و سفارش پرده در پردیس؛ نکاتی برای هماهنگی پرده با دکوراسیون منزل و ثبت سفارش از پرده‌سرای بامدار."
+              if soup.title is None:
+                  soup.head.append(soup.new_tag("title"))
+              soup.title.string = buying_title
+              set_meta(soup, {"name":"description"}, buying_desc)
+              set_meta(soup, {"property":"og:title"}, buying_title)
+              set_meta(soup, {"property":"og:description"}, buying_desc)
+              if soup.find(id="pardis-curtain-order-guide") is None:
+                  section = BeautifulSoup("""
+          <section id="pardis-curtain-order-guide" class="local-seo-section" aria-labelledby="curtain-order-heading">
+            <h2 id="curtain-order-heading">سفارش پرده در پردیس؛ از انتخاب تا اندازه‌گیری</h2>
+            <p>برای سفارش پرده، ابتدا کاربرد فضا، سبک دکوراسیون، رنگ‌های غالب و میزان نور موردنیاز را مشخص کنید. پس از انتخاب مدل و پارچه، اندازه‌گیری دقیق پنجره و هماهنگی جزئیات نصب به ثبت سفارش مناسب کمک می‌کند.</p>
+            <p>برای مشاوره و هماهنگی سفارش در پردیس با پرده‌سرای بامدار تماس بگیرید: <a href="tel:09102193090">۰۹۱۰۲۱۹۳۰۹۰</a>. نشانی فروشگاه: فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول.</p>
+          </section>
+          """, "html.parser")
+                  footer = soup.find("footer")
+                  if footer:
+                      footer.insert_before(section)
+                  else:
+                      soup.body.append(section)
+              buying.write_text(str(soup), encoding="utf-8")
+
+              # Validate the actual extracted pages before replacing the archive.
+              check_home = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
+              check_buying = BeautifulSoup(buying.read_text(encoding="utf-8"), "html.parser")
+              assert check_home.title.get_text(strip=True) == home_title
+              assert check_home.find(id="pardis-decoration-order")
+              assert "دکوراسیون در پردیس" in check_home.get_text(" ", strip=True)
+              assert "سفارش پرده" in check_home.get_text(" ", strip=True)
+              assert check_buying.title.get_text(strip=True) == buying_title
+              assert check_buying.find(id="pardis-curtain-order-guide")
+              assert "سفارش پرده در پردیس" in check_buying.get_text(" ", strip=True)
+
+              tmp = archive.with_suffix(".tmp.zip")
+              with zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(root.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(root).as_posix())
+              with zipfile.ZipFile(tmp) as z:
+                  names = z.namelist()
+                  assert any(n.endswith("bamdar-curtain-magazine/index.html") for n in names)
+                  assert any(n.endswith("bamdar-curtain-magazine/articles/buying-guide.html") for n in names)
+              tmp.replace(archive)
+              print("PASS: homepage and buying guide SEO metadata/content validated")
+          PY
+      - name: Request Render deployment
+        run: |
+          printf 'SEO update: Pardis decoration and curtain ordering terms\n' > .render-deploy-trigger
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip .render-deploy-trigger
+          git commit -m "SEO: add Pardis decoration and curtain order search intent [skip ci]"
+          git push
