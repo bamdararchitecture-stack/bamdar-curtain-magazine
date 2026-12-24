@@ -46,6 +46,30 @@ BUSINESS_IMAGE.write_text("""<svg xmlns="http://www.w3.org/2000/svg" width="1200
 import json
 homepage = SITE_DIR / "index.html"
 home_html = homepage.read_text(encoding="utf-8")
+
+# Improve homepage relevance for the primary local commercial search intent.
+# Keep this transformation idempotent so every Render build produces one canonical title/description.
+HOMEPAGE_TITLE = "پرده فروشی در پردیس | پرده‌سرای بامدار"
+HOMEPAGE_DESCRIPTION = "خرید انواع پرده در پردیس از پرده‌سرای بامدار؛ مشاوره انتخاب، اندازه‌گیری، دوخت، نصب و شست‌وشوی پرده. آدرس فروشگاه: فاز ۱۱ پردیس، پاساژ بیستون."
+
+def set_meta_content(document, name, content):
+    pattern = re.compile(r'<meta\\b(?=[^>]*\\bname\\s*=\\s*([\\\'"])' + re.escape(name) + r'\\1)[^>]*>', re.I)
+    tag = '<meta name="' + name + '" content="' + content + '">'
+    if pattern.search(document):
+        return pattern.sub(tag, document, count=1)
+    updated, count = re.subn(r'</head\\s*>', tag + chr(10) + '</head>', document, count=1, flags=re.I)
+    if count != 1:
+        raise SystemExit("Could not insert homepage " + name + " metadata.")
+    return updated
+
+title_tag = "<title>" + HOMEPAGE_TITLE + "</title>"
+if re.search(r'<title\\b[^>]*>.*?</title\\s*>', home_html, flags=re.I | re.S):
+    home_html = re.sub(r'<title\\b[^>]*>.*?</title\\s*>', title_tag, home_html, count=1, flags=re.I | re.S)
+else:
+    home_html, title_count = re.subn(r'</head\\s*>', title_tag + chr(10) + '</head>', home_html, count=1, flags=re.I)
+    if title_count != 1:
+        raise SystemExit("Could not insert homepage title.")
+home_html = set_meta_content(home_html, "description", HOMEPAGE_DESCRIPTION)
 business_image_url = "https://bamdarparde.ir/assets/bamdar-business-image.svg"
 def enrich_business(node):
     changed = False
