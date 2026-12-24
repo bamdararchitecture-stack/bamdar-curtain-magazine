@@ -1069,4 +1069,6 @@ print(f"Google Image sitemap extension validated: {image_entry_count} real local
 topic_builder = Path("add_curtain_topic_hub.py")
 if not topic_builder.is_file():
     raise SystemExit("Required topic-hub builder is missing: add_curtain_topic_hub.py")
+# Install the topic builder's declared runtime dependency before importing it.
+subprocess.run([sys.executable, "-m", "pip", "install", "beautifulsoup4"], check=True)
 subprocess.run([sys.executable, str(topic_builder)], check=True)
