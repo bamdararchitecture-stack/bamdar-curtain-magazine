@@ -318,7 +318,32 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
+<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی</a>
+<style id="bamdar-curtain-selector-button-style">
+#bamdar-curtain-selector-button {
+  position: fixed !important;
+  top: max(58px, calc(env(safe-area-inset-top) + 58px)) !important;
+  left: 12px !important; right: auto !important; bottom: auto !important;
+  z-index: 99998 !important; display: inline-flex !important;
+  align-items: center !important; justify-content: center !important;
+  min-height: 40px !important; padding: 7px 12px !important;
+  border: 1px solid #f4d28d !important; border-radius: 999px !important;
+  background: #76501d !important; color: #fff !important;
+  text-decoration: none !important; font-family: inherit !important;
+  font-size: 12px !important; font-weight: 700 !important;
+  line-height: 1.4 !important; white-space: nowrap !important;
+  box-shadow: 0 0 10px rgba(181,138,74,.65) !important;
+}
+#bamdar-curtain-selector-button:focus-visible { outline: 3px solid #00fff0; outline-offset: 3px; }
+@media (max-width: 560px) {
+  #bamdar-curtain-selector-button {
+    top: max(54px, calc(env(safe-area-inset-top) + 54px)) !important;
+    left: 10px !important; min-height: 36px !important;
+    padding: 6px 9px !important; font-size: 11px !important;
+  }
+}
+</style>
+<a id="bamdar-curtain-selector-button" href="/curtain-selector.html" aria-label="باز کردن ابزار انتخاب هوشمند پرده">✦ انتخاب هوشمند پرده</a>""".replace("__BALAD_URL__", NEW_BALAD_URL)
         # Center the homepage brand block horizontally without changing the navigation links.
         brand_centering = r"""<style id="bamdar-centered-home-brand">
 header { position: relative; }
@@ -485,6 +510,11 @@ home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
 expected_button = f'id="bamdar-home-navigation" href="{NEW_BALAD_URL}"'
 if expected_button not in home_html:
     raise SystemExit("Homepage navigation button is missing or points to the wrong Balad destination.")
+if 'id="bamdar-curtain-selector-button"' not in home_html or 'href="/curtain-selector.html"' not in home_html:
+    raise SystemExit("Homepage curtain selector button is missing or points to the wrong page.")
+if 'id="bamdar-curtain-selector-button-style"' not in home_html:
+    raise SystemExit("Homepage curtain selector button styling is missing.")
+
 if OLD_BALAD_URL not in home_html:
     raise SystemExit("Store profile URL is missing from the homepage.")
 if 'id="bamdar-navigation-neon-style"' not in home_html:
