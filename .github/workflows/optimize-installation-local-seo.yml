@@ -40,10 +40,10 @@ jobs:
               if not page.is_file():
                   raise SystemExit("articles/installation.html is missing")
 
-              title = "نصب پرده در پردیس | راهنمای اندازه‌گیری و اجرای پرده"
+              title = "نصب پرده در پردیس | نصاب پرده و راهنمای نصب"
               description = (
-                  "راهنمای نصب پرده در پردیس؛ آشنایی با اندازه‌گیری پنجره، انتخاب محل نصب، "
-                  "نکات اجرای دقیق و هماهنگی نصب با پرده‌سرای بامدار در فاز ۱۱ پردیس."
+                  "خدمات نصب پرده در پردیس و هماهنگی با نصاب پرده؛ راهنمای اندازه‌گیری پنجره، انتخاب محل نصب "
+                  "و اجرای دقیق با پرده‌سرای بامدار در فاز ۱۱ پردیس."
               )
               soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
               if soup.head is None or soup.body is None:
@@ -86,7 +86,8 @@ jobs:
                   intro.string = (
                       "برای نصب پرده در پردیس، اندازه‌گیری درست عرض و ارتفاع پنجره و انتخاب محل مناسب "
                       "نصب اهمیت زیادی دارد. پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، "
-                      "طبقه اول، امکان هماهنگی برای مشاوره خرید و نصب را فراهم می‌کند."
+                      "طبقه اول، امکان هماهنگی برای مشاوره خرید و نصب را فراهم می‌کند. برای انتخاب نصاب پرده در پردیس، "
+                      "به اندازه‌گیری دقیق و اجرای اصولی توجه کنید."
                   )
                   if h1:
                       h1.insert_after(intro)
@@ -149,6 +150,7 @@ jobs:
               assert check.find("meta", attrs={"name":"description"})["content"] == description
               assert check.find("link", rel="canonical")["href"] == canonical_url
               assert "نصب پرده در پردیس" in check.get_text(" ", strip=True)
+              assert "نصاب پرده" in check.find("meta", attrs={"name":"description"})["content"]
               links = {a.get("href") for a in check.select("nav.related-articles a[href]")}
               missing_links = {"buying-guide.html", "cleaning.html", "../"} - links
               if missing_links:
