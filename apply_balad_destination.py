@@ -53,7 +53,7 @@ HOMEPAGE_TITLE = "پرده فروشی در پردیس | پرده‌سرای با
 HOMEPAGE_DESCRIPTION = "خرید انواع پرده در پردیس از پرده‌سرای بامدار؛ مشاوره انتخاب، اندازه‌گیری، دوخت، نصب و شست‌وشوی پرده. آدرس فروشگاه: فاز ۱۱ پردیس، پاساژ بیستون."
 
 def set_meta_content(document, name, content):
-    pattern = re.compile(r'<meta\b(?=[^>]*\bname\s*=\s*([\\'"])' + re.escape(name) + r'\1)[^>]*>', re.I)
+    pattern = re.compile(r"""<meta\b(?=[^>]*\bname\s*=\s*["']""" + re.escape(name) + r"""["'])[^>]*>""", re.I)
     tag = '<meta name="' + name + '" content="' + content + '">'
     if pattern.search(document):
         return pattern.sub(tag, document, count=1)
