@@ -137,9 +137,9 @@ if 'id="curtain-guides"' not in html:
       ("/curtain-selector.html","ابزار انتخاب پرده","پیشنهاد اولیه در چند مرحله"),
     ])
     hub = f'''<section id="curtain-guides" aria-labelledby="curtain-guides-title" style="max-width:1100px;margin:36px auto;padding:24px;direction:rtl"><style>#curtain-guides .bamdar-guide-grid{{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}}#curtain-guides .bamdar-guide-card{{display:flex;flex-direction:column;gap:6px;padding:16px;border:1px solid #e7dfd1;border-radius:14px;background:#fff;color:inherit;text-decoration:none;box-shadow:0 5px 18px #17212d0b}}#curtain-guides .bamdar-guide-card strong{{color:#805b25}}#curtain-guides .bamdar-guide-card span{{font-size:14px;color:#657383}}</style><p>راهنمای تخصصی بامدار</p><h2 id="curtain-guides-title">راهنمای انتخاب پرده بر اساس فضای خانه</h2><p>برای انتخاب دقیق‌تر، راهنمای فضای موردنظر را بخوانید یا از ابزار انتخاب پرده استفاده کنید.</p><div class="bamdar-guide-grid">{cards}</div><p style="margin-top:16px"><a href="/articles/installation.html">نصب پرده</a> · <a href="/articles/cleaning.html">شست‌وشوی پرده</a> · <a href="/articles/pricing-guide.html">راهنمای قیمت پرده در پردیس</a></p></section>'''
-    if re.search(r'</footer>', html, re.I):
-        html = re.sub(r'</footer>', hub + '</footer>', html, count=1, flags=re.I)
-    elif re.search(r'</body>', html, re.I):
+    if re.search(r'<footer\\b', html, re.I):
+        html = re.sub(r'<footer\\b', hub + '<footer', html, count=1, flags=re.I)
+    elif re.search(r'</body\\s*>', html, re.I):
         html = re.sub(r'</body>', hub + '</body>', html, count=1, flags=re.I)
     else:
         raise SystemExit("Homepage has no safe insertion point for the guide hub.")
