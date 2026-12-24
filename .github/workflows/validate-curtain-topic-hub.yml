@@ -1,0 +1,80 @@
+name: Validate BAMDAR curtain topic hub and selector
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - add_curtain_topic_hub.py
+      - .github/workflows/validate-curtain-topic-hub.yml
+      - apply_balad_destination.py
+      - bamdar-curtain-magazine-seo.zip
+  push:
+    branches:
+      - seo/curtain-topic-hub-selector-2026-12-24
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install build dependencies
+        run: python -m pip install --quiet pillow beautifulsoup4
+      - name: Build current canonical site
+        run: python apply_balad_destination.py
+      - name: Generate the new topic hub, guides and selector
+        run: python add_curtain_topic_hub.py
+      - name: Validate pages, sitemap and preserved existing content
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          import xml.etree.ElementTree as ET
+          import json
+          root = Path("public/bamdar-curtain-magazine")
+          expected = [
+            "articles/curtains-living-room.html",
+            "articles/curtains-bedroom.html",
+            "articles/curtains-kitchen.html",
+            "articles/curtains-office.html",
+            "articles/curtain-fabrics-guide.html",
+            "curtain-selector.html",
+          ]
+          for rel in expected:
+              p = root / rel
+              assert p.is_file(), f"missing page: {rel}"
+              soup = BeautifulSoup(p.read_text(encoding="utf-8"), "html.parser")
+              assert soup.title and soup.find("h1"), f"title/H1 missing: {rel}"
+              assert soup.find("link", rel="canonical"), f"canonical missing: {rel}"
+              assert soup.find("meta", attrs={"name":"description"}), f"description missing: {rel}"
+          home = BeautifulSoup((root / "index.html").read_text(encoding="utf-8"), "html.parser")
+          assert home.find(id="curtain-guides"), "homepage guide hub missing"
+          assert home.find("a", href="/curtain-selector.html"), "selector link missing from homepage"
+          for old in ["articles/buying-guide.html","articles/installation.html","articles/cleaning.html","articles/pricing-guide.html"]:
+              assert (root / old).is_file(), f"existing indexed article disappeared: {old}"
+          sitemap = ET.parse(root / "sitemap.xml").getroot()
+          locs = {n.text for n in sitemap.iter() if n.tag.endswith("loc")}
+          for rel in expected:
+              url = "https://bamdarparde.ir/" + rel
+              assert url in locs, f"sitemap entry missing: {url}"
+          for section, minimum in [("gallery", 16), ("installation", 1)]:
+              folder = root / "assets" / section
+              assert folder.is_dir(), f"existing asset folder missing: {section}"
+          report = json.loads(Path("curtain-topic-hub-report.json").read_text(encoding="utf-8"))
+          assert report["topic_guides"] == 5 and report["interactive_selector"]
+          print("CURTAIN_TOPIC_HUB_VALIDATION=PASS")
+          print("5 topic guides, interactive selector, homepage links, canonical tags, metadata and sitemap verified.")
+          print("Existing buying, installation, cleaning and pricing pages retained.")
+          PY
+      - name: Upload validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-curtain-topic-hub-report
+          path: curtain-topic-hub-report.json
+          if-no-files-found: ignore
