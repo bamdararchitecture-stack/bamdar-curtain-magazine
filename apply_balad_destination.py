@@ -1063,3 +1063,10 @@ for image_node in verified_images:
     if image_loc is None or not image_loc.text or not image_loc.text.startswith("https://bamdarparde.ir/"):
         raise SystemExit("Image sitemap validation failed: invalid image URL.")
 print(f"Google Image sitemap extension validated: {image_entry_count} real local images across {image_page_count} pages.")
+
+
+# Run the additional topic hub after the canonical site and image sitemap are fully built.
+topic_builder = Path("add_curtain_topic_hub.py")
+if not topic_builder.is_file():
+    raise SystemExit("Required topic-hub builder is missing: add_curtain_topic_hub.py")
+subprocess.run([sys.executable, str(topic_builder)], check=True)
