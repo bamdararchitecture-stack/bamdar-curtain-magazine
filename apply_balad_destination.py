@@ -53,20 +53,20 @@ HOMEPAGE_TITLE = "پرده فروشی در پردیس | پرده‌سرای با
 HOMEPAGE_DESCRIPTION = "خرید انواع پرده در پردیس از پرده‌سرای بامدار؛ مشاوره انتخاب، اندازه‌گیری، دوخت، نصب و شست‌وشوی پرده. آدرس فروشگاه: فاز ۱۱ پردیس، پاساژ بیستون."
 
 def set_meta_content(document, name, content):
-    pattern = re.compile(r'<meta\\b(?=[^>]*\\bname\\s*=\\s*([\\\'"])' + re.escape(name) + r'\\1)[^>]*>', re.I)
+    pattern = re.compile(r'<meta\b(?=[^>]*\bname\s*=\s*([\\'"])' + re.escape(name) + r'\1)[^>]*>', re.I)
     tag = '<meta name="' + name + '" content="' + content + '">'
     if pattern.search(document):
         return pattern.sub(tag, document, count=1)
-    updated, count = re.subn(r'</head\\s*>', tag + chr(10) + '</head>', document, count=1, flags=re.I)
+    updated, count = re.subn(r'</head\s*>', tag + chr(10) + '</head>', document, count=1, flags=re.I)
     if count != 1:
         raise SystemExit("Could not insert homepage " + name + " metadata.")
     return updated
 
 title_tag = "<title>" + HOMEPAGE_TITLE + "</title>"
-if re.search(r'<title\\b[^>]*>.*?</title\\s*>', home_html, flags=re.I | re.S):
-    home_html = re.sub(r'<title\\b[^>]*>.*?</title\\s*>', title_tag, home_html, count=1, flags=re.I | re.S)
+if re.search(r'<title\b[^>]*>.*?</title\s*>', home_html, flags=re.I | re.S):
+    home_html = re.sub(r'<title\b[^>]*>.*?</title\s*>', title_tag, home_html, count=1, flags=re.I | re.S)
 else:
-    home_html, title_count = re.subn(r'</head\\s*>', title_tag + chr(10) + '</head>', home_html, count=1, flags=re.I)
+    home_html, title_count = re.subn(r'</head\s*>', title_tag + chr(10) + '</head>', home_html, count=1, flags=re.I)
     if title_count != 1:
         raise SystemExit("Could not insert homepage title.")
 home_html = set_meta_content(home_html, "description", HOMEPAGE_DESCRIPTION)
