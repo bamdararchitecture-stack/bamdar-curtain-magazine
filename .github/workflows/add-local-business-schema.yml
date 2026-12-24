@@ -1,0 +1,159 @@
+name: Add BAMDAR local business structured data
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/add-local-business-schema.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  add-local-business-schema:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Add accurate local business data and validate archive
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import json, zipfile, tempfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+
+          business = {
+              "@context": "https://schema.org",
+              "@type": "Store",
+              "@id": "https://bamdarparde.ir/#local-business",
+              "name": "پرده‌سرای بامدار",
+              "alternateName": "پرده بامدار",
+              "url": "https://bamdarparde.ir/",
+              "description": "فروش و انتخاب پرده و راهنمایی برای هماهنگی خدمات مرتبط با پرده در پردیس.",
+              "address": {
+                  "@type": "PostalAddress",
+                  "streetAddress": "فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول",
+                  "addressLocality": "پردیس",
+                  "addressRegion": "تهران",
+                  "addressCountry": "IR"
+              },
+              "geo": {
+                  "@type": "GeoCoordinates",
+                  "latitude": 35.774495,
+                  "longitude": 51.771466
+              },
+              "areaServed": {
+                  "@type": "City",
+                  "name": "پردیس"
+              },
+              "sameAs": [
+                  "https://balad.ir/p/3rrlpNqnpZBqeM"
+              ],
+              "hasMap": "https://balad.ir/p/3rrlpNqnpZBqeM"
+          }
+
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(root)
+              homes = [p for p in root.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+              if len(homes) != 1:
+                  raise SystemExit(f"Expected exactly one homepage, found {len(homes)}")
+              site = homes[0].parent
+              homepage = homes[0]
+              soup = BeautifulSoup(homepage.read_text(encoding="utf-8"), "html.parser")
+              if soup.head is None or soup.body is None:
+                  raise SystemExit("Homepage is missing head or body")
+
+              # Replace only this project's managed schema block; preserve other structured data.
+              for old in soup.find_all("script", id="bamdar-local-business-schema"):
+                  old.decompose()
+              schema_tag = soup.new_tag("script", attrs={
+                  "id": "bamdar-local-business-schema",
+                  "type": "application/ld+json"
+              })
+              schema_tag.string = json.dumps(business, ensure_ascii=False, separators=(",", ":"))
+              soup.head.append(schema_tag)
+
+              # Keep every existing Balad action pointed at the confirmed BAMDAR profile.
+              balad_url = "https://balad.ir/p/3rrlpNqnpZBqeM"
+              balad_links = [
+                  a for a in soup.select("a[href]")
+                  if "balad.ir" in (a.get("href") or "")
+              ]
+              for a in balad_links:
+                  a["href"] = balad_url
+                  a["rel"] = list(set((a.get("rel") or []) + ["noopener"]))
+              if not balad_links:
+                  section = soup.new_tag("section", attrs={"class": "local-business-location"})
+                  heading = soup.new_tag("h2")
+                  heading.string = "نشانی پرده‌سرای بامدار در پردیس"
+                  paragraph = soup.new_tag("p")
+                  paragraph.string = "فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول"
+                  anchor = soup.new_tag("a", href=balad_url, attrs={"rel": "noopener"})
+                  anchor.string = "مشاهده موقعیت و مسیریابی در بلد"
+                  section.extend([heading, paragraph, anchor])
+                  soup.body.append(section)
+
+              homepage.write_text(str(soup), encoding="utf-8")
+
+              # Update only the homepage sitemap timestamp.
+              sitemap = site / "sitemap.xml"
+              if not sitemap.is_file():
+                  raise SystemExit("sitemap.xml is missing")
+              ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
+              ET.register_namespace("image", "http://www.google.com/schemas/sitemap-image/1.1")
+              tree = ET.parse(sitemap)
+              smroot = tree.getroot()
+              ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              homepage_url = "https://bamdarparde.ir/"
+              entries = [
+                  item for item in smroot.findall(ns + "url")
+                  if (item.findtext(ns + "loc") or "").strip() == homepage_url
+              ]
+              if len(entries) != 1:
+                  raise SystemExit(f"Expected exactly one homepage sitemap entry, found {len(entries)}")
+              lastmod = entries[0].find(ns + "lastmod")
+              if lastmod is None:
+                  lastmod = ET.SubElement(entries[0], ns + "lastmod")
+              lastmod.text = datetime.now(timezone.utc).date().isoformat()
+              tree.write(sitemap, encoding="utf-8", xml_declaration=True)
+
+              # Validate the final HTML and embedded JSON-LD before repacking.
+              check = BeautifulSoup(homepage.read_text(encoding="utf-8"), "html.parser")
+              scripts = check.find_all("script", id="bamdar-local-business-schema", type="application/ld+json")
+              if len(scripts) != 1:
+                  raise SystemExit("Expected exactly one managed LocalBusiness schema block")
+              parsed = json.loads(scripts[0].string or "")
+              assert parsed["@type"] == "Store"
+              assert parsed["address"]["addressLocality"] == "پردیس"
+              assert parsed["address"]["streetAddress"] == "فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول"
+              assert parsed["sameAs"] == [balad_url]
+              if not any("balad.ir" in (a.get("href") or "") for a in check.select("a[href]")):
+                  raise SystemExit("Balad profile link missing from homepage")
+
+              temp_archive = archive.with_suffix(".tmp.zip")
+              with zipfile.ZipFile(temp_archive, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(root.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(root).as_posix())
+              with zipfile.ZipFile(temp_archive) as z:
+                  names = z.namelist()
+                  assert any(n.endswith("bamdar-curtain-magazine/index.html") for n in names)
+                  assert any(n.endswith("bamdar-curtain-magazine/sitemap.xml") for n in names)
+              temp_archive.replace(archive)
+              print("PASS: Store JSON-LD, exact public address, Balad profile link, and homepage sitemap lastmod")
+          PY
+      - name: Commit updated canonical archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "SEO: add accurate BAMDAR local business schema [skip ci]"
+          git push
