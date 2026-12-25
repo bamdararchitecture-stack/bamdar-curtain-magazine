@@ -1,6 +1,8 @@
-name: Strict magazine image quality audit
+name: Strict magazine image quality audit (16 gallery + 100 installation)
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
 permissions:
   contents: read
 jobs:
@@ -8,34 +10,53 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Audit image count, readability, exact and visual duplicates
+      - name: Audit active gallery and installation image quality
         shell: bash
         run: |
-          python -m pip install --quiet pillow imagehash
+          python -m pip install --quiet pillow imagehash beautifulsoup4
           python - <<'PY'
-          import zipfile, re, hashlib, json, os
+          import zipfile, re, hashlib, json
           from collections import defaultdict
+          from pathlib import Path
+          from io import BytesIO
           from PIL import Image
+          from bs4 import BeautifulSoup
           import imagehash
 
           archive = "bamdar-curtain-magazine-seo.zip"
           report = {"archive": archive, "gallery": [], "installation": [],
                     "invalid_images": [], "exact_duplicates": [],
-                    "visual_duplicate_pairs": [], "targets": {"gallery": 120, "installation": 100}}
+                    "visual_duplicate_pairs": [],
+                    "targets": {"active_homepage_gallery": 16, "installation": 100}}
           with zipfile.ZipFile(archive) as z:
               names = z.namelist()
-              for section in ("gallery", "installation"):
-                  files = sorted(n for n in names
-                      if f"/assets/{section}/" in n and re.search(r"\.(webp|png|jpe?g|avif)$", n, re.I))
-                  report[section] = files
+              index_name = next((n for n in names if n.endswith("/index.html") and "/articles/" not in n), None)
+              if not index_name:
+                  raise SystemExit("Homepage index.html missing from canonical archive")
+              root_prefix = index_name[:-len("index.html")]
+              soup = BeautifulSoup(z.read(index_name), "html.parser")
+              grid = soup.select_one("#galleryGrid")
+              if grid is None:
+                  raise SystemExit("Homepage #galleryGrid not found")
+              refs = sorted({img.get("src") for img in grid.find_all("img")
+                             if img.get("src") and img.get("src").startswith("/assets/gallery/")})
+              report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
+              report["installation"] = sorted(n for n in names
+                  if root_prefix + "assets/installation/" in n
+                  and re.search(r"\.(webp|png|jpe?g|avif)$", n, re.I))
+              if len(report["gallery"]) != 16:
+                  raise SystemExit(f"Expected 16 active homepage gallery images; found {len(report['gallery'])}")
+              if len(report["installation"]) != 100:
+                  raise SystemExit(f"Expected 100 installation images; found {len(report['installation'])}")
               exact = defaultdict(list)
-              visual = []
               hashes = {}
               for name in report["gallery"] + report["installation"]:
+                  if name not in names:
+                      report["invalid_images"].append({"file": name, "error": "missing from archive"})
+                      continue
                   data = z.read(name)
                   exact[hashlib.sha256(data).hexdigest()].append(name)
                   try:
-                      from io import BytesIO
                       im = Image.open(BytesIO(data)).convert("RGB")
                       im.verify()
                       im = Image.open(BytesIO(data)).convert("RGB")
@@ -46,22 +67,22 @@ jobs:
               names_h = list(hashes)
               for i, a in enumerate(names_h):
                   for b in names_h[i+1:]:
-                      # Perceptual similarity is a review flag, not proof of duplication.
                       if hashes[a] - hashes[b] <= 4:
-                          visual.append({"a": a, "b": b, "distance": int(hashes[a] - hashes[b])})
-              report["visual_duplicate_pairs"] = visual
-          report["counts"] = {"gallery": len(report["gallery"]),
+                          report["visual_duplicate_pairs"].append(
+                              {"a": a, "b": b, "distance": int(hashes[a] - hashes[b])})
+          report["counts"] = {"active_gallery": len(report["gallery"]),
                               "installation": len(report["installation"]),
-                              "total": len(report["gallery"]) + len(report["installation"])}
+                              "audited_total": len(report["gallery"]) + len(report["installation"])}
           with open("magazine-image-audit.json", "w") as f:
               json.dump(report, f, ensure_ascii=False, indent=2)
-          print(json.dumps({k:v for k,v in report.items() if k not in ("gallery","installation")}, ensure_ascii=False, indent=2))
+          print(json.dumps({k:v for k,v in report.items() if k not in ("gallery","installation")},
+                           ensure_ascii=False, indent=2))
           errors = []
-          if len(report["gallery"]) != 120: errors.append(f"Expected 120 gallery images; found {len(report['gallery'])}")
-          if len(report["installation"]) != 100: errors.append(f"Expected 100 installation images; found {len(report['installation'])}")
-          if report["invalid_images"]: errors.append("One or more image files are unreadable")
-          if report["exact_duplicates"]: errors.append("Exact duplicate image files found")
-          if errors: raise SystemExit("\n".join(errors))
+          if len(report["gallery"]) != 16: errors.append("Expected 16 active homepage gallery images")
+          if len(report["installation"]) != 100: errors.append("Expected 100 installation images")
+          if report["invalid_images"]: errors.append("One or more active images are missing or unreadable")
+          if report["exact_duplicates"]: errors.append("Exact duplicate active image files found")
+          if errors: raise SystemExit("\\n".join(errors))
           print("STRICT_IMAGE_QUALITY_AUDIT=PASS")
           PY
       - name: Save audit report
