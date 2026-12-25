@@ -947,16 +947,22 @@ homepage_local_html = set_meta_content(
 )
 
 local_section_id = 'id="bamdar-pardis-local-seo"'
-if local_section_id not in homepage_local_html:
-    local_section = """
+local_section = """
 <section id="bamdar-pardis-local-seo" aria-labelledby="bamdar-pardis-local-heading" style="max-width:1040px;margin:28px auto;padding:22px 20px;border:1px solid #e7e2d7;border-radius:18px;background:#fffefa;direction:rtl;text-align:right;line-height:2">
-  <h2 id="bamdar-pardis-local-heading" style="margin:0 0 10px;color:#183c39;font-size:clamp(20px,3vw,27px)">پرده‌سرا در پردیس؛ خرید و سفارش پرده از بامدار</h2>
-  <p>اگر به‌دنبال پرده‌سرا در پردیس هستید، پرده‌سرای بامدار در فاز ۱۱ پردیس امکان آشنایی با مدل‌های پرده پذیرایی و اتاق خواب و دریافت راهنمایی برای انتخاب جنس پارچه، رنگ و مدل دوخت را فراهم می‌کند. انتخاب پرده مناسب به اندازه پنجره، میزان نور موردنیاز، سبک دکوراسیون و بودجه شما بستگی دارد.</p>
+  <h2 id="bamdar-pardis-local-heading" style="margin:0 0 10px;color:#183c39;font-size:clamp(20px,3vw,27px)">پرده فروشی در پردیس؛ خرید و سفارش پرده از بامدار</h2>
+  <p>اگر به‌دنبال پرده فروشی در پردیس هستید، پرده‌سرای بامدار در فاز ۱۱ پردیس امکان آشنایی با مدل‌های پرده پذیرایی و اتاق خواب و دریافت راهنمایی برای انتخاب جنس پارچه، رنگ و مدل دوخت را فراهم می‌کند. انتخاب پرده مناسب به اندازه پنجره، میزان نور موردنیاز، سبک دکوراسیون و بودجه شما بستگی دارد.</p>
   <p>برای آشنایی با هزینه پارچه، دوخت، ریل و نصب، <a href="articles/pricing-guide.html">راهنمای قیمت انواع پرده در پردیس</a> را مطالعه کنید. همچنین می‌توانید راهنماهای <a href="articles/buying-guide.html">خرید پرده</a> و <a href="articles/installation.html">نصب پرده در پردیس</a> را ببینید.</p>
   <p><strong>پرده‌سرای بامدار</strong> — پردیس، فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول</p>
   <p><a href="tel:+989102193090">تماس برای راهنمایی و سفارش: ۰۹۱۰۲۱۹۳۰۹۰</a> · <a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی به فروشگاه در بلد</a></p>
 </section>
 """
+section_start = homepage_local_html.find('<section id="bamdar-pardis-local-seo"')
+if section_start >= 0:
+    section_end = homepage_local_html.find("</section>", section_start)
+    if section_end < 0:
+        raise SystemExit("Existing homepage local SEO section is not closed.")
+    homepage_local_html = homepage_local_html[:section_start] + local_section + homepage_local_html[section_end + len("</section>"):]
+else:
     insertion = re.search(r"</main\s*>", homepage_local_html, re.I)
     if insertion:
         homepage_local_html = homepage_local_html[:insertion.start()] + local_section + homepage_local_html[insertion.start():]
