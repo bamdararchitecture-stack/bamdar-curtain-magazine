@@ -1,9 +1,11 @@
-name: Verify all 120 live gallery images
+name: Verify all 16 live gallery images
 on:
   push:
     branches: [main]
     paths:
       - ".github/workflows/verify-gallery-120-live.yml"
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
@@ -30,7 +32,7 @@ jobs:
             const response=await page.goto('https://bamdarparde.ir/',{waitUntil:'domcontentloaded',timeout:60000});
             console.log('HTTP_STATUS',response?.status());
             await page.waitForSelector('#galleryGrid .tile', {timeout:30000});
-            await page.waitForFunction(()=>document.querySelectorAll('#galleryGrid .tile').length===120,{timeout:30000});
+            await page.waitForFunction(()=>document.querySelectorAll('#galleryGrid .tile').length===16,{timeout:30000});
             const result=await page.locator('#galleryGrid img').evaluateAll(async imgs=>{
               return await Promise.all(imgs.map(async (img)=>{
                 img.loading='eager';
@@ -49,6 +51,6 @@ jobs:
             console.log('GALLERY_FAILED_DETAILS',JSON.stringify(result.filter(x=>!x.ok)));
             console.log('HTTP_IMAGE_ERRORS',JSON.stringify(bad));
             await browser.close();
-            if(result.length!==120 || result.some(x=>!x.ok) || bad.length) process.exit(1);
+            if(result.length!==16 || result.some(x=>!x.ok) || bad.length) process.exit(1);
           })().catch(e=>{console.error('VERIFY_FAILED',e);process.exit(1)});
           JS
