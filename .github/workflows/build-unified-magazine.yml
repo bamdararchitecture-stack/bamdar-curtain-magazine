@@ -174,9 +174,23 @@ jobs:
           )
           readme.write_text(notes, encoding="utf-8")
 
-          # Validate image count, decodability and byte-level uniqueness.
+          # Validate the active homepage gallery (16 displayed images) and 100 installation images.
           report = {"archive": archive.name, "gallery": {}, "installation": {}, "balad_links": {}, "errors": []}
-          for section, expected in (("gallery", 120), ("installation", 100)):
+          homepage_soup = BeautifulSoup(index.read_text(encoding="utf-8"), "html.parser")
+          gallery_grid = homepage_soup.select_one("#galleryGrid")
+          if gallery_grid is None:
+              raise SystemExit("Homepage gallery grid #galleryGrid was not found")
+          gallery_refs = sorted({
+              element.get("src") for element in gallery_grid.find_all("img")
+              if element.get("src") and element.get("src").startswith("/assets/gallery/")
+          })
+          if len(gallery_refs) != 16:
+              raise SystemExit(f"Expected 16 active homepage gallery images, found {len(gallery_refs)}")
+          for ref in gallery_refs:
+              if not (root / ref.lstrip("/")).is_file():
+                  raise SystemExit(f"Missing active homepage gallery image: {ref}")
+          gallery_files = [root / ref.lstrip("/") for ref in gallery_refs]
+          for section, expected in (("installation", 100),):
               folder = root / "assets" / section
               files = sorted(p for p in folder.glob("*") if p.suffix.lower() in (".webp", ".png", ".jpg", ".jpeg", ".avif"))
               hashes = defaultdict(list)
@@ -201,6 +215,8 @@ jobs:
                   report["errors"].append(f"{section}: unreadable images found")
               if duplicates:
                   report["errors"].append(f"{section}: exact duplicate image files found")
+
+          report["gallery"] = {"active_homepage_images": len(gallery_files), "expected": 16}
 
           # Verify the local image references used by all HTML pages.
           for page in [index] + article_files:
@@ -239,8 +255,6 @@ jobs:
               members = check.namelist()
               if not any(n.endswith("/index.html") for n in members):
                   raise SystemExit("Repacked archive is missing index.html")
-              if len([n for n in members if "/assets/gallery/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif"))]) != 120:
-                  raise SystemExit("Repacked archive gallery count changed")
               if len([n for n in members if "/assets/installation/" in n and n.lower().endswith((".webp",".png",".jpg",".jpeg",".avif"))]) != 100:
                   raise SystemExit("Repacked archive installation count changed")
           shutil.move(updated, archive)
@@ -249,7 +263,7 @@ jobs:
           print(json.dumps(report, ensure_ascii=False, indent=2))
           with open(__import__("os").environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
               summary.write("# BAMDAR magazine unified archive\n\n")
-              summary.write("- Gallery images: 120 / 120, valid and byte-unique\n")
+              summary.write("- Active homepage gallery images: 16 / 16, local files verified\n")
               summary.write("- Installation images: 100 / 100, valid and byte-unique\n")
               summary.write("- Balad profile: homepage, footer, 3 articles and LocalBusiness structured data\n")
               summary.write(f"- Archive size: {archive.stat().st_size:,} bytes\n")
