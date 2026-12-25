@@ -911,8 +911,8 @@ import html as _homepage_html
 homepage_path = SITE_DIR / "index.html"
 homepage_local_html = homepage_path.read_text(encoding="utf-8")
 
-homepage_title = "پرده فروشی در پردیس | خرید و سفارش پرده بامدار"
-homepage_description = "برای خرید و سفارش پرده در پردیس، مدل‌های پرده پذیرایی و اتاق خواب، راهنمای انتخاب پارچه و خدمات پرده‌سرای بامدار را ببینید. نشانی و راه تماس در این صفحه."
+homepage_title = "پرده‌سرا در پردیس | خرید و سفارش پرده بامدار"
+homepage_description = "پرده‌سرای بامدار در پردیس؛ مشاهده مدل‌های پرده، راهنمای انتخاب پارچه و ثبت سفارش پرده همراه با اطلاعات تماس و نشانی فروشگاه در فاز ۱۱ پردیس."
 
 title_pattern = re.compile(r"<title\b[^>]*>[\s\S]*?</title>", re.I)
 homepage_local_html, title_count = title_pattern.subn(
@@ -950,8 +950,8 @@ local_section_id = 'id="bamdar-pardis-local-seo"'
 if local_section_id not in homepage_local_html:
     local_section = """
 <section id="bamdar-pardis-local-seo" aria-labelledby="bamdar-pardis-local-heading" style="max-width:1040px;margin:28px auto;padding:22px 20px;border:1px solid #e7e2d7;border-radius:18px;background:#fffefa;direction:rtl;text-align:right;line-height:2">
-  <h2 id="bamdar-pardis-local-heading" style="margin:0 0 10px;color:#183c39;font-size:clamp(20px,3vw,27px)">خرید و سفارش پرده در پردیس | پرده‌سرای بامدار</h2>
-  <p>اگر به‌دنبال پرده‌فروشی در پردیس هستید، در مجله تخصصی بامدار می‌توانید مدل‌های پرده پذیرایی و اتاق خواب را بررسی کنید و برای انتخاب جنس پارچه، رنگ و مدل دوخت راهنمایی بگیرید. انتخاب پرده مناسب به اندازه پنجره، میزان نور موردنیاز، سبک دکوراسیون و بودجه شما بستگی دارد.</p>
+  <h2 id="bamdar-pardis-local-heading" style="margin:0 0 10px;color:#183c39;font-size:clamp(20px,3vw,27px)">پرده‌سرا در پردیس؛ خرید و سفارش پرده از بامدار</h2>
+  <p>اگر به‌دنبال پرده‌سرا در پردیس هستید، پرده‌سرای بامدار در فاز ۱۱ پردیس امکان آشنایی با مدل‌های پرده پذیرایی و اتاق خواب و دریافت راهنمایی برای انتخاب جنس پارچه، رنگ و مدل دوخت را فراهم می‌کند. انتخاب پرده مناسب به اندازه پنجره، میزان نور موردنیاز، سبک دکوراسیون و بودجه شما بستگی دارد.</p>
   <p>برای آشنایی با هزینه پارچه، دوخت، ریل و نصب، <a href="articles/pricing-guide.html">راهنمای قیمت انواع پرده در پردیس</a> را مطالعه کنید. همچنین می‌توانید راهنماهای <a href="articles/buying-guide.html">خرید پرده</a> و <a href="articles/installation.html">نصب پرده در پردیس</a> را ببینید.</p>
   <p><strong>پرده‌سرای بامدار</strong> — پردیس، فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول</p>
   <p><a href="tel:+989102193090">تماس برای راهنمایی و سفارش: ۰۹۱۰۲۱۹۳۰۹۰</a> · <a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی به فروشگاه در بلد</a></p>
@@ -967,7 +967,7 @@ if local_section_id not in homepage_local_html:
         homepage_local_html = homepage_local_html[:body_end.start()] + local_section + homepage_local_html[body_end.start():]
 
 # Verify local SEO copy is visible and that the existing 16-image gallery was not changed here.
-for required_phrase in ("پرده فروشی در پردیس", "خرید و سفارش پرده در پردیس", "قیمت انواع پرده در پردیس", "پردیس، فاز ۱۱"):
+for required_phrase in ("پرده‌سرا در پردیس", "پرده فروشی در پردیس", "قیمت انواع پرده در پردیس", "پردیس، فاز ۱۱"):
     if required_phrase not in homepage_local_html:
         raise SystemExit("Homepage local SEO validation failed: " + required_phrase)
 if homepage_local_html.count(local_section_id) != 1:
