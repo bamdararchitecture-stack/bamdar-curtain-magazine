@@ -1,0 +1,271 @@
+name: Build BAMDAR Pardis service landing pages
+
+on:
+  push:
+    branches: [seo/pardis-service-landing-pages]
+    paths:
+      - ".github/workflows/build-pardis-service-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build and validate two local service pages in the canonical archive
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          from pathlib import Path
+          from datetime import datetime, timezone
+          import zipfile, tempfile, xml.etree.ElementTree as ET
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical archive is missing")
+
+          def image_counts(root):
+              result = {}
+              for name in ("gallery", "installation"):
+                  folder = root / "assets" / name
+                  result[name] = sum(
+                      1 for p in folder.rglob("*")
+                      if p.is_file() and p.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"}
+                  ) if folder.exists() else 0
+              return result
+
+          with tempfile.TemporaryDirectory() as td:
+              work = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(work)
+              candidates = list(work.rglob("index.html"))
+              home = next((p for p in candidates if p.parent.name == "bamdar-curtain-magazine"), None)
+              if home is None:
+                  raise SystemExit("Could not identify the BAMDAR site root in the archive")
+              site = home.parent
+              before_counts = image_counts(site)
+
+              services = site / "services"
+              services.mkdir(exist_ok=True)
+              pages = [
+                  {
+                      "file": "installation-pardis.html",
+                      "url": "https://bamdarparde.ir/services/installation-pardis.html",
+                      "title": "نصب پرده در پردیس | هماهنگی نصب پرده با بامدار",
+                      "description": "برای نصب پرده در پردیس، درباره اندازه‌گیری پنجره، انتخاب محل نصب و اجرای اصولی راهنمایی بگیرید. تماس با پرده‌سرای بامدار در فاز ۱۱ پردیس.",
+                      "h1": "نصب پرده در پردیس",
+                      "intro": "برای نصب پرده در پردیس، اندازه‌گیری دقیق عرض و ارتفاع پنجره و انتخاب محل مناسب نصب اهمیت زیادی دارد. پیش از نصب، نوع پرده، وزن پارچه، مدل ریل یا میل‌پرده و شرایط دیوار بررسی می‌شود تا نتیجه نهایی متناسب با فضای خانه باشد.",
+                      "sections": [
+                          ("مراحل مهم پیش از نصب پرده", "ابتدا ابعاد پنجره و فاصله موردنیاز از سقف یا دیوار اندازه‌گیری می‌شود. سپس با توجه به مدل پرده و نوع بازشو، محل نصب ریل یا میل‌پرده مشخص می‌شود. بررسی استحکام محل اتصال و تراز بودن مسیر حرکت پرده نیز از نکات مهم اجراست."),
+                          ("چه اطلاعاتی برای هماهنگی لازم است؟", "برای دریافت راهنمایی دقیق‌تر، نوع پرده، تعداد پنجره‌ها، حدود ابعاد و محدوده محل نصب را هنگام تماس اعلام کنید. در صورت امکان، یک عکس از پنجره و محل نصب نیز به تصمیم‌گیری بهتر کمک می‌کند."),
+                          ("هماهنگی با پرده‌سرای بامدار", "پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول قرار دارد. برای پرس‌وجو درباره امکان هماهنگی نصب پرده و دریافت راهنمایی، با فروشگاه تماس بگیرید.")
+                      ],
+                      "faq": [
+                          ("برای نصب پرده در پردیس چه چیزهایی باید اندازه‌گیری شود؟", "عرض و ارتفاع پنجره، محل نصب ریل یا میل‌پرده و فاصله پرده از کف یا لبه پنجره باید بررسی شود."),
+                          ("آیا پیش از خرید می‌توان درباره نصب مشورت گرفت؟", "بله؛ هنگام تماس، نوع پرده و ابعاد تقریبی پنجره را اعلام کنید تا راهنمایی مناسب‌تری دریافت کنید.")
+                      ],
+                      "other": "curtain-washing-pardis.html",
+                      "other_label": "شستشوی پرده در پردیس"
+                  },
+                  {
+                      "file": "curtain-washing-pardis.html",
+                      "url": "https://bamdarparde.ir/services/curtain-washing-pardis.html",
+                      "title": "شستشوی پرده در پردیس | راهنمای شستشو و نگهداری پرده",
+                      "description": "راهنمای شستشوی پرده در پردیس؛ روش مراقبت از پرده‌های حریر، توری و پارچه‌ای و نکات حفظ رنگ و بافت. تماس با پرده‌سرای بامدار در فاز ۱۱ پردیس.",
+                      "h1": "شستشوی پرده در پردیس",
+                      "intro": "برای شستشوی پرده در پردیس، ابتدا باید جنس پارچه، نوع آستر و دستورالعمل نگهداری آن مشخص شود. انتخاب روش نامناسب ممکن است باعث تغییر اندازه، آسیب به بافت یا کم‌رنگ‌شدن پارچه شود؛ بنابراین پیش از شستشو، برچسب مراقبت و وضعیت دوخت و آستر را بررسی کنید.",
+                      "sections": [
+                          ("روش شستشو بر اساس جنس پرده", "پرده‌های حریر و توری معمولاً به مراقبت ملایم‌تری نیاز دارند؛ پرده‌های ضخیم، آستردار یا دارای تزئینات نیز باید مطابق دستورالعمل مخصوص خود تمیز شوند. از آب بسیار داغ، شوینده قوی و چلاندن شدید پارچه خودداری کنید، مگر آنکه برچسب محصول روش دیگری را مشخص کرده باشد."),
+                          ("نکات مهم پیش از شستشو", "قلاب‌ها و قطعات جداشدنی را با دقت جدا کنید، درزها و محل اتصال نوار پرده را بررسی کنید و ابتدا دستورالعمل شستشوی پارچه را بخوانید. برای پارچه‌های حساس یا پرده‌هایی که احتمال آب‌رفتگی دارند، روش تخصصی متناسب با جنس پارچه را انتخاب کنید."),
+                          ("پرس‌وجو از پرده‌سرای بامدار", "پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول قرار دارد. برای پرس‌وجو درباره روش مناسب نگهداری و امکان هماهنگی خدمات شستشو و نصب پرده، با فروشگاه تماس بگیرید.")
+                      ],
+                      "faq": [
+                          ("آیا همه پرده‌ها را می‌توان با ماشین لباسشویی شست؟", "خیر؛ روش شستشو به جنس پارچه، آستر، تزئینات و دستورالعمل سازنده بستگی دارد."),
+                          ("برای جلوگیری از آسیب به پرده چه کنیم؟", "برچسب مراقبت را بررسی کنید، از شوینده و دمای مناسب استفاده کنید و از چلاندن یا خشک‌کردن نامناسب بپرهیزید.")
+                      ],
+                      "other": "installation-pardis.html",
+                      "other_label": "نصب پرده در پردیس"
+                  }
+              ]
+
+              def esc(value):
+                  return value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+              for item in pages:
+                  faq_html = "".join(
+                      f'<details><summary>{esc(q)}</summary><p>{esc(a)}</p></details>'
+                      for q, a in item["faq"]
+                  )
+                  sections_html = "".join(
+                      f'<section><h2>{esc(h)}</h2><p>{esc(p)}</p></section>'
+                      for h, p in item["sections"]
+                  )
+                  html = f"""<!doctype html>
+          <html lang="fa" dir="rtl">
+          <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>{esc(item['title'])}</title>
+          <meta name="description" content="{esc(item['description'])}">
+          <link rel="canonical" href="{item['url']}">
+          <meta property="og:type" content="website">
+          <meta property="og:locale" content="fa_IR">
+          <meta property="og:title" content="{esc(item['title'])}">
+          <meta property="og:description" content="{esc(item['description'])}">
+          <meta property="og:url" content="{item['url']}">
+          <meta name="robots" content="index,follow">
+          <style>
+          :root{{color-scheme:light}}*{{box-sizing:border-box}}body{{margin:0;background:#f7f5f1;color:#26231f;font-family:Tahoma,Arial,sans-serif;line-height:2}}
+          .wrap{{width:min(920px,92%);margin:28px auto}}header,main,footer{{background:#fff;border:1px solid #e8e1d7;border-radius:18px;padding:22px;margin-bottom:16px}}
+          header{{background:#29251f;color:#fff}}header a{{color:#f3d9a7}}h1{{font-size:clamp(25px,5vw,36px);line-height:1.5;margin:8px 0}}h2{{font-size:21px;color:#6b4d2e;margin:20px 0 6px}}
+          p{{margin:8px 0}}.lead{{font-size:18px}}.actions{{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}}.btn{{display:inline-block;padding:10px 16px;border-radius:10px;background:#8b6538;color:#fff;text-decoration:none}}
+          .btn.alt{{background:#eee7dd;color:#382d20}}details{{padding:12px 0;border-bottom:1px solid #eee}}summary{{font-weight:bold;cursor:pointer}}a{{color:#79552e}}footer{{font-size:14px}}
+          </style>
+          </head>
+          <body><div class="wrap">
+          <header><a href="/">مجله تخصصی پرده بامدار</a><h1>{esc(item['h1'])}</h1>
+          <p>راهنمای محلی پرده‌سرای بامدار در پردیس</p>
+          <div class="actions"><a class="btn" href="tel:09102193090">تماس: ۰۹۱۰۲۱۹۳۰۹۰</a><a class="btn alt" href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی و صفحه بامدار در بلد</a></div>
+          </header>
+          <main><p class="lead">{esc(item['intro'])}</p>{sections_html}
+          <section><h2>پرسش‌های متداول</h2>{faq_html}</section>
+          <section><h2>خدمات و راهنماهای مرتبط</h2><p><a href="{item['other']}">{esc(item['other_label'])}</a> · <a href="../articles/buying-guide.html">راهنمای خرید پرده</a> · <a href="../">صفحه اصلی مجله بامدار</a></p></section>
+          </main>
+          <footer><strong>پرده‌سرای بامدار</strong><p>فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول</p><p><a href="tel:09102193090">۰۹۱۰۲۱۹۳۰۹۰</a></p><p><a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">صفحه بامدار در بلد</a></p></footer>
+          </div></body></html>"""
+                  (services / item["file"]).write_text(html, encoding="utf-8")
+
+              # Add a prominent, crawlable service-links section to the homepage.
+              soup = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
+              if soup.body is None:
+                  raise SystemExit("Homepage has no body")
+              if soup.select_one("#pardis-service-pages") is None:
+                  section = soup.new_tag("section", id="pardis-service-pages")
+                  h2 = soup.new_tag("h2")
+                  h2.string = "خدمات پرده در پردیس"
+                  section.append(h2)
+                  ul = soup.new_tag("ul")
+                  for item in pages:
+                      li = soup.new_tag("li")
+                      a = soup.new_tag("a", href=f"/services/{item['file']}")
+                      a.string = item["h1"]
+                      li.append(a)
+                      ul.append(li)
+                  section.append(ul)
+                  # Insert before footer when possible, otherwise append to body.
+                  footer = soup.find("footer")
+                  if footer:
+                      footer.insert_before(section)
+                  else:
+                      soup.body.append(section)
+              home.write_text(str(soup), encoding="utf-8")
+
+              # Add reciprocal contextual links to the existing service-related articles.
+              for article_name, links in {
+                  "installation.html": [(".. /services/installation-pardis.html".replace(" ", ""), "نصب پرده در پردیس"), ("../services/curtain-washing-pardis.html", "شستشوی پرده در پردیس")],
+                  "cleaning.html": [("../services/curtain-washing-pardis.html", "شستشوی پرده در پردیس"), ("../services/installation-pardis.html", "نصب پرده در پردیس")],
+                  "buying-guide.html": [("../services/installation-pardis.html", "نصب پرده در پردیس"), ("../services/curtain-washing-pardis.html", "شستشوی پرده در پردیس")]
+              }.items():
+                  article = site / "articles" / article_name
+                  if not article.is_file():
+                      continue
+                  doc = BeautifulSoup(article.read_text(encoding="utf-8"), "html.parser")
+                  if doc.body is None:
+                      continue
+                  nav = doc.select_one("nav.related-articles")
+                  if nav is None:
+                      nav = doc.new_tag("nav", attrs={"class":"related-articles","aria-label":"خدمات مرتبط در پردیس"})
+                      heading = doc.new_tag("h2")
+                      heading.string = "خدمات مرتبط در پردیس"
+                      nav.append(heading)
+                      listing = doc.new_tag("ul")
+                      nav.append(listing)
+                      doc.body.append(nav)
+                  listing = nav.find("ul")
+                  if listing is None:
+                      listing = doc.new_tag("ul")
+                      nav.append(listing)
+                  existing = {a.get("href") for a in nav.select("a[href]")}
+                  for href, label in links:
+                      if href not in existing:
+                          li = doc.new_tag("li")
+                          a = doc.new_tag("a", href=href)
+                          a.string = label
+                          li.append(a)
+                          listing.append(li)
+                  article.write_text(str(doc), encoding="utf-8")
+
+              # Add both pages to the existing canonical sitemap.
+              sitemap = site / "sitemap.xml"
+              if not sitemap.is_file():
+                  raise SystemExit("sitemap.xml is missing")
+              ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
+              tree = ET.parse(sitemap)
+              root = tree.getroot()
+              ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              today = datetime.now(timezone.utc).date().isoformat()
+              existing_urls = {n.text for n in root.iter(ns + "loc")}
+              for item in pages:
+                  if item["url"] not in existing_urls:
+                      url_node = ET.SubElement(root, ns + "url")
+                      ET.SubElement(url_node, ns + "loc").text = item["url"]
+                      ET.SubElement(url_node, ns + "lastmod").text = today
+                  else:
+                      for url_node in root.findall(ns + "url"):
+                          if (url_node.findtext(ns + "loc") or "").strip() == item["url"]:
+                              lastmod = url_node.find(ns + "lastmod")
+                              if lastmod is None:
+                                  lastmod = ET.SubElement(url_node, ns + "lastmod")
+                              lastmod.text = today
+              tree.write(sitemap, encoding="utf-8", xml_declaration=True)
+
+              # Validate page metadata, crawlable links, contact details, sitemap and unchanged image counts.
+              for item in pages:
+                  target = services / item["file"]
+                  doc = BeautifulSoup(target.read_text(encoding="utf-8"), "html.parser")
+                  assert doc.title and doc.title.get_text(strip=True) == item["title"]
+                  assert doc.find("link", rel="canonical")["href"] == item["url"]
+                  assert doc.find("meta", attrs={"name":"description"})["content"] == item["description"]
+                  assert doc.find("h1") and doc.find("h1").get_text(strip=True) == item["h1"]
+                  assert doc.find("a", href="tel:09102193090")
+                  assert doc.find("a", href="https://balad.ir/p/3rrlpNqnpZBqeM")
+                  assert len(doc.find_all("details")) == 2
+              home_check = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
+              assert len(home_check.select("#pardis-service-pages a")) == 2
+              sitemap_text = sitemap.read_text(encoding="utf-8")
+              assert all(item["url"] in sitemap_text for item in pages)
+              after_counts = image_counts(site)
+              if before_counts != after_counts:
+                  raise SystemExit(f"Image sets changed unexpectedly: before={before_counts}, after={after_counts}")
+
+              updated = archive.with_suffix(".updated.zip")
+              with zipfile.ZipFile(updated, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(work.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(work).as_posix())
+              with zipfile.ZipFile(updated) as z:
+                  names = set(z.namelist())
+                  for item in pages:
+                      expected = f"bamdar-curtain-magazine/services/{item['file']}"
+                      if expected not in names:
+                          raise SystemExit(f"Missing generated page in archive: {expected}")
+                  if not any(n.endswith("bamdar-curtain-magazine/sitemap.xml") for n in names):
+                      raise SystemExit("Updated archive is missing sitemap.xml")
+              updated.replace(archive)
+              print("PASS: two Pardis service pages, metadata, FAQ, phone, Balad, internal links and sitemap validated")
+              print(f"Image counts preserved: {before_counts}")
+          PY
+      - name: Commit updated canonical archive to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "SEO: add Pardis installation and curtain washing landing pages [skip ci]"
+          git push
