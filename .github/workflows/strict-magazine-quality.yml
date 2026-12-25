@@ -97,11 +97,6 @@ jobs:
                   and re.search(r"\.(webp|png|jpe?g|avif)$", n, re.I)
               )
 
-              if len(report["gallery"]) != 16:
-                  raise SystemExit(f"Expected 16 active homepage gallery images; found {len(report['gallery'])}")
-              if len(report["installation"]) != 100:
-                  raise SystemExit(f"Expected 100 installation images; found {len(report['installation'])}")
-
               exact = defaultdict(list)
               hashes = {}
               for name in report["gallery"] + report["installation"]:
@@ -137,6 +132,7 @@ jobs:
           if len(report["installation"]) != 100: errors.append("Expected 100 installation images")
           if report["invalid_images"]: errors.append("One or more active images are missing or unreadable")
           if report["exact_duplicates"]: errors.append("Exact duplicate active image files found")
+          if report["visual_duplicate_pairs"]: errors.append("Visually similar active image pairs found")
           if errors: raise SystemExit("\n".join(errors))
           print("STRICT_IMAGE_QUALITY_AUDIT=PASS")
           PY
