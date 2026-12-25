@@ -171,8 +171,9 @@ jobs:
           normalized_title = title.replace("‌", " ").replace("  ", " ").strip()
           if not all(term in normalized_title for term in ("پردیس", "سفارش پرده بامدار")) or not any(term in normalized_title for term in ("پرده سرا", "پرده فروشی")):
               raise SystemExit(f"Homepage title does not satisfy local SEO intent: {title}")
-          if not description or "خرید و سفارش پرده در پردیس" not in description.get("content", ""):
-              raise SystemExit("Homepage meta description does not target local purchase intent")
+          meta_description = description.get("content", "") if description else ""
+          if not all(term in meta_description for term in ("پرده‌سرای بامدار", "پردیس", "ثبت سفارش پرده")):
+              raise SystemExit(f"Homepage meta description does not satisfy local purchase intent: {meta_description}")
           if not local:
               raise SystemExit("Visible Pardis local-intent section is missing")
           text = local.get_text(" ", strip=True)
