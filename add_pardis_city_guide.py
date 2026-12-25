@@ -32,6 +32,7 @@ body = r"""
 <strong>در این راهنما می‌خوانید</strong>
 <ul>
 <li><a href="#pardis-location">پردیس کجاست؟</a></li>
+<li><a href="#pardis-map">نقشه جامع و راهنمای موقعیت فازها</a></li>
 <li><a href="#phase-numbering">پردیس چند فاز دارد؟</a></li>
 <li><a href="#phases">معرفی فازهای پردیس</a></li>
 <li><a href="#access">دسترسی و رفت‌وآمد</a></li>
@@ -45,6 +46,32 @@ body = r"""
 <p>شهر جدید پردیس در شرق استان تهران و در مسیر تهران به دماوند قرار دارد و مرکز شهرستان پردیس است. این شهر در دامنه‌های جنوبی البرز و در محدوده‌ای کوهپایه‌ای شکل گرفته و فاصله آن تا مرکز تهران در منابع عمومی حدود ۳۵ کیلومتر ذکر می‌شود؛ زمان واقعی سفر به مبدأ، مقصد، ترافیک و وضعیت آزادراه تهران–پردیس بستگی دارد.</p>
 <p>ارتفاع نسبتاً زیاد و قرارگیری در دامنه کوهستان باعث می‌شود شرایط آب‌وهوایی پردیس با بخش‌های مرکزی تهران یکسان نباشد؛ زمستان‌ها معمولاً سردتر است و در انتخاب مصالح، پنجره، پوشش کف و پرده بهتر است به عایق‌بودن و کنترل نور توجه شود. پردیس در کنار بافت‌های مسکونی، بخش‌های آموزشی، پژوهشی و صنعتی نیز دارد؛ بنابراین همه فازها ماهیت یکسانی ندارند.</p>
 <p>نکته مهم این است که «شهر پردیس» را نباید با «شهرستان پردیس» یکی دانست. شهرستان، محدوده اداری بزرگ‌تری است و شهرهای دیگری مانند بومهن و نواحی پیرامونی را نیز در بر می‌گیرد؛ اما وقتی ساکنان از فازهای پردیس صحبت می‌کنند، معمولاً منظورشان فازهای شهر جدید پردیس است.</p>
+</section>
+
+<section id="pardis-map" class="pardis-map-section">
+<h2>نقشه جامع شهر پردیس و راهنمای موقعیت فازها</h2>
+<p>برای دیدن بافت شهری، خیابان‌ها و موقعیت کلی پردیس، نقشه تعاملی زیر را باز کنید. می‌توانید روی نقشه بزرگ‌نمایی کنید و با جابه‌جایی نقشه، محدوده‌های اطراف شهر را هم ببینید.</p>
+<div class="pardis-map-frame" role="group" aria-label="نقشه تعاملی شهر پردیس">
+<iframe title="نقشه تعاملی شهر پردیس بر پایه OpenStreetMap" src="https://www.openstreetmap.org/export/embed.html?bbox=51.77%2C35.70%2C51.87%2C35.79&amp;layer=mapnik&amp;marker=35.7411%2C51.8155" loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+</div>
+<p class="map-caption">نمای کلی شهر پردیس؛ برای دیدن نقشه در صفحه‌ای بزرگ‌تر از <a href="https://www.openstreetmap.org/#map=13/35.7411/51.8155" target="_blank" rel="noopener noreferrer">نقشه کامل پردیس در OpenStreetMap</a> استفاده کنید.</p>
+<h3>جست‌وجوی سریع هر فاز روی نقشه</h3>
+<p>برای رفتن به نقشه هر محدوده، روی نام فاز بزنید. نتیجه جست‌وجو ممکن است نقطه‌ای عمومی در همان فاز باشد؛ برای مسیریابی تا ساختمان یا بلوک مشخص، نام خیابان، مجتمع، زون و ورودی را نیز بررسی کنید.</p>
+<ul class="phase-map-links">
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۱+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۱</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۲+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۲</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۳+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۳</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۴+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۴</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۵+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۵</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۶+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۶</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۷+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۷</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۸+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۸</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۹+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۹</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۱۰+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۱۰</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۱۱+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۱۱</a></li>
+<li><a href="https://www.google.com/maps/search/?api=1&amp;query=فاز+۱۲+پردیس+تهران" target="_blank" rel="noopener noreferrer">فاز ۱۲</a></li>
+</ul>
+<p class="map-disclaimer">توجه: این نقشه برای آشنایی و مسیریابی عمومی است و مرز رسمی، ثبتی یا تفکیک دقیق کاربری فازها را نشان نمی‌دهد. موقعیت فازها و پروژه‌های توسعه‌ای را پیش از تصمیم ملکی یا اداری با نقشه‌ها و اطلاعیه‌های رسمی شرکت عمران شهر جدید پردیس تطبیق دهید.</p>
 </section>
 
 <section id="phase-numbering">
@@ -150,6 +177,7 @@ body = r"""
 <ul>
 <li><a href="https://wikijoo.ir/index.php/پردیس،_شهر" target="_blank" rel="noopener noreferrer">مدخل شهر پردیس در دانشنامه آزاد پارسی ویکی‌جو</a>؛ برای موقعیت و معرفی کاربری عمومی فازها.</li>
 <li><a href="https://pardis.ntdc.ir/" target="_blank" rel="noopener noreferrer">پایگاه اطلاع‌رسانی شرکت عمران شهر جدید پردیس</a>؛ برای پیگیری اطلاعیه‌ها و آخرین وضعیت پروژه‌های توسعه شهری.</li>
+<li><a href="https://www.openstreetmap.org/#map=13/35.7411/51.8155" target="_blank" rel="noopener noreferrer">OpenStreetMap؛ نقشه پایه تعاملی شهر پردیس</a>؛ برای مشاهده خیابان‌ها و جست‌وجوی محدوده‌های شهری.</li>
 <li><a href="https://www.irna.ir/news/83661672/" target="_blank" rel="noopener noreferrer">خبرگزاری ایرنا؛ گزارش بهره‌برداری از واحدهای مسکن مهر پردیس</a>.</li>
 </ul>
 <p class="source-note">این مطلب راهنمای عمومی شناخت شهر است، نه نقشه ثبتی یا اعلامیه رسمی کاربری زمین. برای تصمیم‌های ملکی، اداری و بررسی وضعیت ساخت‌وساز، اسناد و اطلاعیه‌های رسمی و بازدید از محل را ملاک قرار دهید.</p>
@@ -223,7 +251,7 @@ main{{max-width:980px;margin:0 auto;padding:18px 14px 40px}}
 .pardis-city-guide{{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,42px);box-shadow:0 8px 28px rgba(24,60,57,.05)}}
 h1,h2,h3{{color:var(--ink);line-height:1.75}}h1{{font-size:clamp(25px,4vw,36px);margin:8px 0}}h2{{font-size:clamp(21px,3vw,27px);margin-top:36px;border-bottom:1px solid var(--line);padding-bottom:8px}}h3{{font-size:19px;margin:25px 0 4px}}
 p,li{{font-size:16px}}a{{color:#17665b;text-decoration:underline;text-underline-offset:3px}}a:focus-visible{{outline:3px solid var(--gold);outline-offset:3px}}
-.eyebrow,.updated,.source-note{{color:var(--muted);font-size:13px}}.lead{{font-size:18px;color:#42524c}}.article-toc{{background:#f7f3e9;border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:25px 0}}.article-toc ul{{columns:2;padding-right:20px;margin-bottom:0}}.article-toc li{{break-inside:avoid}}.business-cta{{background:#f7f3e9;border:1px solid #e8ddc6;border-radius:14px;padding:18px 22px;margin-top:35px}}.sources{{margin-top:30px;padding-top:10px;border-top:1px solid var(--line)}}.sources li{{margin:8px 0}}footer{{max-width:980px;margin:20px auto;padding:0 16px 30px;text-align:center}}@media(max-width:600px){{main{{padding:8px}}.pardis-city-guide{{padding:18px 15px;border-radius:12px}}.article-toc ul{{columns:1}}p,li{{font-size:15px}}}}
+.eyebrow,.updated,.source-note{{color:var(--muted);font-size:13px}}.lead{{font-size:18px;color:#42524c}}.article-toc{{background:#f7f3e9;border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:25px 0}}.article-toc ul{{columns:2;padding-right:20px;margin-bottom:0}}.article-toc li{{break-inside:avoid}}.business-cta{{background:#f7f3e9;border:1px solid #e8ddc6;border-radius:14px;padding:18px 22px;margin-top:35px}}.pardis-map-frame{{position:relative;width:100%;height:clamp(300px,58vw,520px);overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#eef1ed}}.pardis-map-frame iframe{{display:block;width:100%;height:100%;border:0}}.map-caption,.map-disclaimer{{font-size:13px;color:var(--muted)}}.phase-map-links{{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 18px;padding-right:22px}}.phase-map-links li{{padding:5px 0}}.map-disclaimer{{background:#f7f5ef;border-right:3px solid var(--gold);padding:10px 14px;border-radius:8px}}.sources{{margin-top:30px;padding-top:10px;border-top:1px solid var(--line)}}.sources li{{margin:8px 0}}footer{{max-width:980px;margin:20px auto;padding:0 16px 30px;text-align:center}}@media(max-width:600px){{main{{padding:8px}}.pardis-city-guide{{padding:18px 15px;border-radius:12px}}.article-toc ul{{columns:1}}p,li{{font-size:15px}}}}
 </style>
 </head>
 <body>
@@ -290,6 +318,10 @@ tree.write(SITE_DIR / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 
 # Validate SEO essentials, structured data, internal links and sitemap inclusion.
 check = ARTICLE_PATH.read_text(encoding="utf-8")
+if 'id="pardis-map"' not in check or "openstreetmap.org/export/embed.html" not in check:
+    raise SystemExit("Pardis interactive city map is missing.")
+if len(re.findall(r'class="phase-map-links"', check)) != 1 or len(re.findall(r'google.com/maps/search/', check)) != 12:
+    raise SystemExit("Pardis phase map shortcuts validation failed.")
 if check.count("<h1") != 1 or title not in check or CANONICAL not in check:
     raise SystemExit("Pardis guide title, H1 or canonical validation failed.")
 if len(re.findall(r"<h3\b", check)) < 17:
