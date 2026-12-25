@@ -45,7 +45,24 @@ jobs:
                   r"""(?:/|\b)assets/gallery/[^"'\s<>\)\],;]+\.(?:webp|png|jpe?g|avif)(?:\?[^"'\s<>]*)?""",
                   re.I,
               )
-              refs = set(path_pattern.findall(homepage_text))
+              # The homepage's four additional gallery cards are built by
+              # external JavaScript files, not necessarily inline in index.html.
+              # Read only scripts actually referenced by the homepage.
+              import posixpath
+              script_texts = [homepage_text]
+              for script in soup.find_all("script", src=True):
+                  src = script.get("src", "").split("?", 1)[0]
+                  if not src or re.match(r"^(?:https?:)?//", src, re.I):
+                      continue
+                  if src.startswith("/"):
+                      script_name = root_prefix + src.lstrip("/")
+                  else:
+                      script_name = root_prefix + posixpath.normpath(src).lstrip("./")
+                  if script_name in names:
+                      script_texts.append(z.read(script_name).decode("utf-8", errors="replace"))
+              refs = set()
+              for source_text in script_texts:
+                  refs.update(path_pattern.findall(source_text))
               for img in grid.find_all("img"):
                   for attr in ("src", "data-src", "data-lazy-src", "data-original"):
                       value = img.get(attr)
