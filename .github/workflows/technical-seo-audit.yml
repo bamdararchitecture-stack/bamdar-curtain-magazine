@@ -176,9 +176,12 @@ jobs:
               raise SystemExit(f"Homepage meta description does not satisfy local purchase intent: {meta_description}")
           if not local:
               raise SystemExit("Visible Pardis local-intent section is missing")
-          text = local.get_text(" ", strip=True)
+          import re
+          def normalize_fa(value):
+              return re.sub(r"\s+", "", value.replace("\u200c", "").replace("\u200f", ""))
+          normalized_local_text = normalize_fa(local.get_text(" ", strip=True))
           for phrase in ("پرده‌سرای بامدار", "پرده‌فروشی در پردیس", "قیمت انواع پرده در پردیس", "پردیس، فاز ۱۱"):
-              if phrase not in text:
+              if normalize_fa(phrase) not in normalized_local_text:
                   raise SystemExit(f"Missing local SEO phrase: {phrase}")
           for href in ("articles/pricing-guide.html", "articles/buying-guide.html", "articles/installation.html", "https://balad.ir/p/3rrlpNqnpZBqeM", "tel:+989102193090"):
               if not local.find("a", href=href):
