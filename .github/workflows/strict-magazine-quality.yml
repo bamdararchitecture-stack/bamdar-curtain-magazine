@@ -69,6 +69,25 @@ jobs:
                       if value and "/assets/gallery/" in value:
                           refs.add(value.split("?", 1)[0])
               refs = sorted({ref.split("?", 1)[0] for ref in refs})
+              print("DIAG_INDEX:", index_name)
+              print("DIAG_ROOT_PREFIX:", repr(root_prefix))
+              print("DIAG_SCRIPT_TAGS:", [s.get("src") for s in soup.find_all("script", src=True)])
+              print("DIAG_ZIP_JS_FILES:", [n for n in names if n.lower().endswith(".js")])
+              print("DIAG_MATCHED_REFS:", refs)
+              # Search all textual archive members as a diagnostic fallback:
+              # some gallery lists are stored in JSON/data files or scripts
+              # not directly referenced by a script tag in the homepage.
+              broad_hits = set()
+              for member in names:
+                  if not member.lower().endswith((".js", ".json", ".html", ".css")):
+                      continue
+                  try:
+                      body = z.read(member).decode("utf-8", errors="ignore")
+                  except Exception:
+                      continue
+                  for hit in path_pattern.findall(body):
+                      broad_hits.add(hit.split("?", 1)[0])
+              print("DIAG_BROAD_ARCHIVE_MATCHES:", sorted(broad_hits))
               report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
               report["installation"] = sorted(
                   n for n in names
