@@ -1,0 +1,315 @@
+from pathlib import Path
+import json
+import re
+import xml.etree.ElementTree as ET
+from datetime import date
+
+SITE_DIR = Path("public/bamdar-curtain-magazine")
+ARTICLE_DIR = SITE_DIR / "articles"
+ARTICLE_DIR.mkdir(parents=True, exist_ok=True)
+ARTICLE_PATH = ARTICLE_DIR / "pardis-city-phases.html"
+CANONICAL = "https://bamdarparde.ir/articles/pardis-city-phases.html"
+TODAY = "2026-12-25"
+
+if not (SITE_DIR / "index.html").is_file():
+    raise SystemExit("Pardis guide builder: published homepage is missing.")
+if not (SITE_DIR / "sitemap.xml").is_file():
+    raise SystemExit("Pardis guide builder: sitemap.xml is missing.")
+
+title = "راهنمای شهر پردیس و معرفی کامل فازهای ۱ تا ۱۲ | مجله بامدار"
+description = "راهنمای جامع شهر پردیس تهران؛ آشنایی با موقعیت شهر، تفاوت فازهای ۱ تا ۱۲، مناطق مسکونی و صنعتی، دسترسی‌ها، امکانات و نکات انتخاب پرده و دکوراسیون خانه در پردیس."
+
+body = r"""
+<article class="pardis-city-guide" dir="rtl" lang="fa">
+<header class="article-header">
+<p class="eyebrow">راهنمای زندگی و محله‌های پردیس</p>
+<h1>راهنمای کامل شهر پردیس و معرفی فازهای ۱ تا ۱۲</h1>
+<p class="lead">اگر قصد سکونت، خرید خانه، رفت‌وآمد یا انجام امور روزمره در شهر پردیس را دارید، شناخت فازها کمک می‌کند موقعیت هر منطقه و تفاوت کاربری آن را بهتر بشناسید. در این راهنما با ساختار شهر، ویژگی عمومی فازها و نکات کاربردی زندگی در هر بخش آشنا می‌شوید.</p>
+<p class="updated">آخرین بازبینی محتوایی: ۴ دی ۱۴۰۵</p>
+</header>
+
+<nav class="article-toc" aria-label="فهرست مطالب">
+<strong>در این راهنما می‌خوانید</strong>
+<ul>
+<li><a href="#pardis-location">پردیس کجاست؟</a></li>
+<li><a href="#phase-numbering">پردیس چند فاز دارد؟</a></li>
+<li><a href="#phases">معرفی فازهای پردیس</a></li>
+<li><a href="#access">دسترسی و رفت‌وآمد</a></li>
+<li><a href="#living">نکات انتخاب خانه و دکوراسیون</a></li>
+<li><a href="#faq">پرسش‌های متداول</a></li>
+</ul>
+</nav>
+
+<section id="pardis-location">
+<h2>شهر پردیس کجاست و چه ویژگی‌هایی دارد؟</h2>
+<p>شهر جدید پردیس در شرق استان تهران و در مسیر تهران به دماوند قرار دارد و مرکز شهرستان پردیس است. این شهر در دامنه‌های جنوبی البرز و در محدوده‌ای کوهپایه‌ای شکل گرفته و فاصله آن تا مرکز تهران در منابع عمومی حدود ۳۵ کیلومتر ذکر می‌شود؛ زمان واقعی سفر به مبدأ، مقصد، ترافیک و وضعیت آزادراه تهران–پردیس بستگی دارد.</p>
+<p>ارتفاع نسبتاً زیاد و قرارگیری در دامنه کوهستان باعث می‌شود شرایط آب‌وهوایی پردیس با بخش‌های مرکزی تهران یکسان نباشد؛ زمستان‌ها معمولاً سردتر است و در انتخاب مصالح، پنجره، پوشش کف و پرده بهتر است به عایق‌بودن و کنترل نور توجه شود. پردیس در کنار بافت‌های مسکونی، بخش‌های آموزشی، پژوهشی و صنعتی نیز دارد؛ بنابراین همه فازها ماهیت یکسانی ندارند.</p>
+<p>نکته مهم این است که «شهر پردیس» را نباید با «شهرستان پردیس» یکی دانست. شهرستان، محدوده اداری بزرگ‌تری است و شهرهای دیگری مانند بومهن و نواحی پیرامونی را نیز در بر می‌گیرد؛ اما وقتی ساکنان از فازهای پردیس صحبت می‌کنند، معمولاً منظورشان فازهای شهر جدید پردیس است.</p>
+</section>
+
+<section id="phase-numbering">
+<h2>پردیس چند فاز دارد؟ چرا درباره تعداد فازها اختلاف دیده می‌شود؟</h2>
+<p>در معرفی‌های عمومی، نام فازهای شماره‌گذاری‌شده تا فاز ۱۲ دیده می‌شود؛ با این حال، عبارت «۱۲ فاز مسکونی» دقیق نیست. برخی فازها کاربری غالب مسکونی ندارند و برای فعالیت‌های آموزشی، فناوری یا صنعتی در نظر گرفته شده‌اند. از سوی دیگر، محدوده‌های توسعه‌ای و پروژه‌های در حال آماده‌سازی ممکن است در منابع مختلف با شیوه‌های متفاوت معرفی شوند.</p>
+<p>برای همین، بهتر است به‌جای فرض اینکه تمام فازها محله‌های مسکونی مشابهی هستند، کاربری غالب و موقعیت هر فاز را جداگانه بررسی کنیم. توضیحات زیر یک راهنمای شناخت عمومی است؛ جزئیات پروژه‌ها، نام مجتمع‌ها، خدمات فعال و وضعیت ساخت‌وساز ممکن است با گذشت زمان تغییر کند.</p>
+</section>
+
+<section id="phases">
+<h2>معرفی فازهای شهر پردیس؛ از فاز ۱ تا فاز ۱۲</h2>
+
+<h3>فاز ۱؛ از بخش‌های قدیمی‌تر و جاافتاده شهر</h3>
+<p>فاز ۱ از قدیمی‌ترین بخش‌های توسعه‌یافته پردیس به شمار می‌آید. بافت آن در مقایسه با بسیاری از پروژه‌های جدیدتر، سابقه سکونت طولانی‌تری دارد و ترکیبی از واحدهای مسکونی و خدمات محلی در آن دیده می‌شود. در ساختمان‌های قدیمی‌تر، سن بنا، وضعیت تأسیسات، آسانسور، پارکینگ و ابعاد پنجره‌ها را باید موردی بررسی کرد. هنگام سفارش پرده برای این واحدها، اندازه‌گیری دقیق هر پنجره اهمیت زیادی دارد؛ حتی پنجره‌های یک ساختمان هم ممکن است پس از بازسازی یکسان نباشند.</p>
+
+<h3>فاز ۲؛ محدوده‌ای با کاربری شهری و خدمات عمومی</h3>
+<p>فاز ۲ از بخش‌های شناخته‌شده شهر است و برخی مراکز اداری و مذهبی شهر در این محدوده قرار گرفته‌اند. در معرفی‌های عمومی، شهرداری و مسجد جامع پردیس از نشانه‌های شاخص این فاز ذکر می‌شوند. برای شناخت دقیق‌تر محل سکونت یا یک نشانی، بهتر است نام خیابان، میدان و مجتمع را در کنار شماره فاز بررسی کنید؛ شماره فاز به‌تنهایی نشانی کامل محسوب نمی‌شود.</p>
+
+<h3>فاز ۳؛ ترکیب سکونت و خدمات تجاری</h3>
+<p>فاز ۳ در شرق فاز ۱ قرار گرفته و در کنار ساختمان‌های مسکونی، بخش‌هایی با فعالیت تجاری و خدماتی دارد. در این فاز و محدوده‌های پیرامونی آن، نوع ساختمان‌ها و مجتمع‌ها یکسان نیست؛ بنابراین هنگام انتخاب خانه، فاصله تا خدمات روزمره، دسترسی ورودی ساختمان و وضعیت پارکینگ و مشاعات را جداگانه بسنجید. برای دکوراسیون نیز بهتر است مدل پرده با نورگیری واقعی و جهت پنجره هماهنگ شود.</p>
+
+<h3>فاز ۴؛ در بخش شرقی شهر و نزدیک بومهن</h3>
+<p>فاز ۴ در بخش شرقی پردیس قرار دارد و از نظر موقعیت به محدوده بومهن نزدیک است. اگر مقصد شما در این فاز است، هنگام مسیریابی حتماً نام مجتمع یا خیابان را هم وارد کنید؛ انتخاب صرفِ عبارت «فاز ۴ پردیس» ممکن است شما را به نقطه‌ای عمومی در همان محدوده برساند، نه ورودی دقیق ساختمان.</p>
+
+<h3>فاز ۵؛ محدوده‌ای با پروژه‌های مسکونی و بخش‌های شمالی و جنوبی</h3>
+<p>فاز ۵ در بخش غربی شهر و در محدوده شمالی آزادراه تهران–پردیس قرار دارد و در معرفی‌های عمومی به بخش‌های شمالی و جنوبی تقسیم می‌شود. بخشی از ساخت‌وسازهای آن با پروژه‌های مسکن مهر پیوند دارد. به دلیل تفاوت میان بلوک‌ها و مراحل ساخت، وضعیت مشاعات، آسانسور، پارکینگ، محوطه و دسترسی هر مجتمع را باید به‌صورت مستقل بررسی کرد.</p>
+
+<h3>فاز ۶؛ کاربری آموزشی، پژوهشی و فناوری</h3>
+<p>فاز ۶ در جنوب آزادراه تهران–پردیس قرار دارد و بیشتر با کاربری‌های آموزشی، پژوهشی و فناوری شناخته می‌شود. دانشگاه آزاد اسلامی و مجموعه‌های مرتبط با پارک فناوری پردیس از نام‌هایی هستند که در معرفی این محدوده مطرح می‌شوند. بنابراین نباید آن را مانند یک فاز مسکونی معمولی ارزیابی کرد؛ مقصدهای آموزشی و سازمانی ممکن است نشانی و ورودی اختصاصی داشته باشند.</p>
+
+<h3>فاز ۷؛ محدوده صنعتی و کارگاهی</h3>
+<p>فاز ۷ عمدتاً با فعالیت‌های صنعتی، تولیدی و کارگاهی شناخته می‌شود و بافت آن با محله‌های مسکونی تفاوت دارد. اگر برای مراجعه کاری یا ارسال کالا به این محدوده می‌روید، نام شرکت، کارگاه یا واحد صنعتی و نشانی دقیق آن را همراه داشته باشید. توصیف فاز ۷ به‌عنوان یک منطقه مسکونی، تصویر درستی از کاربری غالب آن ارائه نمی‌کند.</p>
+
+<h3>فاز ۸؛ محدوده مسکونی شناخته‌شده در جنوب آزادراه</h3>
+<p>فاز ۸ که در برخی معرفی‌ها با نام «دره بهشت» نیز شناخته می‌شود، در جنوب آزادراه تهران–پردیس قرار دارد و بخش‌هایی از آن شامل مجتمع‌های مسکونی چندطبقه است. در انتخاب خانه در این محدوده، علاوه بر متراژ، به ارتفاع طبقه، جهت پنجره، فاصله ساختمان‌های روبه‌رو و میزان نور طبیعی توجه کنید. این عوامل در انتخاب پرده پذیرایی و اتاق خواب اثر مستقیم دارند.</p>
+
+<h3>فاز ۹؛ پروژه‌های مسکونی در بخش غربی</h3>
+<p>فاز ۹ در بخش غربی فاز ۵ و در محدوده توسعه مسکونی شهر قرار دارد. پروژه‌ها و بلوک‌های مختلف این محدوده ممکن است از نظر زمان ساخت، تکمیل محوطه و امکانات مشترک با یکدیگر تفاوت داشته باشند. پیش از اجاره یا خرید، وضعیت واقعی همان بلوک را بررسی کنید و اطلاعات کلی یک پروژه را به تمام ساختمان‌های فاز تعمیم ندهید.</p>
+
+<h3>فاز ۱۰؛ در شمال فاز ۴ و مجاورت بومهن</h3>
+<p>فاز ۱۰ در بخش شمالی فاز ۴ و در محدوده شمال‌شرقی شهر معرفی می‌شود. به دلیل نزدیکی جغرافیایی به بومهن، در جست‌وجوی مسیر و خدمات باید دقت کرد که مقصد در محدوده شهر پردیس است یا در محدوده شهر بومهن؛ این دو نام گاهی در آدرس‌های غیررسمی به‌جای یکدیگر به کار می‌روند، اما از نظر تقسیمات شهری یکسان نیستند.</p>
+
+<h3>فاز ۱۱؛ مجتمع‌های مسکونی پرتراکم و نشانی فروشگاه بامدار</h3>
+<p>فاز ۱۱ در بخش شمالی آزادراه تهران–پردیس قرار دارد و به‌ویژه با مجتمع‌های مسکونی بلندمرتبه شناخته می‌شود. در این محدوده، بلوک، زون و ورودی ساختمان می‌تواند برای پیدا کردن نشانی دقیق ضروری باشد. برای نصب تجهیزات داخلی مانند ریل پرده نیز جنس دیوار یا سقف، ارتفاع پنجره، محل عبور تأسیسات و دسترسی ایمن باید پیش از اجرا بررسی شود.</p>
+<p>پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول قرار دارد. برای دریافت اطلاعات درباره مدل‌ها و هماهنگی سفارش، می‌توانید با فروشگاه تماس بگیرید یا موقعیت آن را در بلد مشاهده کنید.</p>
+
+<h3>فاز ۱۲؛ محدوده توسعه‌ای در نزدیکی واصفجان</h3>
+<p>فاز ۱۲ در معرفی‌های توسعه شهری، در نزدیکی روستای واصفجان و در شمال‌شرق پردیس جانمایی شده است. این محدوده در مقایسه با فازهای قدیمی‌تر، ماهیت توسعه‌ای و مراحل آماده‌سازی و اجرای متفاوتی دارد. از آنجا که وضعیت زیرساخت، دسترسی و تحویل پروژه‌ها ممکن است تغییر کند، برای تصمیم‌گیری درباره خرید یا سکونت باید آخرین اطلاعیه‌های شرکت عمران شهر جدید پردیس و بازدید میدانی را ملاک قرار داد؛ اطلاعات قدیمی را نباید به‌عنوان وضعیت قطعی امروز در نظر گرفت.</p>
+</section>
+
+<section id="access">
+<h2>دسترسی و رفت‌وآمد در پردیس</h2>
+<p>آزادراه تهران–پردیس محور مهم ارتباطی شهر با تهران است و مسیرهای ارتباطی داخلی، ورودی مجتمع‌ها و راه‌های دسترسی میان فازها در تجربه رفت‌وآمد روزانه نقش دارند. زمان سفر ثابت نیست و به ساعت حرکت، ترافیک، شرایط جوی و محل دقیق مبدأ و مقصد بستگی دارد. برای مراجعه به یک واحد مسکونی، مرکز خدماتی یا فروشگاه، آدرس کامل و نشانی نقشه را با هم تطبیق دهید.</p>
+<ul>
+<li>شماره فاز را همراه نام خیابان، میدان، مجتمع یا بلوک جست‌وجو کنید.</li>
+<li>برای ساختمان‌های بزرگ، شماره زون و ورودی را از میزبان یا مدیریت مجتمع بپرسید.</li>
+<li>در روزهای برفی یا بارانی، شرایط مسیرهای شیب‌دار و زمان سفر را در نظر بگیرید.</li>
+<li>برای مراجعه به محدوده‌های صنعتی و آموزشی، نام دقیق مجموعه مقصد را وارد کنید.</li>
+</ul>
+</section>
+
+<section id="living">
+<h2>نکات کاربردی برای انتخاب خانه، پرده و دکوراسیون در فازهای پردیس</h2>
+<p>تفاوت فازها فقط به موقعیت جغرافیایی محدود نمی‌شود. سن ساختمان، نوع پنجره، ارتفاع طبقه، تراکم بلوک‌ها، جهت نورگیری و میزان دید ساختمان‌های روبه‌رو در هر واحد می‌تواند متفاوت باشد. بنابراین انتخاب پرده را بهتر است بر اساس ویژگی واقعی خانه انجام دهید، نه فقط نام فاز.</p>
+<h3>۱. اندازه‌گیری دقیق پنجره</h3>
+<p>عرض و ارتفاع پنجره، فاصله تا سقف، محل نصب ریل و فضای کنار پنجره را اندازه بگیرید. در پنجره‌های سرتاسری یا مرتفع مجتمع‌های بلند، خطای چند سانتی‌متری می‌تواند روی چین پرده و عملکرد باز و بسته شدن آن اثر بگذارد.</p>
+<h3>۲. کنترل نور و حفظ حریم خصوصی</h3>
+<p>در واحدهایی که ساختمان روبه‌رو نزدیک است، پرده‌های دو لایه یا ترکیب تور و پارچه ضخیم می‌تواند امکان تنظیم نور و دید را بهتر کند. برای اتاق خواب، میزان تاریکی موردنیاز را در نظر بگیرید؛ برای پذیرایی، هماهنگی رنگ و بافت پرده با نور روز و مبلمان اهمیت بیشتری دارد.</p>
+<h3>۳. توجه به سرما و عایق پنجره</h3>
+<p>با توجه به شرایط کوهپایه‌ای و زمستان‌های سردتر پردیس، در پنجره‌هایی که نفوذ هوای سرد دارند، انتخاب پارچه مناسب و نصب درست می‌تواند به بهبود آسایش کمک کند؛ البته پرده جایگزین پنجره استاندارد یا عایق‌کاری اصولی نیست. ابتدا درزها و وضعیت پنجره را بررسی کنید.</p>
+<h3>۴. انتخاب ریل و شیوه نصب متناسب با ساختمان</h3>
+<p>نوع سقف، جنس دیوار، وزن پرده و محل عبور سیم یا لوله باید پیش از سوراخ‌کاری مشخص شود. در ساختمان‌های بلندمرتبه و پنجره‌های بزرگ، استفاده از ریل متناسب با وزن پرده و نصب ایمن اهمیت بیشتری دارد.</p>
+<h3>۵. نگهداری و شست‌وشوی متناسب با جنس پارچه</h3>
+<p>روش شست‌وشو برای همه پارچه‌ها یکسان نیست. برچسب مراقبت، نوع آستر، آلودگی و ظرافت بافت را بررسی کنید و از شست‌وشوی پرخطر پارچه‌های حساس بدون شناخت جنس آن‌ها خودداری کنید.</p>
+<p>برای جزئیات بیشتر می‌توانید راهنمای <a href="buying-guide.html">خرید و انتخاب پرده</a>، <a href="installation.html">اندازه‌گیری و نصب پرده</a>، <a href="cleaning.html">شست‌وشوی پرده</a> و <a href="pricing-guide.html">عوامل مؤثر بر قیمت پرده در پردیس</a> را بخوانید.</p>
+</section>
+
+<section id="faq">
+<h2>پرسش‌های متداول درباره فازهای پردیس</h2>
+<h3>آیا همه فازهای پردیس مسکونی هستند؟</h3>
+<p>خیر. فازهای ۶ و ۷ به‌ترتیب بیشتر با کاربری آموزشی، پژوهشی و فناوری و کاربری صنعتی و کارگاهی شناخته می‌شوند. کاربری غالب سایر فازها عمدتاً مسکونی است، هرچند در آن‌ها خدمات و فعالیت‌های تجاری نیز وجود دارد.</p>
+<h3>قدیمی‌ترین فاز پردیس کدام است؟</h3>
+<p>فاز ۱ از قدیمی‌ترین بخش‌های توسعه‌یافته شهر پردیس به شمار می‌آید.</p>
+<h3>فاز ۱۱ پردیس کجاست؟</h3>
+<p>فاز ۱۱ در بخش شمالی آزادراه تهران–پردیس قرار دارد و با مجتمع‌های مسکونی بلندمرتبه شناخته می‌شود. برای یافتن یک بلوک مشخص، شماره زون و ورودی را نیز لازم دارید.</p>
+<h3>فاز ۱۲ پردیس ساخته شده و آماده سکونت است؟</h3>
+<p>فاز ۱۲ به‌عنوان محدوده توسعه‌ای معرفی شده است؛ اما وضعیت آماده‌سازی، زیرساخت و تحویل هر پروژه باید از آخرین اطلاعیه‌های رسمی و بازدید میدانی بررسی شود. نمی‌توان وضعیت همه قطعات را یکسان دانست.</p>
+<h3>برای انتخاب پرده در پردیس چه چیزی از همه مهم‌تر است؟</h3>
+<p>اندازه دقیق پنجره، جهت نورگیری، ارتفاع سقف، جنس محل نصب ریل و نیاز به حفظ حریم خصوصی از مهم‌ترین عوامل هستند. نام فاز به‌تنهایی برای انتخاب مدل و اندازه پرده کافی نیست.</p>
+<h3>پرده‌سرای بامدار در کدام فاز قرار دارد؟</h3>
+<p>پرده‌سرای بامدار در فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول قرار دارد. برای راهنمایی و هماهنگی می‌توانید با شماره ۰۹۱۰۲۱۹۳۰۹۰ تماس بگیرید.</p>
+</section>
+
+<section class="business-cta" aria-labelledby="bamdar-cta-heading">
+<h2 id="bamdar-cta-heading">راهنمای انتخاب پرده برای خانه شما در پردیس</h2>
+<p>اگر در یکی از فازهای پردیس زندگی می‌کنید و برای انتخاب مدل، پارچه، اندازه یا ریل پرده به راهنمایی نیاز دارید، با پرده‌سرای بامدار تماس بگیرید و پیش از سفارش درباره جزئیات کار هماهنگ کنید.</p>
+<p><strong>نشانی:</strong> پردیس، فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول</p>
+<p><a href="tel:+989102193090">تماس: ۰۹۱۰۲۱۹۳۰۹۰</a></p>
+<p><a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مشاهده موقعیت پرده‌سرای بامدار در بلد</a></p>
+</section>
+
+<section class="sources" aria-label="منابع و مطالعه بیشتر">
+<h2>منابع و مطالعه بیشتر</h2>
+<ul>
+<li><a href="https://wikijoo.ir/index.php/پردیس،_شهر" target="_blank" rel="noopener noreferrer">مدخل شهر پردیس در دانشنامه آزاد پارسی ویکی‌جو</a>؛ برای موقعیت و معرفی کاربری عمومی فازها.</li>
+<li><a href="https://pardis.ntdc.ir/" target="_blank" rel="noopener noreferrer">پایگاه اطلاع‌رسانی شرکت عمران شهر جدید پردیس</a>؛ برای پیگیری اطلاعیه‌ها و آخرین وضعیت پروژه‌های توسعه شهری.</li>
+<li><a href="https://www.irna.ir/news/83661672/" target="_blank" rel="noopener noreferrer">خبرگزاری ایرنا؛ گزارش بهره‌برداری از واحدهای مسکن مهر پردیس</a>.</li>
+</ul>
+<p class="source-note">این مطلب راهنمای عمومی شناخت شهر است، نه نقشه ثبتی یا اعلامیه رسمی کاربری زمین. برای تصمیم‌های ملکی، اداری و بررسی وضعیت ساخت‌وساز، اسناد و اطلاعیه‌های رسمی و بازدید از محل را ملاک قرار دهید.</p>
+</section>
+</article>
+"""
+
+faq_items = [
+    ("آیا همه فازهای پردیس مسکونی هستند؟", "خیر. فازهای ۶ و ۷ به‌ترتیب بیشتر با کاربری آموزشی، پژوهشی و فناوری و کاربری صنعتی و کارگاهی شناخته می‌شوند."),
+    ("قدیمی‌ترین فاز پردیس کدام است؟", "فاز ۱ از قدیمی‌ترین بخش‌های توسعه‌یافته شهر پردیس به شمار می‌آید."),
+    ("فاز ۱۱ پردیس کجاست؟", "فاز ۱۱ در بخش شمالی آزادراه تهران–پردیس قرار دارد و با مجتمع‌های مسکونی بلندمرتبه شناخته می‌شود."),
+    ("فاز ۱۲ پردیس ساخته شده و آماده سکونت است؟", "فاز ۱۲ به‌عنوان محدوده توسعه‌ای معرفی شده است؛ وضعیت آماده‌سازی و تحویل هر پروژه باید از اطلاعیه‌های رسمی بررسی شود."),
+    ("پرده‌سرای بامدار در کدام فاز قرار دارد؟", "پرده‌سرای بامدار در فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول قرار دارد.")
+]
+graph = [
+    {
+        "@context": "https://schema.org",
+        "@type": "Article",
+        "headline": "راهنمای کامل شهر پردیس و معرفی فازهای ۱ تا ۱۲",
+        "description": description,
+        "inLanguage": "fa-IR",
+        "mainEntityOfPage": CANONICAL,
+        "author": {"@type": "Organization", "name": "مجله تخصصی پرده بامدار"},
+        "publisher": {"@type": "Organization", "name": "مجله تخصصی پرده بامدار", "url": "https://bamdarparde.ir/"},
+        "datePublished": TODAY,
+        "dateModified": TODAY,
+        "articleSection": "راهنمای شهر پردیس",
+        "keywords": ["شهر پردیس", "فازهای پردیس", "فاز ۱۱ پردیس", "فازهای ۱ تا ۱۲ پردیس", "دکوراسیون در پردیس"]
+    },
+    {
+        "@context": "https://schema.org",
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "خانه", "item": "https://bamdarparde.ir/"},
+            {"@type": "ListItem", "position": 2, "name": "مجله پرده بامدار", "item": "https://bamdarparde.ir/articles/"},
+            {"@type": "ListItem", "position": 3, "name": "راهنمای شهر پردیس و فازها", "item": CANONICAL}
+        ]
+    },
+    {
+        "@context": "https://schema.org",
+        "@type": "FAQPage",
+        "mainEntity": [
+            {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}}
+            for q, a in faq_items
+        ]
+    }
+]
+jsonld = "\n".join('<script type="application/ld+json">' + json.dumps(item, ensure_ascii=False) + '</script>' for item in graph)
+
+html = f"""<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{title}</title>
+<meta name="description" content="{description}">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<link rel="canonical" href="{CANONICAL}">
+<meta property="og:type" content="article">
+<meta property="og:locale" content="fa_IR">
+<meta property="og:title" content="{title}">
+<meta property="og:description" content="{description}">
+<meta property="og:url" content="{CANONICAL}">
+<meta name="twitter:card" content="summary">
+{jsonld}
+<style>
+:root{{color-scheme:light;--ink:#183c39;--gold:#bd9140;--paper:#fffefa;--line:#e7e2d7;--muted:#65716c}}
+*{{box-sizing:border-box}}html{{scroll-behavior:smooth;scroll-padding-top:18px}}
+body{{margin:0;background:#f7f5ef;color:#26332f;font-family:Tahoma,Arial,sans-serif;line-height:2}}
+main{{max-width:980px;margin:0 auto;padding:18px 14px 40px}}
+.pardis-city-guide{{background:#fff;border:1px solid var(--line);border-radius:18px;padding:clamp(18px,4vw,42px);box-shadow:0 8px 28px rgba(24,60,57,.05)}}
+h1,h2,h3{{color:var(--ink);line-height:1.75}}h1{{font-size:clamp(25px,4vw,36px);margin:8px 0}}h2{{font-size:clamp(21px,3vw,27px);margin-top:36px;border-bottom:1px solid var(--line);padding-bottom:8px}}h3{{font-size:19px;margin:25px 0 4px}}
+p,li{{font-size:16px}}a{{color:#17665b;text-decoration:underline;text-underline-offset:3px}}a:focus-visible{{outline:3px solid var(--gold);outline-offset:3px}}
+.eyebrow,.updated,.source-note{{color:var(--muted);font-size:13px}}.lead{{font-size:18px;color:#42524c}}.article-toc{{background:#f7f3e9;border:1px solid var(--line);border-radius:14px;padding:16px 22px;margin:25px 0}}.article-toc ul{{columns:2;padding-right:20px;margin-bottom:0}}.article-toc li{{break-inside:avoid}}.business-cta{{background:#f7f3e9;border:1px solid #e8ddc6;border-radius:14px;padding:18px 22px;margin-top:35px}}.sources{{margin-top:30px;padding-top:10px;border-top:1px solid var(--line)}}.sources li{{margin:8px 0}}footer{{max-width:980px;margin:20px auto;padding:0 16px 30px;text-align:center}}@media(max-width:600px){{main{{padding:8px}}.pardis-city-guide{{padding:18px 15px;border-radius:12px}}.article-toc ul{{columns:1}}p,li{{font-size:15px}}}}
+</style>
+</head>
+<body>
+<main>
+{body}
+</main>
+<footer><a href="../index.html">بازگشت به صفحه اصلی پرده بامدار</a></footer>
+</body>
+</html>
+"""
+ARTICLE_PATH.write_text(html, encoding="utf-8")
+
+# Add a prominent but lightweight homepage link without changing the existing gallery.
+home_path = SITE_DIR / "index.html"
+home = home_path.read_text(encoding="utf-8")
+home_link = '<section id="pardis-city-guide-link" aria-labelledby="pardis-city-guide-heading" style="max-width:1040px;margin:24px auto;padding:18px 20px;border:1px solid #e7e2d7;border-radius:16px;background:#f7f3e9;direction:rtl;text-align:right;line-height:2"><h2 id="pardis-city-guide-heading" style="color:#183c39;font-size:21px;margin:0 0 8px">راهنمای جامع شهر پردیس و فازهای آن</h2><p style="margin:0 0 8px">با موقعیت فازهای ۱ تا ۱۲، تفاوت مناطق مسکونی و صنعتی و نکات زندگی و دکوراسیون در پردیس آشنا شوید.</p><a href="articles/pardis-city-phases.html">مطالعه راهنمای کامل فازهای پردیس</a></section>'
+if 'id="pardis-city-guide-link"' not in home:
+    match = re.search(r"</main\s*>", home, flags=re.I)
+    if match:
+        home = home[:match.start()] + home_link + "\n" + home[match.start():]
+    else:
+        match = re.search(r"</body\s*>", home, flags=re.I)
+        if not match:
+            raise SystemExit("Could not find a safe homepage insertion point.")
+        home = home[:match.start()] + home_link + "\n" + home[match.start():]
+    home_path.write_text(home, encoding="utf-8")
+
+# Add contextual internal links from every editorial and service page.
+targets = list(ARTICLE_DIR.glob("*.html")) + list((SITE_DIR / "services").glob("*.html"))
+for page in targets:
+    if page.resolve() == ARTICLE_PATH.resolve():
+        continue
+    source = page.read_text(encoding="utf-8")
+    relative = Path(__import__("os").path.relpath(ARTICLE_PATH, page.parent)).as_posix()
+    anchor = f'<li><a href="{relative}">راهنمای شهر پردیس و معرفی فازهای آن</a></li>'
+    if relative in source:
+        continue
+    related = re.search(r"<nav\b[^>]*(?:related|مطالب)[^>]*>[\s\S]*?</nav>", source, flags=re.I)
+    if related:
+        ul_end = re.search(r"</ul\s*>", source[related.start():related.end()], flags=re.I)
+        if ul_end:
+            insert_at = related.start() + ul_end.start()
+            source = source[:insert_at] + anchor + source[insert_at:]
+        else:
+            source = source[:related.end()] + '<nav class="related"><ul>' + anchor + '</ul></nav>' + source[related.end():]
+    else:
+        block = '<nav class="related-articles" aria-label="مطالب مرتبط با شهر پردیس"><h2>راهنمای مرتبط</h2><ul>' + anchor + '</ul></nav>'
+        footer_match = re.search(r"<footer\b", source, flags=re.I)
+        insert_at = footer_match.start() if footer_match else re.search(r"</body\s*>", source, flags=re.I).start()
+        source = source[:insert_at] + block + "\n" + source[insert_at:]
+    page.write_text(source, encoding="utf-8")
+
+# Register the canonical page in the existing XML sitemap exactly once.
+tree = ET.parse(SITE_DIR / "sitemap.xml")
+root = tree.getroot()
+ns = root.tag.split("}")[0] + "}" if "}" in root.tag else ""
+loc_tag, url_tag = ns + "loc", ns + "url"
+existing = {node.text.strip() for node in root.iter(loc_tag) if node.text}
+if CANONICAL not in existing:
+    node = ET.SubElement(root, url_tag)
+    ET.SubElement(node, loc_tag).text = CANONICAL
+    ET.SubElement(node, ns + "lastmod").text = TODAY
+tree.write(SITE_DIR / "sitemap.xml", encoding="utf-8", xml_declaration=True)
+
+# Validate SEO essentials, structured data, internal links and sitemap inclusion.
+check = ARTICLE_PATH.read_text(encoding="utf-8")
+if check.count("<h1") != 1 or title not in check or CANONICAL not in check:
+    raise SystemExit("Pardis guide title, H1 or canonical validation failed.")
+if len(re.findall(r"<h3\b", check)) < 17:
+    raise SystemExit("Pardis guide is missing phase-by-phase or FAQ sections.")
+for phase in range(1, 13):
+    if not re.search(rf"فاز\s*{phase}(?!\d)", check):
+        raise SystemExit(f"Pardis guide is missing phase {phase}.")
+for phrase in ("application/ld+json", "Article", "BreadcrumbList", "FAQPage"):
+    if phrase not in check:
+        raise SystemExit(f"Pardis guide structured data missing: {phrase}")
+for item in re.findall(r'<script type="application/ld\+json">(.*?)</script>', check, flags=re.S):
+    json.loads(item)
+if 'articles/pardis-city-phases.html' not in home_path.read_text(encoding="utf-8"):
+    raise SystemExit("Homepage link to Pardis guide is missing.")
+sitemap_urls = {node.text.strip() for node in ET.parse(SITE_DIR / "sitemap.xml").getroot().iter(loc_tag) if node.text}
+if CANONICAL not in sitemap_urls:
+    raise SystemExit("Pardis guide URL is missing from sitemap.")
+for page in list(ARTICLE_DIR.glob("*.html")) + list((SITE_DIR / "services").glob("*.html")):
+    if page.resolve() != ARTICLE_PATH.resolve() and page.exists():
+        relative = Path(__import__("os").path.relpath(ARTICLE_PATH, page.parent)).as_posix()
+        if relative not in page.read_text(encoding="utf-8"):
+            raise SystemExit(f"Internal link to Pardis guide missing in {page.name}")
+print("Pardis city guide validated: 12 phases, responsive article, Article/BreadcrumbList/FAQPage JSON-LD, homepage link, contextual links and sitemap.")
