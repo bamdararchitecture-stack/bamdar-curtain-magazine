@@ -17,7 +17,6 @@ jobs:
           python - <<'PY'
           import zipfile, re, hashlib, json
           from collections import defaultdict
-          from pathlib import Path
           from io import BytesIO
           from PIL import Image
           from bs4 import BeautifulSoup
@@ -34,34 +33,37 @@ jobs:
               if not index_name:
                   raise SystemExit("Homepage index.html missing from canonical archive")
               root_prefix = index_name[:-len("index.html")]
-              homepage_bytes = z.read(index_name)
-          homepage_text = homepage_bytes.decode("utf-8", errors="replace")
-          soup = BeautifulSoup(homepage_text, "html.parser")
-          grid = soup.select_one("#galleryGrid")
-          if grid is None:
-              raise SystemExit("Homepage #galleryGrid not found")
-          # The homepage has 12 server-rendered cards plus 4 gallery entries
-          # inserted by its JavaScript. Collect image paths from both HTML and
-          # inline scripts, not only <img> tags present before JS executes.
-          path_pattern = re.compile(
-              r"""(?:/|\\b)assets/gallery/[^"'\\s<>\\)\\],;]+\\.(?:webp|png|jpe?g|avif)(?:\\?[^"'\\s<>]*)?""",
-              re.I,
-          )
-          refs = set(path_pattern.findall(homepage_text))
-          for img in grid.find_all("img"):
-              for attr in ("src", "data-src", "data-lazy-src", "data-original"):
-                  value = img.get(attr)
-                  if value and "/assets/gallery/" in value:
-                      refs.add(value.split("?", 1)[0])
-          refs = sorted({ref.split("?", 1)[0] for ref in refs})
-          report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
-              report["installation"] = sorted(n for n in names
+              homepage_text = z.read(index_name).decode("utf-8", errors="replace")
+              soup = BeautifulSoup(homepage_text, "html.parser")
+              grid = soup.select_one("#galleryGrid")
+              if grid is None:
+                  raise SystemExit("Homepage #galleryGrid not found")
+
+              # Include both server-rendered cards and image paths declared in
+              # inline JavaScript for the four dynamically inserted gallery cards.
+              path_pattern = re.compile(
+                  r"""(?:/|\b)assets/gallery/[^"'\s<>\)\],;]+\.(?:webp|png|jpe?g|avif)(?:\?[^"'\s<>]*)?""",
+                  re.I,
+              )
+              refs = set(path_pattern.findall(homepage_text))
+              for img in grid.find_all("img"):
+                  for attr in ("src", "data-src", "data-lazy-src", "data-original"):
+                      value = img.get(attr)
+                      if value and "/assets/gallery/" in value:
+                          refs.add(value.split("?", 1)[0])
+              refs = sorted({ref.split("?", 1)[0] for ref in refs})
+              report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
+              report["installation"] = sorted(
+                  n for n in names
                   if root_prefix + "assets/installation/" in n
-                  and re.search(r"\.(webp|png|jpe?g|avif)$", n, re.I))
+                  and re.search(r"\.(webp|png|jpe?g|avif)$", n, re.I)
+              )
+
               if len(report["gallery"]) != 16:
                   raise SystemExit(f"Expected 16 active homepage gallery images; found {len(report['gallery'])}")
               if len(report["installation"]) != 100:
                   raise SystemExit(f"Expected 100 installation images; found {len(report['installation'])}")
+
               exact = defaultdict(list)
               hashes = {}
               for name in report["gallery"] + report["installation"]:
@@ -84,6 +86,7 @@ jobs:
                       if hashes[a] - hashes[b] <= 4:
                           report["visual_duplicate_pairs"].append(
                               {"a": a, "b": b, "distance": int(hashes[a] - hashes[b])})
+
           report["counts"] = {"active_gallery": len(report["gallery"]),
                               "installation": len(report["installation"]),
                               "audited_total": len(report["gallery"]) + len(report["installation"])}
@@ -96,7 +99,7 @@ jobs:
           if len(report["installation"]) != 100: errors.append("Expected 100 installation images")
           if report["invalid_images"]: errors.append("One or more active images are missing or unreadable")
           if report["exact_duplicates"]: errors.append("Exact duplicate active image files found")
-          if errors: raise SystemExit("\\n".join(errors))
+          if errors: raise SystemExit("\n".join(errors))
           print("STRICT_IMAGE_QUALITY_AUDIT=PASS")
           PY
       - name: Save audit report
