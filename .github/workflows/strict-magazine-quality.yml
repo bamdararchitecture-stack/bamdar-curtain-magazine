@@ -34,13 +34,27 @@ jobs:
               if not index_name:
                   raise SystemExit("Homepage index.html missing from canonical archive")
               root_prefix = index_name[:-len("index.html")]
-              soup = BeautifulSoup(z.read(index_name), "html.parser")
-              grid = soup.select_one("#galleryGrid")
-              if grid is None:
-                  raise SystemExit("Homepage #galleryGrid not found")
-              refs = sorted({img.get("src") for img in grid.find_all("img")
-                             if img.get("src") and img.get("src").startswith("/assets/gallery/")})
-              report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
+              homepage_bytes = z.read(index_name)
+          homepage_text = homepage_bytes.decode("utf-8", errors="replace")
+          soup = BeautifulSoup(homepage_text, "html.parser")
+          grid = soup.select_one("#galleryGrid")
+          if grid is None:
+              raise SystemExit("Homepage #galleryGrid not found")
+          # The homepage has 12 server-rendered cards plus 4 gallery entries
+          # inserted by its JavaScript. Collect image paths from both HTML and
+          # inline scripts, not only <img> tags present before JS executes.
+          path_pattern = re.compile(
+              r"""(?:/|\\b)assets/gallery/[^"'\\s<>\\)\\],;]+\\.(?:webp|png|jpe?g|avif)(?:\\?[^"'\\s<>]*)?""",
+              re.I,
+          )
+          refs = set(path_pattern.findall(homepage_text))
+          for img in grid.find_all("img"):
+              for attr in ("src", "data-src", "data-lazy-src", "data-original"):
+                  value = img.get(attr)
+                  if value and "/assets/gallery/" in value:
+                      refs.add(value.split("?", 1)[0])
+          refs = sorted({ref.split("?", 1)[0] for ref in refs})
+          report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
               report["installation"] = sorted(n for n in names
                   if root_prefix + "assets/installation/" in n
                   and re.search(r"\.(webp|png|jpe?g|avif)$", n, re.I))
