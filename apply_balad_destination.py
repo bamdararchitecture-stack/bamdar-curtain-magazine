@@ -963,11 +963,11 @@ if section_start >= 0:
         raise SystemExit("Existing homepage local SEO section is not closed.")
     homepage_local_html = homepage_local_html[:section_start] + local_section + homepage_local_html[section_end + len("</section>"):]
 else:
-    insertion = re.search(r"</main\\s*>", homepage_local_html, re.I)
+    insertion = re.search(r"</main\s*>", homepage_local_html, re.I)
     if insertion:
         homepage_local_html = homepage_local_html[:insertion.start()] + local_section + homepage_local_html[insertion.start():]
     else:
-        body_end = re.search(r"</body\\s*>", homepage_local_html, re.I)
+        body_end = re.search(r"</body\s*>", homepage_local_html, re.I)
         if not body_end:
             raise SystemExit("Homepage insertion point not found.")
         homepage_local_html = homepage_local_html[:body_end.start()] + local_section + homepage_local_html[body_end.start():]
