@@ -956,9 +956,12 @@ local_section = """
   <p><a href="tel:+989102193090">تماس برای راهنمایی و سفارش: ۰۹۱۰۲۱۹۳۰۹۰</a> · <a href="https://balad.ir/p/3rrlpNqnpZBqeM" target="_blank" rel="noopener noreferrer">مسیریابی به فروشگاه در بلد</a></p>
 </section>
 """
-existing_local_section = re.compile(r'<section\\b(?=[^>]*\\bid=["\\']bamdar-pardis-local-seo["\\'])[^>]*>.*?</section\\s*>', re.I | re.S)
-if existing_local_section.search(homepage_local_html):
-    homepage_local_html = existing_local_section.sub(lambda _match: local_section, homepage_local_html, count=1)
+section_start = homepage_local_html.find('<section id="bamdar-pardis-local-seo"')
+if section_start >= 0:
+    section_end = homepage_local_html.find("</section>", section_start)
+    if section_end < 0:
+        raise SystemExit("Existing homepage local SEO section is not closed.")
+    homepage_local_html = homepage_local_html[:section_start] + local_section + homepage_local_html[section_end + len("</section>"):]
 else:
     insertion = re.search(r"</main\\s*>", homepage_local_html, re.I)
     if insertion:
