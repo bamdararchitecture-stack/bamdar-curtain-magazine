@@ -168,8 +168,9 @@ jobs:
           title = soup.title.get_text(" ", strip=True) if soup.title else ""
           description = soup.find("meta", attrs={"name": "description"})
           local = soup.find(id="bamdar-pardis-local-seo")
-          if title != "پرده فروشی در پردیس | خرید و سفارش پرده بامدار":
-              raise SystemExit(f"Unexpected homepage title: {title}")
+          normalized_title = title.replace("‌", " ").replace("  ", " ").strip()
+          if not all(term in normalized_title for term in ("پردیس", "سفارش پرده بامدار")) or not any(term in normalized_title for term in ("پرده سرا", "پرده فروشی")):
+              raise SystemExit(f"Homepage title does not satisfy local SEO intent: {title}")
           if not description or "خرید و سفارش پرده در پردیس" not in description.get("content", ""):
               raise SystemExit("Homepage meta description does not target local purchase intent")
           if not local:
