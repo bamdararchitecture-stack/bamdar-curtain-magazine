@@ -88,6 +88,8 @@ jobs:
                   for hit in path_pattern.findall(body):
                       broad_hits.add(hit.split("?", 1)[0])
               print("DIAG_BROAD_ARCHIVE_MATCHES:", sorted(broad_hits))
+              print("DIAG_GALLERY_ASSET_FILES:", sorted(n for n in names if root_prefix + "assets/gallery/" in n and re.search(r"\\.(webp|png|jpe?g|avif)$", n, re.I)))
+              print("DIAG_GALLERY_GRID_IMAGE_TAGS:", [str(img)[:500] for img in grid.find_all("img")])
               report["gallery"] = [root_prefix + ref.lstrip("/") for ref in refs]
               report["installation"] = sorted(
                   n for n in names
