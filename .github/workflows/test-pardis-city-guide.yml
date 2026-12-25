@@ -1,0 +1,58 @@
+name: Validate Pardis city guide
+
+on:
+  pull_request:
+    paths:
+      - add_pardis_city_guide.py
+      - apply_balad_destination.py
+      - .github/workflows/test-pardis-city-guide.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate Python syntax
+        run: python -m py_compile add_pardis_city_guide.py apply_balad_destination.py
+      - name: Build against a clean fixture and validate the generated article
+        shell: bash
+        run: |
+          mkdir -p public/bamdar-curtain-magazine/articles public/bamdar-curtain-magazine/services
+          cat > public/bamdar-curtain-magazine/index.html <<'HTML'
+          <!doctype html><html lang="fa" dir="rtl"><body><main><h1>پرده بامدار</h1></main></body></html>
+          HTML
+          cat > public/bamdar-curtain-magazine/sitemap.xml <<'XML'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+            <url><loc>https://bamdarparde.ir/</loc></url>
+          </urlset>
+          XML
+          for page in buying-guide installation cleaning pricing-guide; do
+            printf '<!doctype html><html lang="fa" dir="rtl"><body><main><h1>%s</h1><nav class="related"><ul><li><a href="index.html">خانه</a></li></ul></nav></main><footer></footer></body></html>' "$page" > "public/bamdar-curtain-magazine/articles/$page.html"
+          done
+          for page in installation-pardis curtain-washing-pardis; do
+            printf '<!doctype html><html lang="fa" dir="rtl"><body><main><h1>%s</h1></main><footer></footer></body></html>' "$page" > "public/bamdar-curtain-magazine/services/$page.html"
+          done
+          python add_pardis_city_guide.py
+          python - <<'PY'
+          from pathlib import Path
+          import json, re, xml.etree.ElementTree as ET
+          root = Path("public/bamdar-curtain-magazine")
+          article = (root / "articles/pardis-city-phases.html").read_text(encoding="utf-8")
+          assert article.count("<h1") == 1
+          assert all(f"فاز {d}" in article for d in "۱۲۳۴۵۶۷۸۹")
+          assert "فاز ۱۰" in article and "فاز ۱۱" in article and "فاز ۱۲" in article
+          blocks = re.findall(r'<script type="application/ld\+json">(.*?)</script>', article, re.S)
+          assert len(blocks) == 3
+          for block in blocks:
+              json.loads(block)
+          assert 'articles/pardis-city-phases.html' in (root / "index.html").read_text(encoding="utf-8")
+          assert all("../articles/pardis-city-phases.html" in p.read_text(encoding="utf-8") for p in (root / "services").glob("*.html"))
+          urls = [e.text for e in ET.parse(root / "sitemap.xml").getroot().iter() if e.tag.endswith("loc")]
+          assert urls.count("https://bamdarparde.ir/articles/pardis-city-phases.html") == 1
+          print("Fixture validation passed.")
+          PY

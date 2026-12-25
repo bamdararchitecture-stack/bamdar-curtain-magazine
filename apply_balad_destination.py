@@ -1108,3 +1108,9 @@ if not topic_builder.is_file():
 # Install the topic builder's declared runtime dependency before importing it.
 subprocess.run([sys.executable, "-m", "pip", "install", "beautifulsoup4"], check=True)
 subprocess.run([sys.executable, str(topic_builder)], check=True)
+
+# Add the comprehensive local guide to Pardis and its numbered phases.
+pardis_builder = Path("add_pardis_city_guide.py")
+if not pardis_builder.is_file():
+    raise SystemExit("Required Pardis city guide builder is missing: add_pardis_city_guide.py")
+subprocess.run([sys.executable, str(pardis_builder)], check=True)
