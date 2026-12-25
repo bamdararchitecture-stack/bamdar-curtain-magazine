@@ -1,0 +1,82 @@
+name: Inspect Bamdar source package
+on:
+  push:
+    branches:
+      - main
+      - work/bamdar-image-advisor-rebuild
+    paths:
+      - .github/workflows/inspect-bamdar-source.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect source ZIP packages
+        shell: bash
+        run: |
+          python - <<'PY'
+          import zipfile, pathlib, json
+          root = pathlib.Path(".")
+          candidates = [
+              root / "bamdar-curtain-magazine-seo.zip",
+              root / "bamdar-consolidated-image-package-2026-12-20-1.zip",
+              root / "bamdar-100-cropped-installation-images.zip",
+          ]
+          out = root / "inspection"
+          out.mkdir(exist_ok=True)
+          report = {"archives": [], "html_files": [], "image_files": [], "interesting_files": []}
+          for zpath in candidates:
+              if not zpath.exists():
+                  continue
+              entry = {"archive": zpath.name, "bytes": zpath.stat().st_size, "members": []}
+              try:
+                  with zipfile.ZipFile(zpath) as z:
+                      infos = z.infolist()
+                      entry["member_count"] = len(infos)
+                      entry["members"] = [i.filename for i in infos[:5000]]
+                      z.extractall(out / zpath.stem)
+                      for i in infos:
+                          n = i.filename
+                          low = n.lower()
+                          if low.endswith((".html", ".htm")):
+                              report["html_files"].append({"archive": zpath.name, "path": n, "bytes": i.file_size})
+                          if low.endswith((".webp", ".jpg", ".jpeg", ".png", ".avif")):
+                              report["image_files"].append({"archive": zpath.name, "path": n, "bytes": i.file_size})
+                          if any(k in low for k in ("selector", "advisor", "curtain", "install", "gallery")) and not low.endswith((".webp", ".jpg", ".jpeg", ".png", ".avif")):
+                              report["interesting_files"].append({"archive": zpath.name, "path": n, "bytes": i.file_size})
+              except Exception as e:
+                  entry["error"] = repr(e)
+              report["archives"].append(entry)
+          for zp in list(out.rglob("*.zip")):
+              try:
+                  with zipfile.ZipFile(zp) as z:
+                      entry = {"archive": str(zp.relative_to(out)), "bytes": zp.stat().st_size, "member_count": len(z.infolist()), "members": [i.filename for i in z.infolist()[:3000]]}
+                      report["archives"].append(entry)
+                      dest = out / (zp.stem + "-nested")
+                      z.extractall(dest)
+                      for i in z.infolist():
+                          n=i.filename; low=n.lower()
+                          if low.endswith((".html",".htm")): report["html_files"].append({"archive":str(zp.relative_to(out)),"path":n,"bytes":i.file_size})
+                          if low.endswith((".webp",".jpg",".jpeg",".png",".avif")): report["image_files"].append({"archive":str(zp.relative_to(out)),"path":n,"bytes":i.file_size})
+              except Exception as e:
+                  report["archives"].append({"archive":str(zp.relative_to(out)),"error":repr(e)})
+          (out / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+          print("Archive summary:")
+          for a in report["archives"]:
+              print(a.get("archive"), "members=", a.get("member_count"), "error=", a.get("error"))
+          print("HTML files:", len(report["html_files"]), "images:", len(report["image_files"]))
+          print("Likely source files:")
+          for x in report["interesting_files"][:100]:
+              print(x["path"])
+          PY
+      - name: Upload inspection report and extracted sources
+        uses: actions/upload-artifact@v4
+        with:
+          name: bamdar-source-inspection
+          path: inspection/
+          if-no-files-found: error
+          retention-days: 7
