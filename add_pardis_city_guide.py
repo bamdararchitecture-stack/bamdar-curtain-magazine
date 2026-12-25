@@ -294,9 +294,11 @@ if check.count("<h1") != 1 or title not in check or CANONICAL not in check:
     raise SystemExit("Pardis guide title, H1 or canonical validation failed.")
 if len(re.findall(r"<h3\b", check)) < 17:
     raise SystemExit("Pardis guide is missing phase-by-phase or FAQ sections.")
+persian_digits = "۰۱۲۳۴۵۶۷۸۹"
 for phase in range(1, 13):
-    if not re.search(rf"فاز\s*{phase}(?!\d)", check):
-        raise SystemExit(f"Pardis guide is missing phase {phase}.")
+    phase_label = persian_digits[phase]
+    if f"فاز {phase_label}" not in check:
+        raise SystemExit(f"Pardis guide is missing phase {phase_label}.")
 for phrase in ("application/ld+json", "Article", "BreadcrumbList", "FAQPage"):
     if phrase not in check:
         raise SystemExit(f"Pardis guide structured data missing: {phrase}")
