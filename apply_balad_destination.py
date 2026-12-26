@@ -1154,7 +1154,10 @@ for _index, _card in enumerate(_strip_cards):
     _figure = _card.select_one("figure.bamdar-installation-strip")
     if _figure is None:
         raise SystemExit(f"Installation strip figure is missing for method {_index + 1}.")
-    _figure["data-source-steps"] = ",".join(source_step_labels[_index * 5:(_index + 1) * 5])
+    _figure["data-source-steps"] = ",".join(
+        f"installation-{number:02d}.webp" for number in range(_index * 5 + 1, _index * 5 + 6)
+    )
+    _figure["data-original-source-steps"] = ",".join(source_step_labels[_index * 5:(_index + 1) * 5])
 installation_page.write_text(str(_strip_page_soup), encoding="utf-8")
 
 # The 100 originals are build inputs only. Keep the 40 final strip files public.
