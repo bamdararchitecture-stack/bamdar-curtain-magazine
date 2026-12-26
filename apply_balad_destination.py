@@ -1107,23 +1107,26 @@ installation_assets.mkdir(parents=True, exist_ok=True)
 expected_source_names = {f"installation-{number:02d}" for number in range(1, 101)}
 restored_sources = {}
 with zipfile.ZipFile(installation_source_zip) as source_archive:
-    source_members = [
-        member for member in source_archive.infolist()
-        if not member.is_dir()
-        and Path(member.filename.replace("\\", "/")).suffix.lower()
-        in {".jpg", ".jpeg", ".png", ".webp", ".avif"}
-    ]
-    if len(source_members) != 100:
-        sample = [member.filename for member in source_members[:120]]
+    source_members = []
+    for member in source_archive.infolist():
+        if member.is_dir():
+            continue
+        normalized_name = member.filename.replace("\\", "/")
+        source_path = Path(normalized_name)
+        if source_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".avif"}:
+            continue
+        match = re.fullmatch(r"method-(\d{2})-step-(\d{2})", source_path.stem.lower())
+        if match:
+            source_members.append((int(match.group(1)), int(match.group(2)), member))
+    source_members.sort(key=lambda item: (item[0], item[1]))
+    expected_method_steps = [(method, step) for method in range(1, 21) for step in range(1, 6)]
+    actual_method_steps = [(method, step) for method, step, _ in source_members]
+    if actual_method_steps != expected_method_steps:
         raise SystemExit(
-            f"Expected exactly 100 image files in the protected installation ZIP; "
-            f"found {len(source_members)}. Sample: {sample}"
+            f"Protected ZIP must contain exactly 5 ordered step images for each of 20 methods; "
+            f"found {len(source_members)} step images, sequence={actual_method_steps[:110]}"
         )
-    def archive_natural_key(member):
-        normalized = member.filename.replace("\\", "/").lower()
-        return re.sub(r"(\d+)", lambda match: match.group(1).zfill(12), normalized)
-    source_members.sort(key=archive_natural_key)
-    for number, member in enumerate(source_members, 1):
+    for number, (_, _, member) in enumerate(source_members, 1):
         suffix = Path(member.filename.replace("\\", "/")).suffix.lower()
         destination = installation_assets / f"installation-{number:02d}{suffix}"
         with source_archive.open(member) as source, destination.open("wb") as target:
