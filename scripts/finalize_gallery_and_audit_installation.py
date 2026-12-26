@@ -118,7 +118,7 @@ def main():
         int(match.group(1))
         for name, data in entries.items()
         if name != index_path and PurePosixPath(name).suffix.lower() not in IMAGE_EXTS
-        for match in re.finditer(r"gallery-(\\d+)", data.decode("utf-8", "ignore"), re.I)
+        for match in re.finditer(r"gallery-(\d+)", data.decode("utf-8", "ignore"), re.I)
     }
     allowed_gallery_ids = kept_ids | external_gallery_ids
     if remaining_gallery_ids != allowed_gallery_ids or len(remaining_gallery_assets) != len(allowed_gallery_ids):
