@@ -2,6 +2,7 @@
 """Build exactly 20 single-image installation strips, each containing five ordered steps."""
 from pathlib import Path
 import re
+import hashlib
 from bs4 import BeautifulSoup
 from PIL import Image, ImageOps, ImageDraw, ImageFont
 
@@ -58,7 +59,9 @@ for group in range(20):
     fallback = OUT / f"installation-strip-{group + 1:02d}.jpg"
     canvas.save(webp, "WEBP", quality=84, method=6)
     canvas.save(fallback, "JPEG", quality=88, optimize=True, progressive=True)
-    strips.append((webp, fallback, sources))
+    webp_version = hashlib.sha256(webp.read_bytes()).hexdigest()[:12]
+    jpg_version = hashlib.sha256(fallback.read_bytes()).hexdigest()[:12]
+    strips.append((webp, fallback, sources, webp_version, jpg_version))
     if webp.stat().st_size > 900_000:
         raise SystemExit(f"Strip too large for mobile delivery: {webp.name} ({webp.stat().st_size} bytes)")
 
@@ -70,15 +73,16 @@ cards = section.select(".bamdar-installation-tutorial")
 if len(cards) != 20:
     raise SystemExit(f"Expected 20 installation method cards; found {len(cards)}")
 
-for index, (card, (webp, fallback, sources)) in enumerate(zip(cards, strips), 1):
+for index, (card, (webp, fallback, sources, webp_version, jpg_version)) in enumerate(zip(cards, strips), 1):
     for child in list(card.find_all(class_="bamdar-installation-collage")):
         child.decompose()
     figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.name for source in sources)})
-    link = soup.new_tag("a", href="../assets/installation/strips/" + webp.name,
-                        target="_blank", rel="noopener")
+    webp_url = "../assets/installation/strips/" + webp.name + "?v=" + webp_version
+    jpg_url = "../assets/installation/strips/" + fallback.name + "?v=" + jpg_version
+    link = soup.new_tag("a", href=webp_url, target="_blank", rel="noopener")
     img = soup.new_tag("img")
-    img["src"] = "../assets/installation/strips/" + webp.name
-    img["data-original-src"] = "../assets/installation/strips/" + fallback.name
+    img["src"] = webp_url
+    img["data-original-src"] = jpg_url
     img["alt"] = f"استریپ آموزش نصب پرده، روش {index}، شامل پنج مرحله به‌ترتیب"
     img["title"] = f"روش نصب پرده {index}؛ پنج مرحله تصویری"
     img["loading"] = "eager" if index == 1 else "lazy"
