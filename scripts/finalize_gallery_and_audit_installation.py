@@ -104,6 +104,22 @@ def main():
             if original not in gallery_paths:
                 raise SystemExit(f"Retained gallery source missing from archive: {filename}")
 
+    remaining_gallery_assets = [
+        name for name in entries
+        if "/assets/gallery/" in ("/" + name)
+        and PurePosixPath(name).suffix.lower() in IMAGE_EXTS
+        and GALLERY_NAME.match(PurePosixPath(name).stem)
+    ]
+    remaining_gallery_ids = {
+        int(GALLERY_NAME.match(PurePosixPath(name).stem).group(1))
+        for name in remaining_gallery_assets
+    }
+    if remaining_gallery_ids != kept_ids or len(remaining_gallery_assets) != len(kept_ids):
+        raise SystemExit(
+            "Expected exactly the 12 retained gallery image assets; "
+            f"found {len(remaining_gallery_assets)} files / IDs {sorted(remaining_gallery_ids)}"
+        )
+
     install_files = []
     for name, data in entries.items():
         path = PurePosixPath(name)
@@ -147,6 +163,7 @@ def main():
     print("GALLERY_CARDS_RETAINED=12")
     print("GALLERY_SOURCE_IDS=" + ",".join(map(str, sorted(kept_ids))))
     print("GALLERY_UNUSED_ASSETS_REMOVED=" + str(len(removed)))
+    print("GALLERY_REMAINING_ASSET_FILES=" + str(len(remaining_gallery_assets)))
     print("GALLERY_REMOVED_PATHS=" + repr(removed))
     print("INSTALLATION_STEP_IMAGES=100")
     print("INSTALLATION_UNIQUE_SHA256=" + str(len(install_hashes)))
