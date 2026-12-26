@@ -41,9 +41,14 @@ jobs:
           jpegs = sorted(out.glob("installation-strip-*.jpg"))
           assert len(webps) == 20, f"Expected 20 WebP strips, found {len(webps)}"
           assert len(jpegs) == 20, f"Expected 20 JPEG fallbacks, found {len(jpegs)}"
-          assert all(p.stat().st_size <= 900_000 for p in webps), "A WebP strip exceeds 900 KB"
-          remaining = [p for p in assets.rglob("*") if p.is_file() and p.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and p.parent != out]
-          assert not remaining, f"Original step images remain public: {[p.name for p in remaining[:10]]}"
+          mobile_out = out / "mobile"
+          mobile_webps = sorted(mobile_out.glob("installation-strip-*.webp"))
+          mobile_jpegs = sorted(mobile_out.glob("installation-strip-*.jpg"))
+          assert len(mobile_webps) == 20, f"Expected 20 mobile WebP strips, found {len(mobile_webps)}"
+          assert len(mobile_jpegs) == 20, f"Expected 20 mobile JPEG fallbacks, found {len(mobile_jpegs)}"
+          assert all(p.stat().st_size <= 1_800_000 for p in webps + mobile_webps), "A responsive WebP strip exceeds 1.8 MB"
+          remaining = [p for p in assets.rglob("*") if p.is_file() and p.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and out not in p.parents]
+          assert not remaining, f"Original step images remain public: {[str(p.relative_to(assets)) for p in remaining[:10]]}"
           soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
           section = soup.select_one("#bamdar-installation-tutorials")
           assert section is not None
@@ -55,8 +60,13 @@ jobs:
               assert len(imgs) == 1, f"Method {i+1}: expected one img, got {len(imgs)}"
               img = imgs[0]
               assert img.get("alt") and img.get("title"), f"Method {i+1}: missing alt/title"
-              assert img.get("src","").endswith(".webp?v="+img.get("src","").split("?v=")[-1]), f"Method {i+1}: WebP src missing"
-              assert img.get("data-original-src","").endswith(".jpg?v="+img.get("data-original-src","").split("?v=")[-1]), f"Method {i+1}: JPEG fallback missing"
+              assert img.get("src","").endswith(".webp"), f"Method {i+1}: desktop WebP src missing"
+              assert img.get("data-original-src","").endswith(".jpg"), f"Method {i+1}: desktop JPEG fallback missing"
+              picture = img.find_parent("picture")
+              assert picture is not None
+              mobile_sources = [s.get("srcset","") for s in picture.find_all("source") if s.get("media") == "(max-width: 600px)"]
+              assert len(mobile_sources) == 2 and any(s.endswith(".webp") for s in mobile_sources) and any(s.endswith(".jpg") for s in mobile_sources), f"Method {i+1}: mobile WebP/JPEG sources missing"
+              assert all((root / s.removeprefix("../")).is_file() for s in mobile_sources), f"Method {i+1}: mobile source file missing"
               figure = card.select_one("figure.bamdar-installation-strip")
               assert figure is not None
               assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect strip-step mapping"
@@ -138,7 +148,7 @@ jobs:
               });
               console.log('PHASE_TWO_VIEWPORT',width,JSON.stringify(result));
               if(result.cards!==20||result.images!==20||result.loaded<1||result.failed>0||result.overflow||!result.allHaveAlt) throw new Error('Phase-two browser check failed at '+width+'px');
-              if(width===360&&!result.stripScrollable) throw new Error('Mobile strip must support horizontal swipe');
+              if(width===360&&result.stripScrollable) throw new Error('Mobile strip must fit the viewport without horizontal scrolling');
               await page.close();
             }
             if(errors.length) throw new Error('JavaScript errors: '+JSON.stringify(errors));

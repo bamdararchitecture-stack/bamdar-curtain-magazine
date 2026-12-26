@@ -100,7 +100,7 @@ jobs:
               console.log('INSTALLATION_STRIP_RESULT',JSON.stringify(initial));
               if(initial.documentWidth>initial.width+1) failures.push('Installation page horizontal overflow at '+viewport.width);
               if(initial.tutorials!==20||initial.figures!==20||initial.images!==20||initial.legacyCollages!==0||initial.perCard.some(n=>n!==1)) failures.push('Expected exactly 20 single-image strip cards at '+viewport.width);
-              if(initial.sources.some(src=>{if(!src||!src.includes('installation-strip-'))return true;const url=new URL(src,'http://127.0.0.1:8765/articles/installation.html');return !url.pathname.endsWith('.webp')||!url.searchParams.has('v');})) failures.push('Installation card is not using its own versioned WebP strip at '+viewport.width);
+              if(initial.sources.some(src=>{if(!src||!src.includes('installation-strip-'))return true;const url=new URL(src,'http://127.0.0.1:8765/articles/installation.html');return !/installation-strip-[0-9]{2}-[a-f0-9]{12}[.]webp$/i.test(url.pathname);})) failures.push('Installation card is not using its own versioned WebP strip at '+viewport.width);
               if(initial.missingAltTitle) failures.push('Installation image missing ALT/TITLE at '+viewport.width);
               const sourceNumbers=initial.sourceSteps.map(group=>group.split(',').map(name=>Number((name.match(/installation-(\d+)\.webp$/)||[])[1])));
               const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>i*5+j+1));
@@ -111,7 +111,9 @@ jobs:
                 await Promise.all(imgs.map(i=>i.decode().catch(()=>null)));
               });
               const loaded=await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.map(i=>({ok:i.naturalWidth>0,ratio:i.naturalWidth/i.naturalHeight})));
-              if(loaded.length!==20||loaded.some(i=>!i.ok||i.ratio<5)) failures.push('Installation strip images failed to load or are not five-panel panoramas at '+viewport.width);
+              if(loaded.length!==20||loaded.some(i=>!i.ok)) failures.push('Installation strip images failed to load at '+viewport.width);
+              if(viewport.width===360&&loaded.some(i=>i.ratio>=1)) failures.push('Mobile installation images must use the five-panel vertical layout at '+viewport.width);
+              if(viewport.width>600&&loaded.some(i=>i.ratio<5)) failures.push('Desktop installation images must remain five-panel panoramas at '+viewport.width);
               if(errors.length) failures.push('Installation JS errors at '+viewport.width+': '+errors.join(';'));
               if(viewport.width===360) await page.screenshot({path:'installation-strips-mobile.png',fullPage:true});
               await page.close();
