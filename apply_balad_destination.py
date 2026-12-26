@@ -590,12 +590,11 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         # fragments does not affect an existing homepage.
         final_mobile_controls = r"""<style id="bamdar-final-mobile-controls">
 @media(max-width:700px){
-  /* The screenshot's lower-right round phone is the real call control. Reuse it. */
+  /* Reuse the existing floating phone; do not hide or duplicate it. */
   #bamdar-home-actions{display:contents!important}
-  #bamdar-home-phone{display:none!important}
-  .neonCall{position:fixed!important;top:270px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-  #bamdar-home-navigation{position:fixed!important;top:332px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;gap:0!important;font-size:0!important;line-height:0!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-  #bamdar-curtain-selector-button{position:fixed!important;top:394px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-home-phone,.neonCall{position:fixed!important;top:112px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-home-navigation{position:fixed!important;top:174px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;gap:0!important;font-size:0!important;line-height:0!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-curtain-selector-button{position:fixed!important;top:236px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
 }
 </style>
 <script id="bamdar-final-mobile-controls-script">
@@ -607,7 +606,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
    route.setAttribute('aria-label','مسیریابی به پرده‌سرای بامدار');
    route.setAttribute('title','مسیریابی به فروشگاه');
   }
-  var phone=document.querySelector('.neonCall');
+  var phone=document.querySelector('.neonCall')||document.getElementById('bamdar-home-phone');
   if(phone){phone.setAttribute('aria-label','تماس با پرده‌سرای بامدار');phone.setAttribute('title','تماس با بامدار');}
  }
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
