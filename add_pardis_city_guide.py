@@ -390,7 +390,8 @@ if 'id="pardis-map"' not in check or "openstreetmap.org/export/embed.html" not i
 if len(re.findall(r'class="phase-map-links"', check)) != 1 or len(re.findall(r'google.com/maps/search/', check)) != 12:
     raise SystemExit("Pardis phase map shortcuts validation failed.")
 if check.count("<h1") != 1 or title not in check or CANONICAL not in check:
-    raise SystemExit("Pardis guide title, H1 or canonical validation failed.")if len(re.findall(r"<h3\b", check)) < 17:
+    raise SystemExit("Pardis guide title, H1 or canonical validation failed.")
+if len(re.findall(r"<h3\b", check)) < 17:
     raise SystemExit("Pardis guide is missing phase-by-phase or FAQ sections.")
 phase_labels = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹", "۱۰", "۱۱", "۱۲"]
 for phase_label in phase_labels[1:]:
