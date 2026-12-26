@@ -47,6 +47,14 @@ jobs:
           assert len(mobile_webps) == 20, f"Expected 20 mobile WebP strips, found {len(mobile_webps)}"
           assert len(mobile_jpegs) == 20, f"Expected 20 mobile JPEG fallbacks, found {len(mobile_jpegs)}"
           assert all(p.stat().st_size <= 1_800_000 for p in webps + mobile_webps), "A responsive WebP strip exceeds 1.8 MB"
+          from PIL import Image
+          for p in webps:
+              with Image.open(p) as im:
+                  assert im.size == (4548, 600), f"Desktop strip must preserve five uncropped 900x600 panels: {p.name} {im.size}"
+          for p in mobile_webps:
+              with Image.open(p) as im:
+                  assert im.size == (900, 3048), f"Mobile strip must preserve five uncropped full-width panels: {p.name} {im.size}"
+
           remaining = [p for p in assets.rglob("*") if p.is_file() and p.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and out not in p.parents]
           assert not remaining, f"Original step images remain public: {[str(p.relative_to(assets)) for p in remaining[:10]]}"
           soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
