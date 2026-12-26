@@ -60,13 +60,15 @@ jobs:
               assert len(imgs) == 1, f"Method {i+1}: expected one img, got {len(imgs)}"
               img = imgs[0]
               assert img.get("alt") and img.get("title"), f"Method {i+1}: missing alt/title"
-              assert img.get("src","").endswith(".webp"), f"Method {i+1}: desktop WebP src missing"
+              assert img.get("src","").startswith("/assets/installation/strips/") and img.get("src","").endswith(".webp"), f"Method {i+1}: desktop WebP must use root-relative URL"
+              assert img.get("data-original-src","").startswith("/assets/installation/strips/"), f"Method {i+1}: desktop fallback must use root-relative URL"
+              assert img.get("data-mobile-original-src","").startswith("/assets/installation/strips/mobile/"), f"Method {i+1}: mobile fallback must use root-relative URL"
               assert img.get("data-original-src","").endswith(".jpg"), f"Method {i+1}: desktop JPEG fallback missing"
               picture = img.find_parent("picture")
               assert picture is not None
               mobile_sources = [s.get("srcset","") for s in picture.find_all("source") if s.get("media") == "(max-width: 600px)"]
-              assert len(mobile_sources) == 2 and any(s.endswith(".webp") for s in mobile_sources) and any(s.endswith(".jpg") for s in mobile_sources), f"Method {i+1}: mobile WebP/JPEG sources missing"
-              assert all((root / s.removeprefix("../")).is_file() for s in mobile_sources), f"Method {i+1}: mobile source file missing"
+              assert len(mobile_sources) == 2 and all(s.startswith("/assets/installation/strips/mobile/") for s in mobile_sources) and any(s.endswith(".webp") for s in mobile_sources) and any(s.endswith(".jpg") for s in mobile_sources), f"Method {i+1}: mobile WebP/JPEG sources missing"
+              assert all((root / s.lstrip("/")).is_file() for s in mobile_sources), f"Method {i+1}: mobile source file missing"
               figure = card.select_one("figure.bamdar-installation-strip")
               assert figure is not None
               assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect strip-step mapping"
@@ -147,7 +149,7 @@ jobs:
                   allHaveAlt:imgs.every(i=>i.alt&&i.title)};
               });
               console.log('PHASE_TWO_VIEWPORT',width,JSON.stringify(result));
-              if(result.cards!==20||result.images!==20||result.loaded<1||result.failed>0||result.overflow||!result.allHaveAlt) throw new Error('Phase-two browser check failed at '+width+'px');
+              if(result.cards!==20||result.images!==20||result.loaded!==20||result.failed>0||result.overflow||!result.allHaveAlt) throw new Error('Phase-two browser check failed at '+width+'px');
               if(width===360&&result.stripScrollable) throw new Error('Mobile strip must fit the viewport without horizontal scrolling');
               await page.close();
             }
