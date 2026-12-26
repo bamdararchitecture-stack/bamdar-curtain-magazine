@@ -49,11 +49,15 @@ jobs:
               assert article.find("a", href="pricing-guide.html"), f"pricing guide cross-link missing from {name}"
           sitemap = ET.parse(root / "sitemap.xml").getroot()
           assert any(node.text == "https://bamdarparde.ir/articles/pricing-guide.html" for node in sitemap.iter() if node.tag.endswith("loc"))
-          for section, expected in (("gallery", 120), ("installation", 100)):
+          gallery_tiles = home.select("#galleryGrid .tile")
+          assert len(gallery_tiles) == 12, f"homepage gallery must contain exactly 12 cards, got {len(gallery_tiles)}"
+          gallery_sources = [img.get("src") or img.get("data-src") for card in gallery_tiles for img in card.find_all("img")]
+          assert len(gallery_sources) == 12 and len(set(gallery_sources)) == 12, "homepage gallery sources must be 12 distinct images"
+          for section, expected in (("gallery", 12), ("installation", 100)):
               folder = root / "assets" / section
               count = len([p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"} and not p.stem.lower().endswith(".optimized")])
               assert count >= expected, f"{section}: expected at least {expected}, got {count}"
               print(f"{section} image files: {count} (minimum required: {expected})")
           print("PRICING_GUIDE_BUILD_TEST=PASS")
-          print("Homepage, canonical, H1, JSON-LD, related links, sitemap and 120/100 image counts verified.")
+          print("Homepage, canonical, H1, JSON-LD, related links, sitemap and 12 homepage gallery cards and 100 installation source images verified.")
           PY
