@@ -1107,25 +1107,31 @@ installation_assets.mkdir(parents=True, exist_ok=True)
 expected_source_names = {f"installation-{number:02d}" for number in range(1, 101)}
 restored_sources = {}
 with zipfile.ZipFile(installation_source_zip) as source_archive:
-    for member in source_archive.infolist():
-        if member.is_dir():
-            continue
-        source_path = Path(member.filename.replace("\\", "/"))
-        if source_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".avif"}:
-            continue
-        if source_path.stem.lower() not in expected_source_names:
-            continue
-        if source_path.stem.lower() in restored_sources:
-            raise SystemExit(f"Duplicate protected installation source: {source_path.stem}")
-        destination = installation_assets / (source_path.stem.lower() + source_path.suffix.lower())
+    source_members = [
+        member for member in source_archive.infolist()
+        if not member.is_dir()
+        and Path(member.filename.replace("\\", "/")).suffix.lower()
+        in {".jpg", ".jpeg", ".png", ".webp", ".avif"}
+    ]
+    if len(source_members) != 100:
+        sample = [member.filename for member in source_members[:120]]
+        raise SystemExit(
+            f"Expected exactly 100 image files in the protected installation ZIP; "
+            f"found {len(source_members)}. Sample: {sample}"
+        )
+    def archive_natural_key(member):
+        normalized = member.filename.replace("\\", "/").lower()
+        return re.sub(r"(\d+)", lambda match: match.group(1).zfill(12), normalized)
+    source_members.sort(key=archive_natural_key)
+    for number, member in enumerate(source_members, 1):
+        suffix = Path(member.filename.replace("\\", "/")).suffix.lower()
+        destination = installation_assets / f"installation-{number:02d}{suffix}"
         with source_archive.open(member) as source, destination.open("wb") as target:
             shutil.copyfileobj(source, target)
-        restored_sources[source_path.stem.lower()] = destination
+        restored_sources[f"installation-{number:02d}"] = destination
 
 if set(restored_sources) != expected_source_names:
-    missing = sorted(expected_source_names - set(restored_sources))
-    extra = sorted(set(restored_sources) - expected_source_names)
-    raise SystemExit(f"Protected installation source set is incomplete; missing={missing}, extra={extra}")
+    raise SystemExit("Protected installation source set could not be normalized to steps 01 through 100.")
 
 strip_builder = Path("scripts/build_installation_strips.py")
 if not strip_builder.is_file():
