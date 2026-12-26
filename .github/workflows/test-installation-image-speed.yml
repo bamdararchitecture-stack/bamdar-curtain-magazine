@@ -65,7 +65,9 @@ jobs:
           for file in root.rglob("*.html"):
               doc = BeautifulSoup(file.read_text(encoding="utf-8", errors="replace"), "html.parser")
               for tag in doc.find_all(True):
-                  for value in tag.attrs.values():
+                  for attr, value in tag.attrs.items():
+                      if attr.lower() not in {"src", "srcset", "data-src", "data-original", "data-original-src", "href", "poster"}:
+                          continue
                       values = value if isinstance(value, list) else [value]
                       for item in values:
                           if not isinstance(item, str):
