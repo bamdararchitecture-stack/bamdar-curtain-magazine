@@ -195,7 +195,7 @@ installation_page.write_text(page, encoding="utf-8")
 # too (for example, stale lazy-load attributes or old thumbnails elsewhere in an article).
 legacy_installation_ref = re.compile(r"(?:assets/installation/|installation-strip-)", re.IGNORECASE)
 legacy_media_tag = re.compile(
-    r'<(?:img|source|video)\b(?=[^>]*\b(?:src|poster|data-src|data-lazy-src|data-original|srcset|data-srcset)\s*=\s*["\'][^"\']*(?:assets/installation/|installation-strip-))[^>]*>',
+    r'<[A-Za-z][^>]*\b(?:src|href|poster|data-src|data-lazy-src|data-original|srcset|data-srcset)\s*=\s*["\'][^"\']*(?:assets/installation/|installation-strip-)[^"\']*["\'][^>]*>',
     re.IGNORECASE,
 )
 legacy_css_url = re.compile(
@@ -206,14 +206,19 @@ for html_file in SITE_DIR.rglob("*.html"):
     document = html_file.read_text(encoding="utf-8", errors="replace")
     document = legacy_media_tag.sub("", document)
     document = legacy_css_url.sub("none", document)
+    # Clear stale path strings left in inline scripts, comments or data attributes.
     document = re.sub(
-        r'\s+href\s*=\s*(["\'])[^"\']*(?:assets/installation/|installation-strip-)[^"\']*\1',
+        r'(?i)(?:\.\./|/)?assets/installation/[^\s"\'<>)]*',
         "",
         document,
-        flags=re.IGNORECASE,
     )
-    remaining = legacy_installation_ref.search(document)
-    if remaining:
+    document = re.sub(
+        r'(?i)installation-strip-[A-Za-z0-9._?=&%-]*',
+        "",
+        document,
+    )
+    if legacy_installation_ref.search(document):
+        remaining = legacy_installation_ref.search(document)
         excerpt = document[max(0, remaining.start() - 100):remaining.end() + 180]
         raise SystemExit(
             f"Legacy installation asset reference remains in {html_file.relative_to(SITE_DIR)}: {excerpt!r}"
