@@ -615,7 +615,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </script>""";
         source = re.sub(r'<style id="bamdar-final-mobile-controls">.*?</script>', '', source, flags=re.I|re.S)
         source, final_controls_inserted = re.subn(
-            r"</body\\s*>",
+            r"</body\s*>",
             lambda match: final_mobile_controls + chr(10) + match.group(0),
             source, count=1, flags=re.IGNORECASE,
         )
