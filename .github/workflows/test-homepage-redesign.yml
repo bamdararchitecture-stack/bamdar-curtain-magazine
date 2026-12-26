@@ -16,10 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build preview site
+      - name: Verify the pruned source archive and unique installation steps
         run: |
-          python -m pip install --quiet Pillow
-          python apply_balad_destination.py
+          python -m pip install --quiet Pillow beautifulsoup4
+          python scripts/finalize_gallery_and_audit_installation.py
+      - name: Build preview site
+        run: python apply_balad_destination.py
       - name: Install Playwright
         run: |
           npm init -y >/dev/null 2>&1
@@ -49,6 +51,7 @@ jobs:
                 const tiles=[...document.querySelectorAll('#galleryGrid .tile')];
                 return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,
                   tiles:tiles.length,images:[...document.querySelectorAll('#galleryGrid img')].length,
+                  galleryMissingAltTitle:[...document.querySelectorAll('#galleryGrid img')].filter(i=>!i.getAttribute('alt')||!i.getAttribute('title')).length,
                   route:route?rect(route):null,menu:menu?rect(menu):null,brand:brand?rect(brand):null,
                   call:call?rect(call):null,
                   hero:rect(document.querySelector('.hero')),
@@ -57,7 +60,8 @@ jobs:
               });
               console.log('VIEWPORT_RESULT',JSON.stringify(result));
               if(result.documentWidth>result.width+1) failures.push('Horizontal overflow at '+viewport.width);
-              if(result.tiles!==16||result.images!==16) failures.push('Homepage gallery is not exactly 16 at '+viewport.width);
+              if(result.tiles!==12||result.images!==12) failures.push('Homepage gallery is not exactly 12 at '+viewport.width);
+              if(result.galleryMissingAltTitle) failures.push('Homepage gallery image missing ALT/TITLE at '+viewport.width);
               if(!result.route||!result.menu||!result.brand) failures.push('Header controls missing at '+viewport.width);
               if(result.route&&result.menu&&result.brand){
                 if(result.route.right>=result.brand.left-2) failures.push('Balad button overlaps brand at '+viewport.width);
@@ -81,26 +85,35 @@ jobs:
               if(!response?.ok()) failures.push('Installation page HTTP error at '+viewport.width);
               const initial=await page.evaluate(()=>{
                 const section=document.querySelector('#bamdar-installation-tutorials');
-                return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,
-                  tutorials:section?.querySelectorAll('.bamdar-installation-tutorial').length||0,
-                  collages:section?.querySelectorAll('.bamdar-installation-collage').length||0,
+                const cards=[...section?.querySelectorAll('.bamdar-installation-tutorial')||[]];
+              const imgs=[...section?.querySelectorAll('img')||[]];
+              return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,
+                  tutorials:cards.length,
+                  legacyCollages:section?.querySelectorAll('.bamdar-installation-collage').length||0,
                   figures:section?.querySelectorAll('figure').length||0,
-                  images:section?.querySelectorAll('img').length||0,
-                  steps:[...section?.querySelectorAll('.bamdar-installation-collage')||[]].map(x=>x.querySelectorAll('figure').length)};
+                  images:imgs.length,
+                  perCard:cards.map(card=>card.querySelectorAll('img').length),
+                  sources:imgs.map(img=>img.getAttribute('src')),
+                  sourceSteps:cards.map(card=>card.querySelector('figure')?.getAttribute('data-source-steps')||''),
+                  missingAltTitle:imgs.filter(i=>!i.getAttribute('alt')||!i.getAttribute('title')).length};
               });
-              console.log('INSTALLATION_COLLAGE_RESULT',JSON.stringify(initial));
+              console.log('INSTALLATION_STRIP_RESULT',JSON.stringify(initial));
               if(initial.documentWidth>initial.width+1) failures.push('Installation page horizontal overflow at '+viewport.width);
-              if(initial.tutorials!==20||initial.collages!==20||initial.figures!==100||initial.images!==100) failures.push('Installation collage counts incorrect at '+viewport.width);
-              if(initial.steps.some(n=>n!==5)) failures.push('An installation collage does not contain exactly five steps');
+              if(initial.tutorials!==20||initial.figures!==20||initial.images!==20||initial.legacyCollages!==0||initial.perCard.some(n=>n!==1)) failures.push('Expected exactly 20 single-image strip cards at '+viewport.width);
+              if(initial.sources.some(src=>!src||!src.includes('installation-strip-')||!src.endsWith('.webp'))) failures.push('Installation card is not using its own WebP strip at '+viewport.width);
+              if(initial.missingAltTitle) failures.push('Installation image missing ALT/TITLE at '+viewport.width);
+              const sourceNumbers=initial.sourceSteps.map(group=>group.split(',').map(name=>Number((name.match(/installation-(\d+)\.webp$/)||[])[1])));
+              const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>i*5+j+1));
+              if(JSON.stringify(sourceNumbers)!==JSON.stringify(expectedGroups)) failures.push('Installation strips do not map to the expected five sequential source steps at '+viewport.width);
               await page.evaluate(async()=>{
                 const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
                 imgs.forEach(i=>i.loading='eager');
                 await Promise.all(imgs.map(i=>i.decode().catch(()=>null)));
               });
-              const broken=await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.filter(i=>!i.naturalWidth).length);
-              if(broken) failures.push('Broken installation images at '+viewport.width+': '+broken);
+              const loaded=await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.map(i=>({ok:i.naturalWidth>0,ratio:i.naturalWidth/i.naturalHeight})));
+              if(loaded.length!==20||loaded.some(i=>!i.ok||i.ratio<5)) failures.push('Installation strip images failed to load or are not five-panel panoramas at '+viewport.width);
               if(errors.length) failures.push('Installation JS errors at '+viewport.width+': '+errors.join(';'));
-              if(viewport.width===360) await page.screenshot({path:'installation-collages-mobile.png',fullPage:true});
+              if(viewport.width===360) await page.screenshot({path:'installation-strips-mobile.png',fullPage:true});
               await page.close();
             }
             await browser.close();
@@ -115,5 +128,5 @@ jobs:
           path: |
             homepage-mobile-redesign.png
             homepage-desktop-redesign.png
-            installation-collages-mobile.png
+            installation-strips-mobile.png
           if-no-files-found: ignore

@@ -502,6 +502,49 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
         if visual_inserted != 1:
             raise SystemExit("Could not insert homepage visual polish stylesheet.")
 
+    if html_file == SITE_DIR / "index.html":
+        gallery_guard = r"""
+<script id="bamdar-exact-12-gallery">
+(function () {
+  var limit = 12;
+  function normalizeGallery() {
+    var grid = document.querySelector('#galleryGrid');
+    if (!grid) return;
+    var cards = Array.prototype.slice.call(grid.querySelectorAll('.tile'));
+    cards.slice(limit).forEach(function (card) { card.remove(); });
+    cards.slice(0, limit).forEach(function (card, index) {
+      var image = card.querySelector('img');
+      if (!image) return;
+      var caption = card.querySelector('.tileText b, figcaption, .caption');
+      var label = caption && caption.textContent.trim();
+      if (!label) label = 'نمونه پرده بامدار ' + (index + 1);
+      if (!image.getAttribute('alt') || !image.getAttribute('alt').trim()) image.setAttribute('alt', label);
+      if (!image.getAttribute('title') || !image.getAttribute('title').trim()) image.setAttribute('title', label + '؛ گالری پرده بامدار');
+      image.decoding = 'async';
+      image.loading = index < 2 ? 'eager' : 'lazy';
+      if (index < 2) image.fetchPriority = 'high';
+    });
+  }
+  normalizeGallery();
+  var grid = document.querySelector('#galleryGrid');
+  if (grid && 'MutationObserver' in window) {
+    var observer = new MutationObserver(normalizeGallery);
+    observer.observe(grid, { childList: true, subtree: true });
+    window.setTimeout(function () { normalizeGallery(); observer.disconnect(); }, 5000);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', normalizeGallery);
+  window.addEventListener('load', normalizeGallery);
+})();
+</script>
+"""
+        if 'id="bamdar-exact-12-gallery"' not in source:
+            source, gallery_guard_inserted = re.subn(
+                r"</body\s*>",
+                lambda match: gallery_guard + chr(10) + match.group(0),
+                source, count=1, flags=re.IGNORECASE,
+            )
+            if gallery_guard_inserted != 1:
+                raise SystemExit("Could not insert the exact-12 homepage gallery guard.")
     html_file.write_text(source, encoding="utf-8")
 
 print(f"Generated {converted_count} optimized WebP images; estimated source-size reduction: {saved_bytes / 1024 / 1024:.2f} MB.")
@@ -607,10 +650,11 @@ for group_index in range(20):
         safe_optimized_url = html_escape.escape(optimized_url_versioned, quote=True)
         safe_fallback_url = html_escape.escape(fallback_url, quote=True)
         alt = html_escape.escape(f"آموزش نصب پرده، روش {group_index + 1}، مرحله {step_index}", quote=True)
+        title = html_escape.escape(f"روش نصب پرده {group_index + 1}، مرحله {step_index} از ۵", quote=True)
         eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 else (' loading="lazy" fetchpriority="high"' if step_index == 1 else ' loading="lazy" fetchpriority="auto"')
         figures.append(
             f'<figure><a href="{safe_url}" target="_blank" rel="noopener">'
-            f'<img src="{safe_optimized_url}" data-original-src="{safe_fallback_url}" alt="{alt}"{eager_attrs} decoding="async" '
+            f'<img src="{safe_optimized_url}" data-original-src="{safe_fallback_url}" alt="{alt}" title="{title}"{eager_attrs} decoding="async" '
             f'onerror="if(this.dataset.originalSrc&&!this.dataset.fallback){{this.dataset.fallback=\'1\';this.src=this.dataset.originalSrc;}}else{{this.onerror=null;this.closest(\'figure\').classList.add(\'image-error\');}}">'
             f'<figcaption>مرحله {step_index}</figcaption></a></figure>'
         )
@@ -1114,3 +1158,10 @@ pardis_builder = Path("add_pardis_city_guide.py")
 if not pardis_builder.is_file():
     raise SystemExit("Required Pardis city guide builder is missing: add_pardis_city_guide.py")
 subprocess.run([sys.executable, str(pardis_builder)], check=True)
+
+
+# Replace the five separate step thumbnails per method with one true five-step strip image.
+strip_builder = Path("scripts/build_installation_strips.py")
+if not strip_builder.is_file():
+    raise SystemExit("Required installation strip builder is missing.")
+subprocess.run([sys.executable, str(strip_builder)], check=True)

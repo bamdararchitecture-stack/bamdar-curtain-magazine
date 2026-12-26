@@ -29,7 +29,8 @@ jobs:
           archive = pathlib.Path("bamdar-curtain-magazine-seo.zip")
           if not archive.exists():
               raise SystemExit("SOURCE_ARCHIVE_MISSING")
-          targets = {"gallery-09.webp", "gallery-11.webp", "gallery-13.webp", "gallery-15.webp"}
+          targets = {"gallery-09.webp", "gallery-11.webp"}
+          must_be_absent = {"gallery-13.webp", "gallery-15.webp"}
           with zipfile.ZipFile(archive) as z:
               matches = [n for n in z.namelist() if pathlib.PurePosixPath(n).name in targets]
               found = set(pathlib.PurePosixPath(n).name for n in matches)
@@ -37,7 +38,12 @@ jobs:
               print(f"ARCHIVE_BYTES={archive.stat().st_size}")
               print(f"TARGET_MATCHES={len(matches)} MISSING={missing}")
               if missing:
-                  raise SystemExit("TARGET_ASSETS_MISSING")
+                  raise SystemExit("ARTICLE_HERO_ASSETS_MISSING")
+              present = set(pathlib.PurePosixPath(n).name for n in z.namelist())
+              unexpected = sorted(must_be_absent & present)
+              print(f"UNUSED_GALLERY_ASSETS_STILL_PRESENT={unexpected}")
+              if unexpected:
+                  raise SystemExit("UNUSED_GALLERY_ASSETS_NOT_PRUNED")
               for name in sorted(matches):
                   raw = z.read(name)
                   im = Image.open(io.BytesIO(raw)).convert("RGB")

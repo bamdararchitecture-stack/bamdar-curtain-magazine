@@ -1,0 +1,32 @@
+name: Finalize BAMDAR 12-image gallery source package
+on:
+  push:
+    branches:
+      - fix/finalize-12-gallery-and-installation-audit
+    paths:
+      - "scripts/finalize_gallery_and_audit_installation.py"
+      - ".github/workflows/finalize-gallery-source-package.yml"
+permissions:
+  contents: write
+jobs:
+  prune-and-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/finalize-12-gallery-and-installation-audit
+      - name: Install archive inspection dependency
+        run: python -m pip install --quiet beautifulsoup4
+      - name: Prune unused homepage gallery assets and audit all installation steps
+        run: python scripts/finalize_gallery_and_audit_installation.py
+      - name: Commit the verified source archive to this isolated branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          if git diff --cached --quiet; then
+            echo "No archive changes were needed."
+          else
+            git commit -m "Prune unused homepage gallery assets [skip ci]"
+            git push origin HEAD:fix/finalize-12-gallery-and-installation-audit
+          fi
