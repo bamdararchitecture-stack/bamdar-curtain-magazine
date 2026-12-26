@@ -47,7 +47,7 @@ strips = []
 # Never crop or enlarge a source photo. Each step is fitted inside a neutral
 # canvas so the complete camera frame and all installation details survive.
 panel_w, panel_h, gap = 900, 600, 12
-MIN_SOURCE_WIDTH, MIN_SOURCE_HEIGHT = 900, 600
+MIN_SOURCE_LONG_EDGE, MIN_SOURCE_SHORT_EDGE = 900, 600
 
 for group in range(20):
     sources = images[group * 5:(group + 1) * 5]
@@ -61,15 +61,16 @@ for group in range(20):
         with Image.open(source) as raw:
             im = ImageOps.exif_transpose(raw).convert("RGB")
             width, height = im.size
-            if width < MIN_SOURCE_WIDTH or height < MIN_SOURCE_HEIGHT:
+            if max(width, height) < MIN_SOURCE_LONG_EDGE or min(width, height) < MIN_SOURCE_SHORT_EDGE:
                 raise SystemExit(
                     f"LOW_QUALITY_SOURCE: {source.name} is {width}x{height}; "
-                    f"minimum required is {MIN_SOURCE_WIDTH}x{MIN_SOURCE_HEIGHT}. "
+                    f"minimum required is long edge {MIN_SOURCE_LONG_EDGE}px and short edge {MIN_SOURCE_SHORT_EDGE}px. "
                     "Replace this original with a sharper, higher-resolution photo; "
                     "the builder will not upscale or disguise it."
                 )
             # Preserve the full frame and never upscale.
-            fitted = ImageOps.contain(im, (panel_w, panel_h), method=Image.Resampling.LANCZOS)
+            scale = min(1.0, panel_w / width, panel_h / height)
+            fitted = im.resize((max(1, round(width * scale)), max(1, round(height * scale))), Image.Resampling.LANCZOS) if scale < 1.0 else im.copy()
             panel = Image.new("RGB", (panel_w, panel_h), "#f2eee6")
             panel.paste(fitted, ((panel_w - fitted.width) // 2, (panel_h - fitted.height) // 2))
             panels.append(panel)
