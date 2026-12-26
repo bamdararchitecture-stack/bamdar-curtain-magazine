@@ -535,10 +535,8 @@ header { position: relative; }
       route.style.cssText = sharedButtonStyle + 'background:#9b762c!important;color:#fff!important;border:1px solid #ffe2a0!important;box-shadow:0 0 8px #f4c66b,0 0 18px rgba(244,198,107,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;';
     }
     if (selector) {
-      selector.textContent = '✦';
-      selector.setAttribute('aria-label', 'ابزار انتخاب هوشمند پرده');
-      selector.setAttribute('title', 'انتخاب هوشمند پرده');
-      selector.style.cssText = sharedButtonStyle + 'background:#76501d!important;color:#fff!important;border:1px solid #f4d28d!important;box-shadow:0 0 8px rgba(181,138,74,.75),0 0 18px rgba(181,138,74,.55)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;';
+      // Keep the smart-selector pill and its label; only move it beneath both round actions.
+      selector.style.cssText += ';position:static!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;align-self:center!important;width:auto!important;height:auto!important;min-width:0!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;transform:none!important;float:none!important;margin:0!important;';
     }
 
   }
