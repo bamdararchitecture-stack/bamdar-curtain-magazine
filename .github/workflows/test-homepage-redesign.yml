@@ -94,6 +94,7 @@ jobs:
                   images:imgs.length,
                   perCard:cards.map(card=>card.querySelectorAll('img').length),
                   sources:imgs.map(img=>img.getAttribute('src')),
+                  sourceSteps:cards.map(card=>card.querySelector('figure')?.getAttribute('data-source-steps')||''),
                   missingAltTitle:imgs.filter(i=>!i.getAttribute('alt')||!i.getAttribute('title')).length};
               });
               console.log('INSTALLATION_STRIP_RESULT',JSON.stringify(initial));
@@ -101,6 +102,8 @@ jobs:
               if(initial.tutorials!==20||initial.figures!==20||initial.images!==20||initial.legacyCollages!==0||initial.perCard.some(n=>n!==1)) failures.push('Expected exactly 20 single-image strip cards at '+viewport.width);
               if(initial.sources.some(src=>!src||!src.includes('installation-strip-')||!src.endsWith('.webp'))) failures.push('Installation card is not using its own WebP strip at '+viewport.width);
               if(initial.missingAltTitle) failures.push('Installation image missing ALT/TITLE at '+viewport.width);
+              const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>'installation-'+String(i*5+j+1).padStart(2,'0')+'.webp').join(','));
+              if(JSON.stringify(initial.sourceSteps)!==JSON.stringify(expectedGroups)) failures.push('Installation strips do not map to the expected five sequential source steps at '+viewport.width);
               await page.evaluate(async()=>{
                 const imgs=[...document.querySelectorAll('#bamdar-installation-tutorials img')];
                 imgs.forEach(i=>i.loading='eager');
