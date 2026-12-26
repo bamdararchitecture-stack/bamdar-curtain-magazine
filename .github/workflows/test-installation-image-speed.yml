@@ -63,7 +63,7 @@ jobs:
             console.log('INSTALLATION_STRIP_STRUCTURE',JSON.stringify(structure));
             if(structure.cards!==20||structure.images!==20||structure.perCard.some(n=>n!==1)) throw new Error('Expected exactly one strip image in each of 20 method cards');
             if(!structure.metadata||structure.overflow) throw new Error('Missing ALT/TITLE or mobile horizontal overflow');
-            const sourceNumbers=structure.sourceSteps.map(group=>group.split(',').map(name=>Number((name.match(/installation-(\d+)\.webp$/)||[])[1])));
+            const sourceNumbers=structure.sourceSteps.map(group=>group.split(',').map(name=>{const match=name.match(/^installation-(\d+)\.(?:jpg|jpeg|png|webp|avif)$/i);return match?Number(match[1]):NaN;}));
             const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>i*5+j+1));
             if(JSON.stringify(sourceNumbers)!==JSON.stringify(expectedGroups)) throw new Error('Each method must map to its own five sequential, unique source steps');
             if(structure.sources.some(s=>!s.includes('installation-strip-')||new URL(s,location.href).pathname.split('.').pop()!=='webp'||!new URL(s,location.href).searchParams.has('v'))) throw new Error('A method is not using a versioned WebP strip file');
