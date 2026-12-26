@@ -475,15 +475,34 @@ header { position: relative; }
     brand.style.setProperty('transform', 'translate(-50%, -50%)', 'important');
     brand.style.setProperty('text-align', 'center', 'important');
     brand.style.setProperty('width', 'max-content', 'important');
-    brand.style.setProperty('max-width', 'calc(100vw - 32px)', 'important');
+    // Reserve a clear lane for the hamburger menu on narrow phones.
+    if (window.innerWidth <= 560) {
+      brand.style.setProperty('left', 'calc(50% - 22px)', 'important');
+      brand.style.setProperty('max-width', 'calc(100vw - 96px)', 'important');
+      brand.style.setProperty('font-size', '16px', 'important');
+      brand.style.setProperty('line-height', '1.35', 'important');
+    } else {
+      brand.style.setProperty('max-width', 'calc(100vw - 32px)', 'important');
+    }
     brand.style.setProperty('z-index', '3', 'important');
-    // Keep the location and phone actions on the next line, below the full title.
+    // Put the two action links in normal flex flow; never leave either link fixed to the viewport.
     var actions = document.getElementById('bamdar-home-actions');
     if (actions) {
       var titleRect = brand.getBoundingClientRect();
+      actions.style.setProperty('position', 'fixed', 'important');
       actions.style.setProperty('top', Math.ceil(titleRect.bottom + 8) + 'px', 'important');
       actions.style.setProperty('left', '8px', 'important');
       actions.style.setProperty('right', 'auto', 'important');
+      ['bamdar-home-navigation', 'bamdar-home-phone'].forEach(function (id) {
+        var link = document.getElementById(id);
+        if (!link) return;
+        link.style.setProperty('position', 'relative', 'important');
+        link.style.setProperty('top', 'auto', 'important');
+        link.style.setProperty('right', 'auto', 'important');
+        link.style.setProperty('bottom', 'auto', 'important');
+        link.style.setProperty('left', 'auto', 'important');
+        link.style.setProperty('transform', 'none', 'important');
+      });
     }
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', centerBrand); else centerBrand();
