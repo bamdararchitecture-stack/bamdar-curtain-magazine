@@ -584,6 +584,44 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
                 raise SystemExit("Could not insert the homepage navigation button.")
             updated_files.append(str(html_file))
 
+    if html_file == SITE_DIR / "index.html":
+        # Always replace the final mobile-control override. Older generated HTML already
+        # contains legacy fixed-position rules, so updating only the original generator
+        # fragments does not affect an existing homepage.
+        final_mobile_controls = r"""<style id="bamdar-final-mobile-controls">
+@media(max-width:700px){
+  #bamdar-home-actions{display:contents!important}
+  #bamdar-home-phone{display:none!important}
+  .neonCall{position:fixed!important;top:72px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:100010!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-home-navigation{position:fixed!important;top:134px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:100010!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;font-size:0!important;line-height:0!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-curtain-selector-button{position:fixed!important;top:196px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+}
+</style>
+<script id="bamdar-final-mobile-controls-script">
+(function(){
+ function apply(){
+  var route=document.getElementById('bamdar-home-navigation');
+  if(route){
+   route.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+   route.setAttribute('aria-label','مسیریابی به پرده‌سرای بامدار');
+   route.setAttribute('title','مسیریابی به فروشگاه');
+  }
+  var phone=document.querySelector('.neonCall');
+  if(phone){phone.setAttribute('aria-label','تماس با پرده‌سرای بامدار');phone.setAttribute('title','تماس با بامدار');}
+ }
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
+ window.addEventListener('load',apply);
+})();
+</script>""";
+        source = re.sub(r'<style id="bamdar-final-mobile-controls">.*?</script>', '', source, flags=re.I|re.S)
+        source, final_controls_inserted = re.subn(
+            r"</body\\s*>",
+            lambda match: final_mobile_controls + chr(10) + match.group(0),
+            source, count=1, flags=re.IGNORECASE,
+        )
+        if final_controls_inserted != 1:
+            raise SystemExit("Could not insert final mobile control overrides.")
+
     # A balanced editorial layout for the homepage, especially narrow Android screens.
     if html_file == SITE_DIR / "index.html" and 'id="bamdar-home-visual-polish"' not in source:
         visual_polish = """<style id="bamdar-home-visual-polish">
