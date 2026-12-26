@@ -1175,10 +1175,10 @@ if any(p.stat().st_size > 900_000 for p in webp_strips):
 remaining_source_images = [
     p for p in installation_assets.rglob("*")
     if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".avif"}
-    and p.parent != strip_output
+    and strip_output not in p.parents
 ]
 if remaining_source_images:
-    raise SystemExit("Original installation step images remain in the public output.")
+    raise SystemExit("Original installation step images remain outside the final strip output: " + ", ".join(str(p.relative_to(installation_assets)) for p in remaining_source_images[:10]))
 
 # Add the 20 real strip files to the existing Google Image sitemap for the installation article.
 image_sitemap = SITE_DIR / "sitemap.xml"
