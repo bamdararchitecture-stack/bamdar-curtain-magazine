@@ -21,6 +21,16 @@ images = sorted((p for p in ASSETS.rglob("*")
                  and not p.stem.lower().endswith(".optimized")), key=natural_key)
 if len(images) != 100:
     raise SystemExit(f"Expected 100 original installation step images; found {len(images)}")
+
+def source_number(path):
+    match = re.fullmatch(r"installation-(\d+)", path.stem.lower())
+    if not match:
+        raise SystemExit(f"Unexpected installation source filename: {path.name}")
+    return int(match.group(1))
+
+source_numbers = [source_number(path) for path in images]
+if source_numbers != list(range(1, 101)):
+    raise SystemExit(f"Installation sources must be exactly installation-01 through installation-100 in order; got {source_numbers}")
 if not PAGE.is_file():
     raise SystemExit("Installation article is missing")
 
@@ -29,6 +39,10 @@ strips = []
 panel_w, panel_h, gap = 480, 320, 8
 for group in range(20):
     sources = images[group * 5:(group + 1) * 5]
+    expected_numbers = list(range(group * 5 + 1, group * 5 + 6))
+    actual_numbers = [source_number(path) for path in sources]
+    if actual_numbers != expected_numbers:
+        raise SystemExit(f"Method {group + 1} must use source steps {expected_numbers}; got {actual_numbers}")
     canvas = Image.new("RGB", (panel_w * 5 + gap * 4, panel_h), "#f2eee6")
     draw = ImageDraw.Draw(canvas)
     for step, source in enumerate(sources, 1):
@@ -59,7 +73,7 @@ if len(cards) != 20:
 for index, (card, (webp, fallback, sources)) in enumerate(zip(cards, strips), 1):
     for child in list(card.find_all(class_="bamdar-installation-collage")):
         child.decompose()
-    figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip"})
+    figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.name for source in sources)})
     link = soup.new_tag("a", href="../assets/installation/strips/" + webp.name,
                         target="_blank", rel="noopener")
     img = soup.new_tag("img")
