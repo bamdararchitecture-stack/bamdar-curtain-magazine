@@ -29,9 +29,12 @@ jobs:
           archive = Path("bamdar-100-cropped-installation-images.zip")
           assert archive.is_file(), "Protected 100-step source ZIP missing"
           with zipfile.ZipFile(archive) as z:
-              source_members = [n for n in z.namelist()
-                                if Path(n).suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"}]
-          assert len(source_members) == 100, f"Source ZIP must retain 100 image steps, found {len(source_members)}"
+              source_members = [Path(n).stem.lower() for n in z.namelist()
+                                if Path(n).suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"}
+                                and re.fullmatch(r"method-\d{2}-step-\d{2}", Path(n).stem.lower())]
+          expected_members = [f"method-{method:02d}-step-{step:02d}" for method in range(1,21) for step in range(1,6)]
+          assert sorted(source_members) == expected_members, f"Source ZIP must retain exactly 100 ordered method steps; found {len(source_members)}"
+
           assets = root / "assets" / "installation"
           out = assets / "strips"
           webps = sorted(out.glob("installation-strip-*.webp"))
