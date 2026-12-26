@@ -191,6 +191,31 @@ if inserted != 1:
     raise SystemExit("Could not insert the phase-1 text-only installation scaffold.")
 installation_page.write_text(page, encoding="utf-8")
 
+# Remove any remaining legacy installation media references outside the tutorial section
+# too (for example, stale lazy-load attributes or old thumbnails elsewhere in an article).
+legacy_installation_ref = re.compile(r"(?:assets/installation/|installation-strip-)", re.IGNORECASE)
+legacy_media_tag = re.compile(
+    r'<(?:img|source|video)\b(?=[^>]*\b(?:src|poster|data-src|data-lazy-src|data-original|srcset|data-srcset)\s*=\s*["\'][^"\']*(?:assets/installation/|installation-strip-))[^>]*>',
+    re.IGNORECASE,
+)
+legacy_css_url = re.compile(
+    r'url\(\s*["\']?[^)"\']*(?:assets/installation/|installation-strip-)[^)"\']*["\']?\s*\)',
+    re.IGNORECASE,
+)
+for html_file in SITE_DIR.rglob("*.html"):
+    document = html_file.read_text(encoding="utf-8", errors="replace")
+    document = legacy_media_tag.sub("", document)
+    document = legacy_css_url.sub("none", document)
+    document = re.sub(
+        r'\s+href\s*=\s*(["\'])[^"\']*(?:assets/installation/|installation-strip-)[^"\']*\1',
+        "",
+        document,
+        flags=re.IGNORECASE,
+    )
+    if legacy_installation_ref.search(document):
+        raise SystemExit(f"Legacy installation asset reference remains in {html_file.relative_to(SITE_DIR)}")
+    html_file.write_text(document, encoding="utf-8")
+
 # Collect common HTML image references, including lazy-loaded images and srcset.
 image_refs = []
 for html_file in SITE_DIR.rglob("*.html"):
