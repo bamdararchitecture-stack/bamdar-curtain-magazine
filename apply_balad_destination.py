@@ -411,7 +411,18 @@ for html_file in SITE_DIR.rglob("*.html"):
   #bamdar-home-navigation { animation: none; box-shadow: 0 0 10px #00fff0, 0 0 20px rgba(0,255,240,.65); }
 }
 </style>
-<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;">⌖ مسیریابی</a>
+<div id="bamdar-home-actions" dir="rtl">
+<a id="bamdar-home-navigation" href="__BALAD_URL__" target="_blank" rel="noopener noreferrer" aria-label="مسیریابی به پرده‌سرای بامدار" style="position:fixed;left:16px;right:auto;top:16px;z-index:99999;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:999px;background:#043f43;color:#fff;text-decoration:none;font-family:inherit;font-size:13px;font-weight:700;line-height:1.5;box-shadow:0 0 12px #00fff0;border:1px solid #8ffff8;"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg> مسیریابی</a>
+<a id="bamdar-home-phone" href="tel:+989102193090" aria-label="تماس تلفنی با پرده‌سرای بامدار"><svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" focusable="false"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg> تماس</a>
+</div>
+<style id="bamdar-home-contact-actions-style">
+#bamdar-home-actions{position:fixed!important;top:max(10px,env(safe-area-inset-top))!important;left:12px!important;right:auto!important;bottom:auto!important;z-index:100003!important;display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;gap:7px!important}
+body #bamdar-home-actions #bamdar-home-navigation,body #bamdar-home-actions #bamdar-home-phone{position:static!important;inset:auto!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;gap:6px!important;box-sizing:border-box!important;min-height:40px!important;width:auto!important;max-width:none!important;padding:7px 11px!important;border-radius:999px!important;color:#fff!important;text-decoration:none!important;font-family:inherit!important;font-size:12px!important;font-weight:700!important;line-height:1.3!important;white-space:nowrap!important}
+body #bamdar-home-actions #bamdar-home-navigation{background:#043f43!important;border:1px solid #8ffff8!important;box-shadow:0 0 10px rgba(0,255,240,.65)!important}
+body #bamdar-home-actions #bamdar-home-phone{background:#176b42!important;border:1px solid #a7efc3!important;box-shadow:0 0 10px rgba(60,210,130,.4)!important}
+#bamdar-home-actions a:focus-visible{outline:3px solid #ffe08a!important;outline-offset:3px!important}
+@media(max-width:560px){#bamdar-home-actions{left:8px!important;top:max(8px,env(safe-area-inset-top))!important;gap:5px!important}body #bamdar-home-actions #bamdar-home-navigation,body #bamdar-home-actions #bamdar-home-phone{min-height:36px!important;padding:6px 8px!important;font-size:11px!important;gap:4px!important}body #bamdar-home-actions svg{width:15px;height:15px}}
+</style>
 <style id="bamdar-curtain-selector-button-style">
 #bamdar-curtain-selector-button {
   position: fixed !important;
