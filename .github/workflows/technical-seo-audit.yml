@@ -184,7 +184,7 @@ jobs:
               if normalize_fa(phrase) not in normalized_local_text:
                   raise SystemExit(f"Missing local SEO phrase: {phrase}")
           for href in ("articles/pricing-guide.html", "articles/buying-guide.html", "articles/installation.html", "https://balad.ir/p/3rrlpNqnpZBqeM", "tel:+989102193090"):
-              if not local.find("a", href=href):
+              if not any((link.get("href") or "").split("?", 1)[0] == href for link in local.find_all("a")):
                   raise SystemExit(f"Missing expected homepage link: {href}")
           if len(soup.select("#bamdar-pardis-local-seo")) != 1:
               raise SystemExit("Local SEO section is duplicated")
