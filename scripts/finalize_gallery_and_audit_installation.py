@@ -114,10 +114,18 @@ def main():
         int(GALLERY_NAME.match(PurePosixPath(name).stem).group(1))
         for name in remaining_gallery_assets
     }
-    if remaining_gallery_ids != kept_ids or len(remaining_gallery_assets) != len(kept_ids):
+    external_gallery_ids = {
+        int(match.group(1))
+        for name, data in entries.items()
+        if name != index_path and PurePosixPath(name).suffix.lower() not in IMAGE_EXTS
+        for match in re.finditer(r"gallery-(\\d+)", data.decode("utf-8", "ignore"), re.I)
+    }
+    allowed_gallery_ids = kept_ids | external_gallery_ids
+    if remaining_gallery_ids != allowed_gallery_ids or len(remaining_gallery_assets) != len(allowed_gallery_ids):
         raise SystemExit(
-            "Expected exactly the 12 retained gallery image assets; "
-            f"found {len(remaining_gallery_assets)} files / IDs {sorted(remaining_gallery_ids)}"
+            "Gallery assets must be limited to the 12 homepage images plus assets referenced by other pages; "
+            f"found {len(remaining_gallery_assets)} files / IDs {sorted(remaining_gallery_ids)}, "
+            f"externally referenced IDs {sorted(external_gallery_ids)}"
         )
 
     install_files = []
@@ -164,6 +172,7 @@ def main():
     print("GALLERY_SOURCE_IDS=" + ",".join(map(str, sorted(kept_ids))))
     print("GALLERY_UNUSED_ASSETS_REMOVED=" + str(len(removed)))
     print("GALLERY_REMAINING_ASSET_FILES=" + str(len(remaining_gallery_assets)))
+    print("GALLERY_EXTERNALLY_REFERENCED_IDS=" + ",".join(map(str, sorted(external_gallery_ids))))
     print("GALLERY_REMOVED_PATHS=" + repr(removed))
     print("INSTALLATION_STEP_IMAGES=100")
     print("INSTALLATION_UNIQUE_SHA256=" + str(len(install_hashes)))
