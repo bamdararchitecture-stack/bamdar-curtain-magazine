@@ -111,7 +111,9 @@ jobs:
                 await Promise.all(imgs.map(i=>i.decode().catch(()=>null)));
               });
               const loaded=await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.map(i=>({ok:i.naturalWidth>0,ratio:i.naturalWidth/i.naturalHeight})));
-              if(loaded.length!==20||loaded.some(i=>!i.ok||i.ratio<5)) failures.push('Installation strip images failed to load or are not five-panel panoramas at '+viewport.width);
+              if(loaded.length!==20||loaded.some(i=>!i.ok)) failures.push('Installation strip images failed to load at '+viewport.width);
+              if(viewport.width===360&&loaded.some(i=>i.ratio>=1)) failures.push('Mobile installation images must use the five-panel vertical layout at '+viewport.width);
+              if(viewport.width>600&&loaded.some(i=>i.ratio<5)) failures.push('Desktop installation images must remain five-panel panoramas at '+viewport.width);
               if(errors.length) failures.push('Installation JS errors at '+viewport.width+': '+errors.join(';'));
               if(viewport.width===360) await page.screenshot({path:'installation-strips-mobile.png',fullPage:true});
               await page.close();
