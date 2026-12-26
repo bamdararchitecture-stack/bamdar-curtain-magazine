@@ -613,7 +613,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
  window.addEventListener('load',apply);
 })();
-</script>
+</script>"""
         source = re.sub(r'<style id="bamdar-final-mobile-controls">.*?</script>', '', source, flags=re.I|re.S)
         source, final_controls_inserted = re.subn(
             r"</body\s*>",
