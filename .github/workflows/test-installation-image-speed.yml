@@ -55,6 +55,7 @@ jobs:
                 images:section.querySelectorAll('img').length,
                 perCard:cards.map(c=>c.querySelectorAll('img').length),
                 sources:[...section.querySelectorAll('img')].map(i=>i.getAttribute('src')),
+                sourceSteps:cards.map(c=>c.querySelector('figure')?.getAttribute('data-source-steps')||''),
                 metadata:[...section.querySelectorAll('img')].every(i=>!!i.alt&&!!i.title),
                 overflow:document.documentElement.scrollWidth>innerWidth
               };
@@ -62,6 +63,8 @@ jobs:
             console.log('INSTALLATION_STRIP_STRUCTURE',JSON.stringify(structure));
             if(structure.cards!==20||structure.images!==20||structure.perCard.some(n=>n!==1)) throw new Error('Expected exactly one strip image in each of 20 method cards');
             if(!structure.metadata||structure.overflow) throw new Error('Missing ALT/TITLE or mobile horizontal overflow');
+            const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>'installation-'+String(i*5+j+1).padStart(2,'0')+'.webp').join(','));
+            if(JSON.stringify(structure.sourceSteps)!==JSON.stringify(expectedGroups)) throw new Error('Each method must map to its own five sequential, unique source steps');
             if(structure.sources.some(s=>!s.includes('installation-strip-')||!s.endsWith('.webp'))) throw new Error('A method is not using its own WebP strip file');
             // Force lazy images to start loading before decode(); otherwise decode() can wait indefinitely for off-screen images.
             await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.forEach(img=>{img.loading='eager';img.fetchPriority='high';}));
