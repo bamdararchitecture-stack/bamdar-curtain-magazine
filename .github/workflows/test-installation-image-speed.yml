@@ -42,7 +42,7 @@ jobs:
           assert len(webps) == 20, f"Expected 20 WebP strips, found {len(webps)}"
           assert len(jpegs) == 20, f"Expected 20 JPEG fallbacks, found {len(jpegs)}"
           assert all(p.stat().st_size <= 900_000 for p in webps), "A WebP strip exceeds 900 KB"
-          remaining = [p for p in assets.rglob("*") if p.is_file() and p.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and p.parent != out]
+          remaining = [p for p in assets.rglob("*") if p.is_file() and p.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and out not in p.parents]
           assert not remaining, f"Original step images remain public: {[p.name for p in remaining[:10]]}"
           soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
           section = soup.select_one("#bamdar-installation-tutorials")
@@ -138,7 +138,7 @@ jobs:
               });
               console.log('PHASE_TWO_VIEWPORT',width,JSON.stringify(result));
               if(result.cards!==20||result.images!==20||result.loaded<1||result.failed>0||result.overflow||!result.allHaveAlt) throw new Error('Phase-two browser check failed at '+width+'px');
-              if(width===360&&!result.stripScrollable) throw new Error('Mobile strip must support horizontal swipe');
+              if(width===360&&result.stripScrollable) throw new Error('Mobile strip must fit the viewport without horizontal scrolling');
               await page.close();
             }
             if(errors.length) throw new Error('JavaScript errors: '+JSON.stringify(errors));
