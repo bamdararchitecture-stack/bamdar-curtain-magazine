@@ -1,4 +1,4 @@
-name: Validate 20 single-image installation strips
+name: Validate phase 1 removal of legacy installation images
 on:
   push:
     branches: [main]
@@ -8,16 +8,45 @@ on:
 permissions:
   contents: read
 jobs:
-  installation-strips:
+  installation-phase-one:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
         run: python -m pip install --break-system-packages Pillow beautifulsoup4
-      - name: Build the branch version of the magazine
+      - name: Build phase-one site
         run: python apply_balad_destination.py
-      - name: Serve the branch build
+      - name: Verify legacy assets and references are absent
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from bs4 import BeautifulSoup
+          import re
+          root = Path("public/bamdar-curtain-magazine")
+          page = root / "articles" / "installation.html"
+          assert page.is_file(), "Installation article missing"
+          assets = root / "assets" / "installation"
+          assert not assets.exists(), f"Legacy installation asset folder still exists: {assets}"
+          html = page.read_text(encoding="utf-8")
+          soup = BeautifulSoup(html, "html.parser")
+          section = soup.select_one("#bamdar-installation-tutorials")
+          assert section is not None, "20-card installation scaffold missing"
+          cards = section.select(".bamdar-installation-tutorial")
+          assert len(cards) == 20, f"Expected 20 text-only cards, found {len(cards)}"
+          assert not section.select("img, picture, source, video"), "Legacy media elements remain"
+          assert not soup.select(".bamdar-installation-collage, .bamdar-installation-strip"), "Legacy collage/strip markup remains"
+          assert not soup.find(id="bamdar-installation-prefetch"), "Legacy installation prefetch script remains"
+          assert not soup.find(id="bamdar-installation-collage-style"), "Legacy collage stylesheet remains"
+          assert not re.search(r"(?:src|data-src|data-original|srcset)=['\"][^'\"]*(?:assets/installation|installation-strip-)", html, re.I), "Legacy installation image URL remains"
+          for file in root.rglob("*.html"):
+              text = file.read_text(encoding="utf-8", errors="replace")
+              assert "assets/installation/" not in text and "installation-strip-" not in text, f"Legacy installation reference in {file}"
+          print("LEGACY_INSTALLATION_ASSETS=0")
+          print("LEGACY_INSTALLATION_MEDIA_REFERENCES=0")
+          print("TEXT_ONLY_METHOD_CARDS=20")
+          PY
+      - name: Serve the phase-one page
         run: |
           nohup python -m http.server 8765 --directory public/bamdar-curtain-magazine >/tmp/bamdar-http.log 2>&1 &
           for attempt in $(seq 1 30); do
@@ -31,75 +60,31 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-audit --no-fund playwright >/dev/null 2>&1
           npx playwright install --with-deps chromium >/dev/null 2>&1
-      - name: Verify exactly 20 five-step strip images on mobile
+      - name: Check mobile and desktop layout
         run: |
           node - <<'JS'
           const {chromium}=require('playwright');
           (async()=>{
             const browser=await chromium.launch({headless:true});
-            const context=await browser.newContext({viewport:{width:360,height:780},deviceScaleFactor:3,isMobile:true,hasTouch:true});
-            const page=await context.newPage();
-            page.setDefaultTimeout(15000);
-            page.setDefaultNavigationTimeout(20000);
-            const errors=[],failed=[];
-            page.on('pageerror',e=>errors.push(e.message));
-            page.on('requestfailed',r=>failed.push({url:r.url(),error:r.failure()?.errorText}));
-            const response=await page.goto('http://127.0.0.1:8765/articles/installation.html',{waitUntil:'domcontentloaded'});
-            if(!response?.ok()) throw new Error('Installation page HTTP '+response?.status());
-            await page.waitForSelector('#bamdar-installation-tutorials img');
-            const structure=await page.evaluate(()=>{
-              const section=document.querySelector('#bamdar-installation-tutorials');
-              const cards=[...section.querySelectorAll('.bamdar-installation-tutorial')];
-              return {
-                cards:cards.length,
-                images:section.querySelectorAll('img').length,
-                perCard:cards.map(c=>c.querySelectorAll('img').length),
-                sources:[...section.querySelectorAll('img')].map(i=>i.getAttribute('src')),
-                sourceSteps:cards.map(c=>c.querySelector('figure')?.getAttribute('data-source-steps')||''),
-                metadata:[...section.querySelectorAll('img')].every(i=>!!i.alt&&!!i.title),
-                overflow:document.documentElement.scrollWidth>innerWidth
-              };
-            });
-            console.log('INSTALLATION_STRIP_STRUCTURE',JSON.stringify(structure));
-            if(structure.cards!==20||structure.images!==20||structure.perCard.some(n=>n!==1)) throw new Error('Expected exactly one strip image in each of 20 method cards');
-            if(!structure.metadata||structure.overflow) throw new Error('Missing ALT/TITLE or mobile horizontal overflow');
-            const sourceNumbers=structure.sourceSteps.map(group=>group.split(',').map(name=>{const match=name.match(/^installation-(\d+)\.(?:jpg|jpeg|png|webp|avif)$/i);return match?Number(match[1]):NaN;}));
-            const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>i*5+j+1));
-            if(JSON.stringify(sourceNumbers)!==JSON.stringify(expectedGroups)) throw new Error('Each method must map to its own five sequential, unique source steps');
-            if(structure.sources.some(s=>!s.includes('installation-strip-')||new URL(s,'http://127.0.0.1:8765/articles/installation.html').pathname.split('.').pop()!=='webp'||!new URL(s,'http://127.0.0.1:8765/articles/installation.html').searchParams.has('v'))) throw new Error('A method is not using a versioned WebP strip file');
-            // Force lazy images to start loading before decode(); otherwise decode() can wait indefinitely for off-screen images.
-            await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.forEach(img=>{img.loading='eager';img.fetchPriority='high';}));
-            await page.waitForFunction(()=>[...document.querySelectorAll('#bamdar-installation-tutorials img')].length===20&&[...document.querySelectorAll('#bamdar-installation-tutorials img')].every(i=>i.complete),{timeout:60000});
-            const loaded=await page.locator('#bamdar-installation-tutorials img').evaluateAll(async imgs=>{
-              return Promise.all(imgs.map(async img=>{
-                try{await img.decode();return {ok:img.naturalWidth>0,width:img.naturalWidth,height:img.naturalHeight,src:img.currentSrc};}
-                catch(e){return {ok:false,src:img.currentSrc,error:String(e)};}
-              }));
-            });
-            console.log('INSTALLATION_STRIP_LOADS',JSON.stringify({total:loaded.length,loaded:loaded.filter(x=>x.ok).length,failed:loaded.filter(x=>!x.ok)}));
-            if(loaded.length!==20||loaded.some(x=>!x.ok)) throw new Error('Not all 20 strip images decoded');
-            // Ensure each strip preserves the five-step panoramic layout.
-            if(loaded.some(x=>x.width/x.height<5)) throw new Error('A strip does not have a five-panel panoramic aspect ratio');
-            // Verify JPEG fallback when the optimized WebP is unavailable.
-            const fallbackPage=await context.newPage();
-            await fallbackPage.route(/installation-strip-01-[a-f0-9]{12}\.webp(?:\?.*)?$/,route=>route.fulfill({status:503,body:'simulated WebP failure'}));
-            await fallbackPage.goto('http://127.0.0.1:8765/articles/installation.html?fallback=1',{waitUntil:'domcontentloaded'});
-            await fallbackPage.waitForFunction(()=>{
-              const img=document.querySelector('#bamdar-installation-tutorials img');
-              return !!img&&img.complete&&img.naturalWidth>0&&new URL(img.currentSrc).pathname.endsWith('.jpg');
-            },{timeout:15000});
-            const fallback=await fallbackPage.locator('#bamdar-installation-tutorials img').first().evaluate(i=>({src:i.currentSrc,width:i.naturalWidth}));
-            console.log('INSTALLATION_STRIP_FALLBACK',JSON.stringify(fallback));
-            // Exercise a fast mobile scroll and confirm all 20 strips remain loadable.
-            await page.evaluate(async()=>{
-              for(let y=0;y<document.body.scrollHeight;y+=600){scrollTo(0,y);await new Promise(r=>setTimeout(r,150));}
-              scrollTo(0,0);
-            });
-            await page.waitForFunction(()=>[...document.querySelectorAll('#bamdar-installation-tutorials img')].every(i=>i.complete&&i.naturalWidth>0),{timeout:20000});
-            console.log('INSTALLATION_FAST_SCROLL=PASS');
-            console.log('JAVASCRIPT_ERRORS',JSON.stringify(errors));
-            console.log('REQUEST_FAILURES',JSON.stringify(failed));
-            if(errors.length||failed.length) throw new Error('JavaScript or network failures detected');
+            const errors=[];
+            for(const width of [360,780,1365]){
+              const page=await browser.newPage({viewport:{width,height:900}});
+              page.on('pageerror',e=>errors.push(e.message));
+              const response=await page.goto('http://127.0.0.1:8765/articles/installation.html',{waitUntil:'domcontentloaded'});
+              if(!response?.ok()) throw new Error('Installation page HTTP '+response?.status());
+              const result=await page.evaluate(()=>{
+                const section=document.querySelector('#bamdar-installation-tutorials');
+                return {cards:section?.querySelectorAll('.bamdar-installation-tutorial').length||0,
+                  images:section?.querySelectorAll('img,picture,source,video').length||0,
+                  overflow:document.documentElement.scrollWidth>innerWidth,
+                  headings:[...section.querySelectorAll('h3')].length};
+              });
+              console.log('PHASE_ONE_VIEWPORT',width,JSON.stringify(result));
+              if(result.cards!==20||result.headings!==20||result.images!==0||result.overflow) throw new Error('Phase-one layout/content check failed at '+width+'px');
+              await page.close();
+            }
+            if(errors.length) throw new Error('JavaScript errors: '+JSON.stringify(errors));
             await browser.close();
-          })().catch(e=>{console.error('INSTALLATION_STRIP_TEST_FAILED',e);process.exit(1)});
+            console.log('PHASE_ONE_BROWSER_CHECK=PASS');
+          })().catch(e=>{console.error(e);process.exit(1)});
           JS

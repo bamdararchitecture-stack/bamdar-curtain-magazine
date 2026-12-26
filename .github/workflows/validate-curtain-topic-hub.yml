@@ -64,9 +64,9 @@ jobs:
           for rel in expected:
               url = "https://bamdarparde.ir/" + rel
               assert url in locs, f"sitemap entry missing: {url}"
-          for section, minimum in [("gallery", 16), ("installation", 1)]:
-              folder = root / "assets" / section
-              assert folder.is_dir(), f"existing asset folder missing: {section}"
+          assert (root / "assets" / "gallery").is_dir(), "homepage gallery assets missing"
+          assert not (root / "assets" / "installation").exists(), "phase 1 must remove published legacy installation assets"
+          assert Path("bamdar-100-cropped-installation-images.zip").is_file(), "100-step source archive must remain available for phase 2"
           report = json.loads(Path("curtain-topic-hub-report.json").read_text(encoding="utf-8"))
           assert report["topic_guides"] == 5 and report["interactive_selector"]
           assert report["selector_sample_images"] == 12, "12 distinct room/style selector sample images are required"
