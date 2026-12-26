@@ -36,6 +36,10 @@ if not PAGE.is_file():
     raise SystemExit("Installation article is missing")
 
 OUT.mkdir(parents=True, exist_ok=True)
+# Remove previous fixed-name and stale fingerprinted outputs before rebuilding.
+for stale in OUT.glob("installation-strip-*"):
+    if stale.is_file():
+        stale.unlink()
 strips = []
 panel_w, panel_h, gap = 480, 320, 8
 for group in range(20):
@@ -55,12 +59,17 @@ for group in range(20):
         # Clear step marker, consistently placed on each panel.
         draw.rounded_rectangle((x + 14, 14, x + 62, 62), radius=20, fill="#173c39")
         draw.text((x + 38, 38), str(step), fill="white", anchor="mm")
-    webp = OUT / f"installation-strip-{group + 1:02d}.webp"
-    fallback = OUT / f"installation-strip-{group + 1:02d}.jpg"
-    canvas.save(webp, "WEBP", quality=84, method=6)
-    canvas.save(fallback, "JPEG", quality=88, optimize=True, progressive=True)
-    webp_version = hashlib.sha256(webp.read_bytes()).hexdigest()[:12]
-    jpg_version = hashlib.sha256(fallback.read_bytes()).hexdigest()[:12]
+    temp_webp = OUT / f"installation-strip-{group + 1:02d}.tmp.webp"
+    temp_fallback = OUT / f"installation-strip-{group + 1:02d}.tmp.jpg"
+    canvas.save(temp_webp, "WEBP", quality=84, method=6)
+    canvas.save(temp_fallback, "JPEG", quality=88, optimize=True, progressive=True)
+    webp_version = hashlib.sha256(temp_webp.read_bytes()).hexdigest()[:12]
+    jpg_version = hashlib.sha256(temp_fallback.read_bytes()).hexdigest()[:12]
+    # Fingerprint actual asset paths so CDNs cannot reuse an old image when query keys are ignored.
+    webp = OUT / f"installation-strip-{group + 1:02d}-{webp_version}.webp"
+    fallback = OUT / f"installation-strip-{group + 1:02d}-{jpg_version}.jpg"
+    temp_webp.replace(webp)
+    temp_fallback.replace(fallback)
     strips.append((webp, fallback, sources, webp_version, jpg_version))
     if webp.stat().st_size > 900_000:
         raise SystemExit(f"Strip too large for mobile delivery: {webp.name} ({webp.stat().st_size} bytes)")
