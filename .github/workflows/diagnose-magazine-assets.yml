@@ -21,7 +21,7 @@ jobs:
           from urllib.parse import urlsplit
 
           archive = "bamdar-curtain-magazine-seo.zip"
-          image_ext = re.compile(r"\\.(?:png|jpe?g|webp|gif|avif|svg)$", re.I)
+          image_ext = re.compile(r"\.(?:png|jpe?g|webp|gif|avif|svg)$", re.I)
           with zipfile.ZipFile(archive) as z:
               names = set(z.namelist())
               roots = sorted(
@@ -55,7 +55,7 @@ jobs:
               checked = 0
               def check_url(page, raw):
                   global checked
-                  raw = raw.strip().strip("\\\"'")
+                  raw = raw.strip().strip("\\"'")
                   if not raw or raw.startswith(("#", "data:", "blob:", "//")):
                       return
                   parsed = urlsplit(raw)
@@ -71,8 +71,8 @@ jobs:
                   if candidate not in names:
                       missing.append((page, raw, candidate))
 
-              attr_re = re.compile(r"""(?i)\\b(src|href|poster|data-src|data-original|data-lazy-src|srcset|data-srcset)\\s*=\\s*(["'])(.*?)\\2""")
-              css_re = re.compile(r"""(?i)url\\(\\s*["']?([^)"']+)["']?\\s*\\)""")
+              attr_re = re.compile(r"""(?i)\b(src|href|poster|data-src|data-original|data-lazy-src|srcset|data-srcset)\s*=\s*(["'])(.*?)\2""")
+              css_re = re.compile(r"""(?i)url\(\s*["']?([^)"']+)["']?\s*\)""")
               for page in sorted(n for n in names if n.lower().endswith((".html", ".css", ".js"))):
                   source = z.read(page).decode("utf-8", "replace")
                   for match in attr_re.finditer(source):
