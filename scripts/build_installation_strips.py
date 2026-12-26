@@ -85,7 +85,7 @@ if len(cards) != 20:
 for index, (card, (webp, fallback, sources, webp_version, jpg_version)) in enumerate(zip(cards, strips), 1):
     for child in list(card.find_all(class_="bamdar-installation-collage")):
         child.decompose()
-    figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.name for source in sources)})
+    figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.stem for source in sources)})
     webp_url = "../assets/installation/strips/" + webp.name + "?v=" + webp_version
     jpg_url = "../assets/installation/strips/" + fallback.name + "?v=" + jpg_version
     link = soup.new_tag("a", href=webp_url, target="_blank", rel="noopener")
