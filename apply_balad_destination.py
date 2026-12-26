@@ -489,65 +489,49 @@ header { position: relative; }
     // Older source archives may already contain the Balad link without its wrapper.
     // Rebuild the action row from the actual live links so the layout is deterministic.
     var route = document.getElementById('bamdar-home-navigation');
-    var phone = document.getElementById('bamdar-home-phone');
+    var oldPhone = document.getElementById('bamdar-home-phone');
+    // Reuse the existing floating call control when present, rather than showing a duplicate.
+    var phoneCandidates = Array.prototype.slice.call(document.querySelectorAll('a[href^="tel:"]'));
+    var floatingPhone = phoneCandidates.find(function (link) {
+      if (link === oldPhone) return false;
+      var r = link.getBoundingClientRect();
+      var st = window.getComputedStyle(link);
+      return r.width >= 32 && r.height >= 32 && r.top > window.innerHeight * 0.45 &&
+        (st.position === 'fixed' || r.left > window.innerWidth * 0.55);
+    });
+    var phone = floatingPhone || oldPhone;
+    if (!phone) {
+      phone = document.createElement('a');
+      phone.href = 'tel:+989102193090';
+      phone.innerHTML = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    }
+    phone.id = 'bamdar-home-phone';
+    phone.href = 'tel:+989102193090';
+    phone.setAttribute('aria-label', 'تماس تلفنی با پرده‌سرای بامدار');
+    phone.setAttribute('title', 'تماس با بامدار');
+    phone.innerHTML = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    if (oldPhone && oldPhone !== phone) oldPhone.remove();
+    // Remove any second telephone shortcut so the original floating call action is the only one.
+    phoneCandidates.forEach(function (link) { if (link !== phone) link.remove(); });
     var actions = document.getElementById('bamdar-home-actions');
     if (!actions) {
       actions = document.createElement('div');
       actions.id = 'bamdar-home-actions';
-      actions.setAttribute('dir', 'rtl');
       document.body.appendChild(actions);
     }
-    if (route && route.parentElement !== actions) actions.appendChild(route);
-    if (!phone) {
-      phone = document.createElement('a');
-      phone.id = 'bamdar-home-phone';
-      phone.href = 'tel:+989102193090';
-      phone.setAttribute('aria-label', 'تماس تلفنی با پرده‌سرای بامدار');
-      phone.textContent = '☎ تماس';
-    }
+    actions.setAttribute('dir', 'ltr');
     if (phone.parentElement !== actions) actions.appendChild(phone);
-    actions.style.setProperty('position', 'fixed', 'important');
-    actions.style.setProperty('left', '8px', 'important');
-    actions.style.setProperty('right', 'auto', 'important');
-    actions.style.setProperty('bottom', 'auto', 'important');
-    actions.style.setProperty('display', 'flex', 'important');
-    actions.style.setProperty('flex-direction', 'row', 'important');
-    actions.style.setProperty('direction', 'rtl', 'important');
-    actions.style.setProperty('align-items', 'center', 'important');
-    actions.style.setProperty('gap', '7px', 'important');
-    actions.style.setProperty('z-index', '100003', 'important');
-    [route, phone].forEach(function (link) {
-      if (!link) return;
-      link.style.setProperty('position', 'static', 'important');
-      link.style.setProperty('inset', 'auto', 'important');
-      link.style.setProperty('display', 'inline-flex', 'important');
-      link.style.setProperty('align-items', 'center', 'important');
-      link.style.setProperty('justify-content', 'center', 'important');
-      link.style.setProperty('min-height', '40px', 'important');
-      link.style.setProperty('padding', '7px 11px', 'important');
-      link.style.setProperty('border-radius', '999px', 'important');
-      link.style.setProperty('white-space', 'nowrap', 'important');
-      link.style.setProperty('box-sizing', 'border-box', 'important');
-      link.style.setProperty('font-size', '12px', 'important');
-      link.style.setProperty('font-weight', '700', 'important');
-      link.style.setProperty('text-decoration', 'none', 'important');
-    });
-    route.style.setProperty('background', '#043f43', 'important');
-    route.style.setProperty('color', '#fff', 'important');
-    route.style.setProperty('border', '1px solid #8ffff8', 'important');
-    phone.style.setProperty('background', '#176b42', 'important');
-    phone.style.setProperty('color', '#fff', 'important');
-    phone.style.setProperty('border', '1px solid #a7efc3', 'important');
-    if (actions) {
-      var titleRect = brand.getBoundingClientRect();
-      var actionTop = Math.ceil(Math.max(titleRect.bottom, 72) + 10);
-      actions.style.cssText += ';position:fixed!important;top:' + actionTop + 'px!important;left:8px!important;right:auto!important;bottom:auto!important;display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;gap:7px!important;z-index:100003!important;transform:none!important;';
-      ['bamdar-home-navigation', 'bamdar-home-phone'].forEach(function (id) {
-        var link = document.getElementById(id);
-        if (!link) return;
-        link.style.cssText += ';position:static!important;inset:auto!important;display:inline-flex!important;transform:none!important;float:none!important;';
-      });
+    if (route && route.parentElement !== actions) actions.appendChild(route);
+    actions.style.cssText = 'position:fixed!important;top:72px!important;right:16px!important;left:auto!important;bottom:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;z-index:100004!important;transform:none!important;direction:ltr!important;';
+    var iconMarkup = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    if (route) {
+      route.innerHTML = iconMarkup;
+      route.setAttribute('aria-label', 'مسیریابی به پرده‌سرای بامدار');
+      route.setAttribute('title', 'مسیریابی به فروشگاه');
+      route.style.cssText = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;background:#9b762c!important;color:#fff!important;border:1px solid #ffe2a0!important;box-shadow:0 0 8px #f4c66b,0 0 18px rgba(244,198,107,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;text-decoration:none!important;font-size:0!important;line-height:0!important;';
     }
+    phone.style.cssText = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;background:#043f43!important;color:#fff!important;border:1px solid #8ffff8!important;box-shadow:0 0 8px #00fff0,0 0 18px rgba(0,255,240,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;text-decoration:none!important;font-size:0!important;line-height:0!important;';
+
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', centerBrand); else centerBrand();
   window.addEventListener('load', centerBrand);
