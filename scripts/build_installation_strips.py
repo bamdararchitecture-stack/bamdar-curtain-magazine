@@ -44,10 +44,27 @@ for folder in (OUT, MOBILE_OUT):
             stale.unlink()
 
 strips = []
-# Never crop or enlarge a source photo. Each step is fitted inside a neutral
-# canvas so the complete camera frame and all installation details survive.
+# Preflight every original before producing anything. This prevents a mixed
+# output where early methods are rebuilt but later low-resolution photos pass unnoticed.
 panel_w, panel_h, gap = 900, 600, 12
 MIN_SOURCE_LONG_EDGE, MIN_SOURCE_SHORT_EDGE = 900, 600
+source_sizes = {}
+low_quality = []
+for source in images:
+    with Image.open(source) as raw:
+        im = ImageOps.exif_transpose(raw)
+        width, height = im.size
+    source_sizes[source] = (width, height)
+    print(f"SOURCE_AUDIT file={source.name} size={width}x{height}")
+    if max(width, height) < MIN_SOURCE_LONG_EDGE or min(width, height) < MIN_SOURCE_SHORT_EDGE:
+        low_quality.append(f"{source.name}={width}x{height}")
+if low_quality:
+    raise SystemExit(
+        f"LOW_QUALITY_SOURCES={len(low_quality)}/100; "
+        f"minimum long edge {MIN_SOURCE_LONG_EDGE}px and short edge {MIN_SOURCE_SHORT_EDGE}px. "
+        "Replace these originals with higher-resolution photos before rebuilding. "
+        + "; ".join(low_quality)
+    )
 
 for group in range(20):
     sources = images[group * 5:(group + 1) * 5]
@@ -61,20 +78,11 @@ for group in range(20):
         with Image.open(source) as raw:
             im = ImageOps.exif_transpose(raw).convert("RGB")
             width, height = im.size
-            if max(width, height) < MIN_SOURCE_LONG_EDGE or min(width, height) < MIN_SOURCE_SHORT_EDGE:
-                raise SystemExit(
-                    f"LOW_QUALITY_SOURCE: {source.name} is {width}x{height}; "
-                    f"minimum required is long edge {MIN_SOURCE_LONG_EDGE}px and short edge {MIN_SOURCE_SHORT_EDGE}px. "
-                    "Replace this original with a sharper, higher-resolution photo; "
-                    "the builder will not upscale or disguise it."
-                )
-            # Preserve the full frame and never upscale.
             scale = min(1.0, panel_w / width, panel_h / height)
             fitted = im.resize((max(1, round(width * scale)), max(1, round(height * scale))), Image.Resampling.LANCZOS) if scale < 1.0 else im.copy()
             panel = Image.new("RGB", (panel_w, panel_h), "#f2eee6")
             panel.paste(fitted, ((panel_w - fitted.width) // 2, (panel_h - fitted.height) // 2))
             panels.append(panel)
-            print(f"SOURCE_AUDIT method={group + 1:02d} step={step} file={source.name} size={width}x{height}")
 
     desktop = Image.new("RGB", (panel_w * 5 + gap * 4, panel_h), "#f2eee6")
     desktop_draw = ImageDraw.Draw(desktop)
