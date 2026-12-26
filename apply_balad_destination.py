@@ -23,6 +23,14 @@ with zipfile.ZipFile(ARCHIVE) as archive:
 if not SITE_DIR.is_dir():
     raise SystemExit(f"Extracted site directory not found: {SITE_DIR}")
 
+# Build the reviewed Pardis city guide into the extracted site before the remaining SEO transforms.
+import subprocess
+import sys
+PARDIS_BUILDER = Path("add_pardis_city_guide.py")
+if not PARDIS_BUILDER.is_file():
+    raise SystemExit("Pardis city guide builder is missing.")
+subprocess.run([sys.executable, str(PARDIS_BUILDER)], check=True)
+
 # Publish a lightweight, original vector storefront illustration for LocalBusiness schema.
 BUSINESS_IMAGE = SITE_DIR / "assets" / "bamdar-business-image.svg"
 BUSINESS_IMAGE.parent.mkdir(parents=True, exist_ok=True)
