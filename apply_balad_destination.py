@@ -589,29 +589,17 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         # contains legacy fixed-position rules, so updating only the original generator
         # fragments does not affect an existing homepage.
         final_mobile_controls = r"""<style id="bamdar-final-mobile-controls">
-@media(max-width:700px){
-  /* Reuse the existing floating phone; do not hide or duplicate it. */
-  #bamdar-home-actions{display:contents!important}
-  #bamdar-home-phone,.neonCall{position:fixed!important;top:112px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-  #bamdar-home-navigation{position:fixed!important;top:174px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;gap:0!important;font-size:0!important;line-height:0!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-  #bamdar-curtain-selector-button{position:fixed!important;top:236px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-}
+#bamdar-home-actions{position:fixed!important;top:88px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:100004!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:max-content!important;height:auto!important;direction:ltr!important;transform:none!important}
+#bamdar-home-actions #bamdar-home-phone,#bamdar-home-actions .neonCall,#bamdar-home-actions #bamdar-home-navigation{position:static!important;inset:auto!important;float:none!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 52px!important;width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;max-width:52px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:50%!important;text-decoration:none!important;font-size:0!important;line-height:0!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+#bamdar-home-actions #bamdar-home-phone,#bamdar-home-actions .neonCall{background:#043f43!important;color:#fff!important;border:1px solid #8ffff8!important;box-shadow:0 0 8px #00fff0,0 0 18px rgba(0,255,240,.8)!important}
+#bamdar-home-actions #bamdar-home-navigation{background:#9b762c!important;color:#fff!important;border:1px solid #ffe2a0!important;box-shadow:0 0 8px #f4c66b,0 0 18px rgba(244,198,107,.8)!important}
+#bamdar-home-actions #bamdar-curtain-selector-button{position:static!important;inset:auto!important;float:none!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;height:auto!important;min-width:0!important;min-height:40px!important;max-width:calc(100vw - 24px)!important;padding:7px 12px!important;margin:0!important;box-sizing:border-box!important;border-radius:999px!important;white-space:nowrap!important;font-size:12px!important;line-height:1.4!important;background:#76501d!important;color:#fff!important;border:1px solid #f4d28d!important;box-shadow:0 0 10px rgba(181,138,74,.65)!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+#bamdar-home-actions a:focus-visible{outline:3px solid #00fff0!important;outline-offset:3px!important}
+@media(max-width:700px){#bamdar-home-actions{top:max(88px,calc(env(safe-area-inset-top) + 72px))!important;right:12px!important;left:auto!important}#bamdar-home-actions #bamdar-curtain-selector-button{font-size:11px!important;min-height:38px!important;padding:6px 9px!important}}
+@media(prefers-reduced-motion:reduce){#bamdar-home-actions a{animation:none!important}}
 </style>
 <script id="bamdar-final-mobile-controls-script">
-(function(){
- function apply(){
-  var route=document.getElementById('bamdar-home-navigation');
-  if(route){
-   route.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
-   route.setAttribute('aria-label','مسیریابی به پرده‌سرای بامدار');
-   route.setAttribute('title','مسیریابی به فروشگاه');
-  }
-  var phone=document.querySelector('.neonCall')||document.getElementById('bamdar-home-phone');
-  if(phone){phone.setAttribute('aria-label','تماس با پرده‌سرای بامدار');phone.setAttribute('title','تماس با بامدار');}
- }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
- window.addEventListener('load',apply);
-})();
+(function(){function apply(){var route=document.getElementById('bamdar-home-navigation');if(route){route.innerHTML='<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';route.setAttribute('aria-label','مسیریابی به پرده‌سرای بامدار');route.setAttribute('title','مسیریابی به فروشگاه')}var phone=document.querySelector('#bamdar-home-actions .neonCall')||document.getElementById('bamdar-home-phone');if(phone){phone.setAttribute('aria-label','تماس با پرده‌سرای بامدار');phone.setAttribute('title','تماس با بامدار')}}if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();window.addEventListener('load',apply)})();
 </script>"""
         source = re.sub(r'<style id="bamdar-final-mobile-controls">.*?</script>', '', source, flags=re.I|re.S)
         source, final_controls_inserted = re.subn(
