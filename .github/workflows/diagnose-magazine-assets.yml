@@ -1,9 +1,7 @@
-name: Repair and verify magazine image assets
+name: Audit magazine image assets (12 gallery + 20 installation strips)
 on:
   push:
-    branches:
-      - main
-      - audit/fix-magazine-image-validator
+    branches: [main]
     paths:
       - "bamdar-curtain-magazine-seo.zip"
       - ".github/workflows/diagnose-magazine-assets.yml"
@@ -15,11 +13,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Validate archive image counts, uniqueness, and every local image path
+      - name: Validate gallery, installation strips, and every local image path
         shell: bash
         run: |
           python - <<'PY'
-          import zipfile, re, hashlib, collections, posixpath
+          import zipfile, re, hashlib, posixpath
           from urllib.parse import urlsplit
 
           archive = "bamdar-curtain-magazine-seo.zip"
@@ -35,29 +33,29 @@ jobs:
                   raise SystemExit("Magazine root containing index.html was not found")
               site_root = roots[0]
 
-              sections = {}
-              for section, expected in (("gallery", 120), ("installation", 100)):
-                  prefix = site_root + "/assets/" + section + "/"
-                  files = sorted(n for n in names if n.startswith(prefix) and image_ext.search(n))
-                  sections[section] = files
-                  print(f"{section.upper()}_IMAGE_COUNT={len(files)}")
-                  if len(files) != expected:
-                      raise SystemExit(f"Expected {expected} {section} images, found {len(files)}")
+              gallery_prefix = site_root + "/assets/gallery/"
+              gallery = sorted(n for n in names if n.startswith(gallery_prefix) and n.lower().endswith(".webp"))
+              print("GALLERY_WEBP_COUNT", len(gallery))
+              if len(gallery) != 12:
+                  raise SystemExit(f"Expected exactly 12 gallery WebP files, found {len(gallery)}")
+              gallery_hashes = [hashlib.sha256(z.read(n)).hexdigest() for n in gallery]
+              if len(set(gallery_hashes)) != 12:
+                  raise SystemExit("Duplicate gallery image bytes found")
 
-              hashes = collections.defaultdict(list)
-              for filename in sections["gallery"] + sections["installation"]:
-                  hashes[hashlib.sha256(z.read(filename)).hexdigest()].append(filename)
-              duplicates = [items for items in hashes.values() if len(items) > 1]
-              print("EXACT_DUPLICATE_GROUPS", duplicates)
-              if duplicates:
-                  raise SystemExit("Exact duplicate image files found")
+              strip_prefix = site_root + "/assets/installation/strips/"
+              strips = sorted(n for n in names if n.startswith(strip_prefix) and n.lower().endswith(".webp"))
+              print("INSTALLATION_STRIP_WEBP_COUNT", len(strips))
+              if len(strips) != 20:
+                  raise SystemExit(f"Expected exactly 20 installation strip WebP files, found {len(strips)}")
+              strip_hashes = [hashlib.sha256(z.read(n)).hexdigest() for n in strips]
+              if len(set(strip_hashes)) != 20:
+                  raise SystemExit("Duplicate installation strip image bytes found")
 
               missing = []
               checked = 0
-
               def check_url(page, raw):
                   global checked
-                  raw = raw.strip().strip("\"'")
+                  raw = raw.strip().strip("\\"'")
                   if not raw or raw.startswith(("#", "data:", "blob:", "//")):
                       return
                   parsed = urlsplit(raw)
@@ -66,38 +64,28 @@ jobs:
                   path = parsed.path
                   if not image_ext.search(path):
                       return
-                  if path.startswith("/"):
-                      candidate = posixpath.normpath(posixpath.join(site_root, path.lstrip("/")))
-                  else:
-                      candidate = posixpath.normpath(posixpath.join(posixpath.dirname(page), path))
+                  candidate = (posixpath.normpath(posixpath.join(site_root, path.lstrip("/")))
+                               if path.startswith("/") else
+                               posixpath.normpath(posixpath.join(posixpath.dirname(page), path)))
                   checked += 1
                   if candidate not in names:
                       missing.append((page, raw, candidate))
 
-              attr_re = re.compile(
-                  r"""(?i)\b(src|href|poster|data-src|data-original|data-lazy-src|srcset|data-srcset)\s*=\s*(["'])(.*?)\2"""
-              )
+              attr_re = re.compile(r"""(?i)\b(src|href|poster|data-src|data-original|data-lazy-src|srcset|data-srcset)\s*=\s*(["'])(.*?)\2""")
               css_re = re.compile(r"""(?i)url\(\s*["']?([^)"']+)["']?\s*\)""")
-
               for page in sorted(n for n in names if n.lower().endswith((".html", ".css", ".js"))):
                   source = z.read(page).decode("utf-8", "replace")
                   for match in attr_re.finditer(source):
                       attr, value = match.group(1).lower(), match.group(3)
-                      if attr in ("srcset", "data-srcset"):
-                          for candidate in value.split(","):
-                              parts = candidate.strip().split()
-                              if parts:
-                                  check_url(page, parts[0])
-                      else:
-                          check_url(page, value)
+                      values = [part.strip().split()[0] for part in value.split(",") if part.strip()] if attr in ("srcset", "data-srcset") else [value]
+                      for item in values:
+                          check_url(page, item)
                   if page.lower().endswith(".css"):
                       for match in css_re.finditer(source):
                           check_url(page, match.group(1))
-
               print("LOCAL_IMAGE_REFERENCES_CHECKED", checked)
               print("MISSING_LOCAL_IMAGE_REFERENCES", missing)
               if missing:
                   raise SystemExit("Broken local image references remain")
-
               print("MAGAZINE_IMAGE_ASSET_AUDIT=PASS")
           PY

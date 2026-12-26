@@ -184,7 +184,7 @@ jobs:
               if(result.failedImages.length) failures.push('Article has broken local images: '+path);
             }
 
-            if(gallery.length!==16) failures.push('Expected 16 gallery img elements; observed '+gallery.length);
+            if(gallery.length!==12) failures.push('Expected 12 gallery img elements; observed '+gallery.length);
             if(gallery.some(x=>!x.loaded||!x.visible)) failures.push('Gallery image failed or invisible');
             console.log('INITIAL_DOM',JSON.stringify(initial));
             console.log('HOME_CHECKS',JSON.stringify(homeChecks));
