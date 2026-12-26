@@ -118,20 +118,21 @@ for index, (card, (desktop_webp, desktop_jpg, mobile_webp, mobile_jpg, sources))
     figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.stem for source in sources)})
     picture = soup.new_tag("picture")
     mobile_webp_source = soup.new_tag("source", media="(max-width: 600px)", type="image/webp")
-    mobile_webp_source["srcset"] = "../assets/installation/strips/mobile/" + mobile_webp.name
+    mobile_webp_source["srcset"] = "/assets/installation/strips/mobile/" + mobile_webp.name
     picture.append(mobile_webp_source)
     mobile_jpg_source = soup.new_tag("source", media="(max-width: 600px)", type="image/jpeg")
-    mobile_jpg_source["srcset"] = "../assets/installation/strips/mobile/" + mobile_jpg.name
+    mobile_jpg_source["srcset"] = "/assets/installation/strips/mobile/" + mobile_jpg.name
     picture.append(mobile_jpg_source)
     img = soup.new_tag("img")
-    img["src"] = "../assets/installation/strips/" + desktop_webp.name
-    img["data-original-src"] = "../assets/installation/strips/" + desktop_jpg.name
+    img["src"] = "/assets/installation/strips/" + desktop_webp.name
+    img["data-original-src"] = "/assets/installation/strips/" + desktop_jpg.name
+    img["data-mobile-original-src"] = "/assets/installation/strips/mobile/" + mobile_jpg.name
     img["alt"] = f"آموزش تصویری نصب پرده، روش {index}، پنج مرحله کامل و به‌ترتیب"
     img["title"] = f"روش نصب پرده {index}؛ پنج مرحله تصویری"
     img["loading"] = "eager" if index == 1 else "lazy"
     img["decoding"] = "async"
     img["fetchpriority"] = "high" if index == 1 else "auto"
-    img["onerror"] = "if(this.dataset.originalSrc&&!this.dataset.fallback){this.dataset.fallback='1';this.src=this.dataset.originalSrc;}else{this.onerror=null;}"
+    img["onerror"] = "if(!this.dataset.fallback){this.dataset.fallback='1';this.src=(window.matchMedia&&window.matchMedia('(max-width: 600px)').matches&&this.dataset.mobileOriginalSrc)?this.dataset.mobileOriginalSrc:this.dataset.originalSrc;}else{this.onerror=null;}"
     picture.append(img)
     figure.append(picture)
     caption = soup.new_tag("figcaption")
@@ -141,9 +142,9 @@ for index, (card, (desktop_webp, desktop_jpg, mobile_webp, mobile_jpg, sources))
 
 style = """
 <style id="bamdar-installation-strip-style">
-#bamdar-installation-tutorials .bamdar-installation-strip{margin:0;overflow:hidden;border-radius:14px;background:#eee9df;max-width:100%}
-#bamdar-installation-tutorials .bamdar-installation-strip picture{display:block;width:100%;line-height:0}
-#bamdar-installation-tutorials .bamdar-installation-strip img{display:block;width:100%;max-width:100%;height:auto;object-fit:contain;background:#eee9df}
+#bamdar-installation-tutorials .bamdar-installation-tutorial{height:auto!important;max-height:none!important;overflow:visible!important}\n#bamdar-installation-tutorials .bamdar-installation-strip{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;height:auto!important;max-height:none!important;overflow:visible!important;margin:18px 0 0;border-radius:14px;background:#eee9df;max-width:100%;clear:both}
+#bamdar-installation-tutorials .bamdar-installation-strip picture{display:block!important;visibility:visible!important;width:100%;line-height:0}
+#bamdar-installation-tutorials .bamdar-installation-strip img{display:block!important;visibility:visible!important;opacity:1!important;width:100%;max-width:100%;height:auto!important;min-height:1px;object-fit:contain;background:#eee9df}
 #bamdar-installation-tutorials .bamdar-installation-strip figcaption{padding:9px 10px;text-align:center;font-size:13px;color:#59645e}
 @media(max-width:600px){#bamdar-installation-tutorials .bamdar-installation-strip{border-radius:10px}#bamdar-installation-tutorials .bamdar-installation-strip img{width:100%;height:auto;aspect-ratio:auto}}
 </style>
