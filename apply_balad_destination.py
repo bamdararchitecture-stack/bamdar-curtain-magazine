@@ -212,8 +212,12 @@ for html_file in SITE_DIR.rglob("*.html"):
         document,
         flags=re.IGNORECASE,
     )
-    if legacy_installation_ref.search(document):
-        raise SystemExit(f"Legacy installation asset reference remains in {html_file.relative_to(SITE_DIR)}")
+    remaining = legacy_installation_ref.search(document)
+    if remaining:
+        excerpt = document[max(0, remaining.start() - 100):remaining.end() + 180]
+        raise SystemExit(
+            f"Legacy installation asset reference remains in {html_file.relative_to(SITE_DIR)}: {excerpt!r}"
+        )
     html_file.write_text(document, encoding="utf-8")
 
 # Collect common HTML image references, including lazy-loaded images and srcset.
