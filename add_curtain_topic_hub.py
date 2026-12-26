@@ -121,6 +121,8 @@ home_for_samples = BeautifulSoup((ROOT / "index.html").read_text(encoding="utf-8
 gallery_imgs = home_for_samples.select("#galleryGrid img, .gallery img, .tile img")
 if not gallery_imgs:
     gallery_imgs = home_for_samples.find_all("img")
+# Keep selector samples aligned with the first 12 gallery tiles retained by the approved homepage policy.
+gallery_imgs = gallery_imgs[:12]
 
 sample_candidates = []
 seen_sample_src = set()
