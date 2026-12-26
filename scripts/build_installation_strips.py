@@ -95,7 +95,7 @@ for old in soup.find_all("script", id="bamdar-installation-prefetch"):
     old.decompose()
 prefetch = soup.new_tag("script", id="bamdar-installation-prefetch")
 prefetch.string = """(function(){var s=document.getElementById('bamdar-installation-tutorials');if(!s||!('IntersectionObserver'in window))return;var o=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){var i=e.target.querySelector('img');if(i)i.loading='eager';o.unobserve(e.target);}});},{rootMargin:'1400px 0px'});s.querySelectorAll('.bamdar-installation-tutorial').forEach(function(c){o.observe(c);});})();"""
-s.body.append(prefetch)
+soup.body.append(prefetch)
 PAGE.write_text(str(soup), encoding="utf-8")
 
 # Structural and metadata assertions: exactly one strip image per method.
