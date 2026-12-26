@@ -116,14 +116,85 @@ for topic in TOPICS:
     created.append("/articles/" + path.name)
 
 # Add a functional selector: client-side only, no collection of visitor data.
+# Reuse four distinct, existing homepage gallery photographs as room-specific samples.
+home_for_samples = BeautifulSoup((ROOT / "index.html").read_text(encoding="utf-8"), "html.parser")
+gallery_imgs = home_for_samples.select("#galleryGrid img, .gallery img, .tile img")
+if not gallery_imgs:
+    gallery_imgs = home_for_samples.find_all("img")
+# Keep selector samples aligned with the first 12 gallery tiles retained by the approved homepage policy.
+gallery_imgs = gallery_imgs[:12]
+
+sample_candidates = []
+seen_sample_src = set()
+for img in gallery_imgs:
+    src = (img.get("src") or img.get("data-src") or img.get("data-original-src") or "").strip()
+    if not src or src.startswith(("data:", "blob:", "javascript:")) or src in seen_sample_src:
+        continue
+    seen_sample_src.add(src)
+    context_parts = [img.get("alt", ""), img.get("title", ""), src]
+    parent = img.parent
+    for _ in range(3):
+        if parent is None:
+            break
+        context_parts.append(parent.get_text(" ", strip=True))
+        context_parts.append(" ".join(parent.get("class", [])))
+        parent = parent.parent
+    sample_candidates.append({"src": src, "context": " ".join(context_parts).lower()})
+
+if len(sample_candidates) < 4:
+    raise SystemExit(f"Selector requires at least four distinct homepage gallery images; found {len(sample_candidates)}.")
+
+room_terms = {
+    "living": ["پذیرایی", "living", "salon", "reception"],
+    "bedroom": ["اتاق خواب", "bedroom", "bed"],
+    "kitchen": ["آشپزخانه", "kitchen"],
+    "office": ["اداری", "دفتر کار", "office", "workspace"],
+}
+style_terms = {
+    "modern": ["مدرن", "مینیمال", "modern", "minimal", "ساده"],
+    "classic": ["کلاسیک", "سلطنتی", "classic", "luxury", "مخمل"],
+    "natural": ["طبیعی", "کتان", "linen", "natural", "حریر", "sheer"],
+}
+selector_samples = {}
+used_sample_src = set()
+for room_key, room_keywords in room_terms.items():
+    selector_samples[room_key] = {}
+    for style_key, style_keywords in style_terms.items():
+        ranked = sorted(
+            sample_candidates,
+            key=lambda item: (
+                sum(3 for term in room_keywords if term in item["context"])
+                + sum(2 for term in style_keywords if term in item["context"]),
+                sum(3 for term in room_keywords if term in item["context"]),
+                sum(2 for term in style_keywords if term in item["context"]),
+            ),
+            reverse=True,
+        )
+        chosen = next((item for item in ranked if item["src"] not in used_sample_src), None)
+        if chosen is None:
+            raise SystemExit(
+                "Selector needs 12 distinct gallery images for the room/style combinations; "
+                f"could not assign {room_key}/{style_key}."
+            )
+        used_sample_src.add(chosen["src"])
+        selector_samples[room_key][style_key] = {
+            "src": chosen["src"],
+            "alt": (
+                "نمونه تصویری پرده برای "
+                + {"living": "پذیرایی", "bedroom": "اتاق خواب", "kitchen": "آشپزخانه", "office": "فضای اداری"}[room_key]
+                + " با سبک "
+                + {"modern": "مدرن", "classic": "کلاسیک", "natural": "طبیعی"}[style_key]
+            ),
+        }
+
+selector_samples_json = json.dumps(selector_samples, ensure_ascii=False).replace("<", "\\u003c")
 selector = ROOT / "curtain-selector.html"
 selector.write_text(f'''<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ابزار انتخاب پرده مناسب خانه | بامدار</title><meta name="description" content="با انتخاب فضای خانه، سبک دکوراسیون، میزان نور و رنگ دلخواه، راهنمای اولیه انتخاب پرده مناسب را دریافت کنید."><link rel="canonical" href="{BASE}/curtain-selector.html"><meta name="robots" content="index,follow"><style>
-*{{box-sizing:border-box}}body{{margin:0;background:#f8f7f3;color:#263342;font-family:Tahoma,Arial,sans-serif;line-height:2}}.wrap{{max-width:820px;margin:auto;padding:22px}}.panel{{background:white;border:1px solid #e8e1d5;border-radius:18px;padding:22px;box-shadow:0 8px 28px #2633420b}}h1{{font-size:clamp(24px,5vw,34px)}}label{{display:block;font-weight:bold;margin:16px 0 6px}}select{{width:100%;padding:13px;border:1px solid #cfc7ba;border-radius:10px;background:white;font:inherit}}button,.cta{{display:inline-block;margin-top:20px;padding:12px 20px;border:0;border-radius:10px;background:#174b4b;color:white;font:inherit;text-decoration:none;cursor:pointer}}#result{{display:none;margin-top:22px;padding:18px;border-radius:14px;background:#f0ece3;border-right:4px solid #b58a4a}}.note{{color:#657383;font-size:14px}}a{{color:#805b25}}
+*{{box-sizing:border-box}}body{{margin:0;background:#f8f7f3;color:#263342;font-family:Tahoma,Arial,sans-serif;line-height:2}}.wrap{{max-width:820px;margin:auto;padding:22px}}.panel{{background:white;border:1px solid #e8e1d5;border-radius:18px;padding:22px;box-shadow:0 8px 28px #2633420b}}h1{{font-size:clamp(24px,5vw,34px)}}label{{display:block;font-weight:bold;margin:16px 0 6px}}select{{width:100%;padding:13px;border:1px solid #cfc7ba;border-radius:10px;background:white;font:inherit}}button,.cta{{display:inline-block;margin-top:20px;padding:12px 20px;border:0;border-radius:10px;background:#174b4b;color:white;font:inherit;text-decoration:none;cursor:pointer}}#result{{display:none;margin-top:22px;padding:18px;border-radius:14px;background:#f0ece3;border-right:4px solid #b58a4a}}#result .sample-image{{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:12px;margin:12px 0}}.note{{color:#657383;font-size:14px}}a{{color:#805b25}}
 </style></head><body><div class="wrap"><p><a href="/">← بازگشت به مجله بامدار</a></p><div class="panel"><p>راهنمای تعاملی بامدار</p><h1>پرده مناسب فضای خود را پیدا کنید</h1><p>چهار گزینه را انتخاب کنید تا پیشنهاد اولیه متناسب با نیازتان نمایش داده شود. این ابزار بدون ثبت یا ارسال اطلاعات شما کار می‌کند.</p><form id="selector"><label for="room">فضای موردنظر</label><select id="room"><option value="living">پذیرایی</option><option value="bedroom">اتاق خواب</option><option value="kitchen">آشپزخانه</option><option value="office">دفتر کار</option></select><label for="style">سبک دکوراسیون</label><select id="style"><option value="modern">مدرن و مینیمال</option><option value="classic">کلاسیک</option><option value="natural">طبیعی و ساده</option></select><label for="light">میزان نور پنجره</label><select id="light"><option value="high">نور زیاد و مستقیم</option><option value="medium">نور متوسط</option><option value="low">نور کم</option></select><label for="privacy">نیاز به حریم خصوصی</label><select id="privacy"><option value="high">زیاد</option><option value="medium">متوسط</option><option value="low">کم</option></select><button type="submit">نمایش پیشنهاد مناسب</button></form><section id="result" aria-live="polite"></section><p class="note">این پیشنهاد راهنمای اولیه است؛ انتخاب نهایی باید با اندازه پنجره، نمونه واقعی پارچه و شرایط نصب انجام شود.</p></div></div><script>
-(function(){{var form=document.getElementById('selector'),out=document.getElementById('result');form.addEventListener('submit',function(e){{e.preventDefault();var room=document.getElementById('room').value,style=document.getElementById('style').value,light=document.getElementById('light').value,privacy=document.getElementById('privacy').value;var roomText={{living:'پذیرایی',bedroom:'اتاق خواب',kitchen:'آشپزخانه',office:'دفتر کار'}}[room];var fabric=room==='kitchen'?'پارچه سبک و قابل شست‌وشو با مدل جمع‌وجور':room==='office'?'پرده قابل تنظیم برای کنترل تابش روی نمایشگر':'ترکیب پارچه اصلی با یک لایه نازک برای انعطاف در نور';if(room==='bedroom'&&privacy==='high')fabric='پارچه ضخیم‌تر یا آستردار برای کنترل نور و حفظ حریم خصوصی';if(room==='living'&&style==='classic')fabric='پارچه بافت‌دار یا مخمل با چین متناسب و رنگ هماهنگ با مبلمان';if(room==='living'&&style==='modern')fabric='پارچه ساده، حریر یا کتان با خطوط تمیز';if(light==='high'&&room!=='kitchen')fabric+='؛ آستر یا لایه قابل تنظیم را هم بررسی کنید';if(light==='low')fabric+='؛ رنگ‌های روشن و بافت سبک را در نمونه واقعی بررسی کنید';var privacyText=privacy==='high'?'پوشش کناره‌ها و آستر مناسب را بررسی کنید.':privacy==='medium'?'مدل دولایه می‌تواند انعطاف بیشتری بدهد.':'لایه نازک‌تر با عبور نور بیشتر را بررسی کنید.';out.innerHTML='<h2>پیشنهاد اولیه برای '+roomText+'</h2><p><strong>مدل و جنس پیشنهادی:</strong> '+fabric+'.</p><p><strong>حریم خصوصی:</strong> '+privacyText+'</p><p><strong>قدم بعدی:</strong> اندازه عرض و ارتفاع پنجره را ثبت کنید، نمونه پارچه را در نور واقعی ببینید و روش شست‌وشو را بپرسید.</p><p><a href="/articles/curtain-fabrics-guide.html">مقایسه انواع پارچه پرده</a> · <a href="/articles/'+(room==='bedroom'?'curtains-bedroom':room==='kitchen'?'curtains-kitchen':room==='office'?'curtains-office':'curtains-living-room')+'.html">مطالعه راهنمای '+roomText+'</a></p>';out.style.display='block';out.scrollIntoView({{behavior:'smooth',block:'nearest'}});}});}})();
+(function(){{var form=document.getElementById('selector'),out=document.getElementById('result');var samples={selector_samples_json};function safe(v){{return String(v).replace(/[&<>"']/g,function(c){{return {{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}}[c];}});}}form.addEventListener('submit',function(e){{e.preventDefault();var room=document.getElementById('room').value,style=document.getElementById('style').value,light=document.getElementById('light').value,privacy=document.getElementById('privacy').value;var roomText={{living:'پذیرایی',bedroom:'اتاق خواب',kitchen:'آشپزخانه',office:'دفتر کار'}}[room];var fabric=room==='kitchen'?'پارچه سبک و قابل شست‌وشو با مدل جمع‌وجور':room==='office'?'پرده قابل تنظیم برای کنترل تابش روی نمایشگر':'ترکیب پارچه اصلی با یک لایه نازک برای انعطاف در نور';if(room==='bedroom'&&privacy==='high')fabric='پارچه ضخیم‌تر یا آستردار برای کنترل نور و حفظ حریم خصوصی';if(room==='living'&&style==='classic')fabric='پارچه بافت‌دار یا مخمل با چین متناسب و رنگ هماهنگ با مبلمان';if(room==='living'&&style==='modern')fabric='پارچه ساده، حریر یا کتان با خطوط تمیز';if(light==='high'&&room!=='kitchen')fabric+='؛ آستر یا لایه قابل تنظیم را هم بررسی کنید';if(light==='low')fabric+='؛ رنگ‌های روشن و بافت سبک را در نمونه واقعی بررسی کنید';var privacyText=privacy==='high'?'پوشش کناره‌ها و آستر مناسب را بررسی کنید.':privacy==='medium'?'مدل دولایه می‌تواند انعطاف بیشتری بدهد.':'لایه نازک‌تر با عبور نور بیشتر را بررسی کنید.';var sample=samples[room][style];out.innerHTML='<h2>پیشنهاد اولیه برای '+safe(roomText)+'</h2><p><strong>مدل و جنس پیشنهادی:</strong> '+safe(fabric)+'.</p><p><strong>حریم خصوصی:</strong> '+safe(privacyText)+'</p><img class="sample-image" src="'+safe(sample.src)+'" alt="'+safe(sample.alt)+'" loading="lazy" decoding="async"><p><strong>نمونه تصویری:</strong> تصویری از گالری فعلی بامدار برای الهام از انتخاب پرده.</p><p><strong>قدم بعدی:</strong> اندازه عرض و ارتفاع پنجره را ثبت کنید، نمونه پارچه را در نور واقعی ببینید و روش شست‌وشو را بپرسید.</p><p><a href="/articles/curtain-fabrics-guide.html">مقایسه انواع پارچه پرده</a> · <a href="/articles/'+(room==='bedroom'?'curtains-bedroom':room==='kitchen'?'curtains-kitchen':room==='office'?'curtains-office':'curtains-living-room')+'.html">مطالعه راهنمای '+safe(roomText)+'</a></p>';out.style.display='block';out.scrollIntoView({{behavior:'smooth',block:'nearest'}});}});}})();
 </script></body></html>''', encoding="utf-8")
 created.append("/curtain-selector.html")
-
 # Add a discoverable hub to the homepage without replacing existing sections or gallery.
 home = ROOT / "index.html"
 html = home.read_text(encoding="utf-8")
@@ -195,6 +266,6 @@ sitemap_urls = {el.text for el in root.findall(".//sm:loc", ns)}
 for path in created:
     assert BASE + path in sitemap_urls, "Missing sitemap URL: " + path
 
-report = {"created_pages":created,"topic_guides":len(TOPICS),"interactive_selector":True,"homepage_hub":True,"sitemap_urls_added":len(created),"existing_pages_preserved":True}
+report = {"created_pages":created,"topic_guides":len(TOPICS),"interactive_selector":True,"selector_sample_images":len(used_sample_src),"selector_sample_image_sources":sorted(used_sample_src),"homepage_hub":True,"sitemap_urls_added":len(created),"existing_pages_preserved":True}
 Path("curtain-topic-hub-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
 print(json.dumps(report,ensure_ascii=False,indent=2))
