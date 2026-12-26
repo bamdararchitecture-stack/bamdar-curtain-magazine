@@ -56,10 +56,15 @@ jobs:
           folder = root / "assets" / "gallery"
           count = len([p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in {".webp", ".png", ".jpg", ".jpeg", ".avif"} and not p.stem.lower().endswith(".optimized")])
           assert count >= 12, f"gallery: expected at least 12, got {count}"
-          assert not (root / "assets" / "installation").exists(), "phase 1 must publish zero legacy installation assets"
-          assert Path("bamdar-100-cropped-installation-images.zip").is_file(), "100-step installation source archive must remain available for phase 2"
+          installation_assets = root / "assets" / "installation"
+          strips = installation_assets / "strips"
+          webps = list(strips.glob("installation-strip-*.webp"))
+          jpegs = list(strips.glob("installation-strip-*.jpg"))
+          assert len(webps) == 20 and len(jpegs) == 20, f"phase 2 must publish 20 WebP and 20 JPEG strips; got {len(webps)} and {len(jpegs)}"
+          assert not [f for f in installation_assets.rglob("*") if f.is_file() and f.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and f.parent != strips], "individual installation source images must not be public"
+          assert Path("bamdar-100-cropped-installation-images.zip").is_file(), "100-step installation source archive must remain available for future rebuilds"
           print(f"gallery image files: {count} (minimum required: 12)")
-          print("installation public image files: 0; 100-step source archive retained for phase 2")
+          print("installation public output: 20 WebP strips + 20 JPEG fallbacks; individual source images: 0")
           print("PRICING_GUIDE_BUILD_TEST=PASS")
           print("Homepage, canonical, H1, JSON-LD, related links, sitemap and 12 homepage gallery cards verified.")
           PY

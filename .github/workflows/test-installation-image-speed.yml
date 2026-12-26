@@ -1,4 +1,4 @@
-name: Validate phase 1 removal of legacy installation images
+name: Validate 20 five-step installation strips
 on:
   push:
     branches: [main]
@@ -8,45 +8,96 @@ on:
 permissions:
   contents: read
 jobs:
-  installation-phase-one:
+  installation-phase-two:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Install build dependencies
         run: python -m pip install --break-system-packages Pillow beautifulsoup4
-      - name: Build phase-one site
+      - name: Build phase-two site
         run: python apply_balad_destination.py
-      - name: Verify legacy assets and references are absent
+      - name: Verify 100 ordered source steps became exactly 20 strips
         run: |
           python - <<'PY'
           from pathlib import Path
           from bs4 import BeautifulSoup
-          import re
+          import re, zipfile
           root = Path("public/bamdar-curtain-magazine")
           page = root / "articles" / "installation.html"
           assert page.is_file(), "Installation article missing"
+          archive = Path("bamdar-100-cropped-installation-images.zip")
+          assert archive.is_file(), "Protected 100-step source ZIP missing"
+          with zipfile.ZipFile(archive) as z:
+              source_members = [Path(n).stem.lower() for n in z.namelist()
+                                if Path(n).suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"}
+                                and re.fullmatch(r"method-\d{2}-step-\d{2}", Path(n).stem.lower())]
+          expected_members = [f"method-{method:02d}-step-{step:02d}" for method in range(1,21) for step in range(1,6)]
+          assert sorted(source_members) == expected_members, f"Source ZIP must retain exactly 100 ordered method steps; found {len(source_members)}"
+
           assets = root / "assets" / "installation"
-          assert not assets.exists(), f"Legacy installation asset folder still exists: {assets}"
-          html = page.read_text(encoding="utf-8")
-          soup = BeautifulSoup(html, "html.parser")
+          out = assets / "strips"
+          webps = sorted(out.glob("installation-strip-*.webp"))
+          jpegs = sorted(out.glob("installation-strip-*.jpg"))
+          assert len(webps) == 20, f"Expected 20 WebP strips, found {len(webps)}"
+          assert len(jpegs) == 20, f"Expected 20 JPEG fallbacks, found {len(jpegs)}"
+          assert all(p.stat().st_size <= 900_000 for p in webps), "A WebP strip exceeds 900 KB"
+          remaining = [p for p in assets.rglob("*") if p.is_file() and p.suffix.lower() in {".jpg",".jpeg",".png",".webp",".avif"} and p.parent != out]
+          assert not remaining, f"Original step images remain public: {[p.name for p in remaining[:10]]}"
+          soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
           section = soup.select_one("#bamdar-installation-tutorials")
-          assert section is not None, "20-card installation scaffold missing"
+          assert section is not None
           cards = section.select(".bamdar-installation-tutorial")
-          assert len(cards) == 20, f"Expected 20 text-only cards, found {len(cards)}"
-          assert not section.select("img, picture, source, video"), "Legacy media elements remain"
-          assert not soup.select(".bamdar-installation-collage, .bamdar-installation-strip"), "Legacy collage/strip markup remains"
-          assert not soup.find(id="bamdar-installation-prefetch"), "Legacy installation prefetch script remains"
-          assert not soup.find(id="bamdar-installation-collage-style"), "Legacy collage stylesheet remains"
-          assert not re.search(r"(?:src|data-src|data-original|srcset)=['\"][^'\"]*(?:assets/installation|installation-strip-)", html, re.I), "Legacy installation image URL remains"
+          assert len(cards) == 20, f"Expected 20 method cards, found {len(cards)}"
+          expected = [[f"installation-{n:02d}.webp" for n in range(i*5+1, i*5+6)] for i in range(20)]
+          for i, card in enumerate(cards):
+              imgs = card.select("img")
+              assert len(imgs) == 1, f"Method {i+1}: expected one img, got {len(imgs)}"
+              img = imgs[0]
+              assert img.get("alt") and img.get("title"), f"Method {i+1}: missing alt/title"
+              assert img.get("src","").endswith(".webp?v="+img.get("src","").split("?v=")[-1]), f"Method {i+1}: WebP src missing"
+              assert img.get("data-original-src","").endswith(".jpg?v="+img.get("data-original-src","").split("?v=")[-1]), f"Method {i+1}: JPEG fallback missing"
+              figure = card.select_one("figure.bamdar-installation-strip")
+              assert figure is not None
+              assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect strip-step mapping"
+              original_expected = [f"method-{i+1:02d}-step-{step:02d}.jpg" for step in range(1,6)]
+              assert figure.get("data-original-source-steps","").split(",") == original_expected, f"Method {i+1}: incorrect original archive provenance"
           for file in root.rglob("*.html"):
-              text = file.read_text(encoding="utf-8", errors="replace")
-              assert "assets/installation/" not in text and "installation-strip-" not in text, f"Legacy installation reference in {file}"
-          print("LEGACY_INSTALLATION_ASSETS=0")
-          print("LEGACY_INSTALLATION_MEDIA_REFERENCES=0")
-          print("TEXT_ONLY_METHOD_CARDS=20")
+              doc = BeautifulSoup(file.read_text(encoding="utf-8", errors="replace"), "html.parser")
+              for tag in doc.find_all(True):
+                  for attr, value in tag.attrs.items():
+                      if attr.lower() not in {"src", "srcset", "data-src", "data-original", "data-original-src", "href", "poster"}:
+                          continue
+                      values = value if isinstance(value, list) else [value]
+                      for item in values:
+                          if not isinstance(item, str):
+                              continue
+                          assert "assets/installation/" not in item or "/strips/" in item, f"Raw installation asset reference in {file}: {item}"
+                          assert not re.search(r"installation-(?:0[1-9]|[1-9][0-9]|100)\.(?:jpg|jpeg|png|webp|avif)(?:$|[?#])", item, re.I), f"Raw installation source filename in {file}: {item}"
+          import xml.etree.ElementTree as ET
+          sitemap_root = ET.parse(root / "sitemap.xml").getroot()
+          sm_ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          im_ns = "{http://www.google.com/schemas/sitemap-image/1.1}"
+          install_url = None
+          for node in sitemap_root.findall(sm_ns + "url"):
+              loc = node.find(sm_ns + "loc")
+              if loc is not None and (loc.text or "").strip().rstrip("/") == "https://bamdarparde.ir/articles/installation.html":
+                  install_url = node
+                  break
+          assert install_url is not None, "Installation article URL missing from sitemap"
+          image_locs = install_url.findall(im_ns + "image")
+          assert len(image_locs) == 20, f"Expected 20 installation image sitemap entries, found {len(image_locs)}"
+          print("SOURCE_ARCHIVE_STEPS=100")
+          print("PUBLIC_STRIPS_WEBP=20")
+          print("PUBLIC_STRIPS_JPEG=20")
+          print("ORIGINAL_PUBLIC_STEPS=0")
+          print("METHOD_CARDS=20; ONE_IMAGE_EACH=PASS")
+          print("FIVE_STEP_MAPPING=PASS")
+          print("ALT_TITLE=PASS")
+          print("WEBP_SIZE_LIMIT=PASS")
+          print("IMAGE_SITEMAP=PASS")
           PY
-      - name: Serve the phase-one page
+      - name: Serve the built site
         run: |
           nohup python -m http.server 8765 --directory public/bamdar-curtain-magazine >/tmp/bamdar-http.log 2>&1 &
           for attempt in $(seq 1 30); do
@@ -60,7 +111,7 @@ jobs:
           npm init -y >/dev/null 2>&1
           npm install --no-audit --no-fund playwright >/dev/null 2>&1
           npx playwright install --with-deps chromium >/dev/null 2>&1
-      - name: Check mobile and desktop layout
+      - name: Verify live image loading and mobile swipe
         run: |
           node - <<'JS'
           const {chromium}=require('playwright');
@@ -70,21 +121,28 @@ jobs:
             for(const width of [360,780,1365]){
               const page=await browser.newPage({viewport:{width,height:900}});
               page.on('pageerror',e=>errors.push(e.message));
-              const response=await page.goto('http://127.0.0.1:8765/articles/installation.html',{waitUntil:'domcontentloaded'});
+              const response=await page.goto('http://127.0.0.1:8765/articles/installation.html',{waitUntil:'networkidle'});
               if(!response?.ok()) throw new Error('Installation page HTTP '+response?.status());
-              const result=await page.evaluate(()=>{
+              await page.locator('#bamdar-installation-tutorials .bamdar-installation-tutorial img').first().scrollIntoViewIfNeeded();
+              await page.waitForTimeout(500);
+              const result=await page.evaluate(async()=>{
                 const section=document.querySelector('#bamdar-installation-tutorials');
-                return {cards:section?.querySelectorAll('.bamdar-installation-tutorial').length||0,
-                  images:section?.querySelectorAll('img,picture,source,video').length||0,
+                const cards=[...section.querySelectorAll('.bamdar-installation-tutorial')];
+                const imgs=cards.map(c=>c.querySelector('img'));
+                const first=imgs[0], frame=first?.closest('figure');
+                return {cards:cards.length,images:imgs.length,loaded:imgs.filter(i=>i.complete&&i.naturalWidth>0).length,
+                  failed:imgs.filter(i=>i.complete&&i.naturalWidth===0).length,
                   overflow:document.documentElement.scrollWidth>innerWidth,
-                  headings:[...section.querySelectorAll('h3')].length};
+                  stripScrollable:frame?frame.scrollWidth>frame.clientWidth:false,
+                  allHaveAlt:imgs.every(i=>i.alt&&i.title)};
               });
-              console.log('PHASE_ONE_VIEWPORT',width,JSON.stringify(result));
-              if(result.cards!==20||result.headings!==20||result.images!==0||result.overflow) throw new Error('Phase-one layout/content check failed at '+width+'px');
+              console.log('PHASE_TWO_VIEWPORT',width,JSON.stringify(result));
+              if(result.cards!==20||result.images!==20||result.loaded<1||result.failed>0||result.overflow||!result.allHaveAlt) throw new Error('Phase-two browser check failed at '+width+'px');
+              if(width===360&&!result.stripScrollable) throw new Error('Mobile strip must support horizontal swipe');
               await page.close();
             }
             if(errors.length) throw new Error('JavaScript errors: '+JSON.stringify(errors));
             await browser.close();
-            console.log('PHASE_ONE_BROWSER_CHECK=PASS');
+            console.log('PHASE_TWO_BROWSER_CHECK=PASS');
           })().catch(e=>{console.error(e);process.exit(1)});
           JS

@@ -85,7 +85,7 @@ if len(cards) != 20:
 for index, (card, (webp, fallback, sources, webp_version, jpg_version)) in enumerate(zip(cards, strips), 1):
     for child in list(card.find_all(class_="bamdar-installation-collage")):
         child.decompose()
-    figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.name for source in sources)})
+    figure = soup.new_tag("figure", attrs={"class": "bamdar-installation-strip", "data-source-steps": ",".join(source.stem for source in sources)})
     webp_url = "../assets/installation/strips/" + webp.name + "?v=" + webp_version
     jpg_url = "../assets/installation/strips/" + fallback.name + "?v=" + jpg_version
     link = soup.new_tag("a", href=webp_url, target="_blank", rel="noopener")
@@ -107,11 +107,11 @@ for index, (card, (webp, fallback, sources, webp_version, jpg_version)) in enume
 
 style = """
 <style id="bamdar-installation-strip-style">
-#bamdar-installation-tutorials .bamdar-installation-strip{margin:0;overflow:hidden;border-radius:14px;background:#eee9df}
-#bamdar-installation-tutorials .bamdar-installation-strip a{display:block;line-height:0}
-#bamdar-installation-tutorials .bamdar-installation-strip img{display:block;width:100%;height:auto;aspect-ratio:7.55/1;object-fit:contain;background:#eee9df}
+#bamdar-installation-tutorials .bamdar-installation-strip{margin:0;overflow-x:auto;overflow-y:hidden;border-radius:14px;background:#eee9df;max-width:100%;-webkit-overflow-scrolling:touch}
+#bamdar-installation-tutorials .bamdar-installation-strip a{display:block;line-height:0;width:100%}
+#bamdar-installation-tutorials .bamdar-installation-strip img{display:block;width:100%;max-width:100%;height:auto;aspect-ratio:7.55/1;object-fit:contain;background:#eee9df}
 #bamdar-installation-tutorials .bamdar-installation-strip figcaption{padding:7px 10px;text-align:center;font-size:12px;color:#59645e}
-@media(max-width:600px){#bamdar-installation-tutorials .bamdar-installation-strip{border-radius:9px}#bamdar-installation-tutorials .bamdar-installation-strip img{aspect-ratio:7.55/1}}
+@media(max-width:600px){#bamdar-installation-tutorials .bamdar-installation-strip{border-radius:9px}#bamdar-installation-tutorials .bamdar-installation-strip a,#bamdar-installation-tutorials .bamdar-installation-strip img{width:1000px;max-width:none}#bamdar-installation-tutorials .bamdar-installation-strip{scroll-snap-type:x proximity}#bamdar-installation-tutorials .bamdar-installation-strip img{scroll-snap-align:start}}
 </style>
 """
 for old in soup.find_all("style", id="bamdar-installation-strip-style"):
@@ -136,6 +136,8 @@ for i, card in enumerate(cards, 1):
     assert imgs[0].get("alt") and imgs[0].get("title")
 assert len(list(OUT.glob("installation-strip-*.webp"))) == 20
 assert len(list(OUT.glob("installation-strip-*.jpg"))) == 20
+assert all(webp.stat().st_size <= 900_000 for webp in OUT.glob("installation-strip-*.webp"))
+assert all(len(soup.select(f'#bamdar-installation-tutorials .bamdar-installation-tutorial:nth-of-type({i}) img')) == 1 for i in range(1, 21))
 print("INSTALLATION_STRIPS=20")
 print("INSTALLATION_SOURCE_STEPS=100")
 print("IMAGES_PER_STRIP=5")
