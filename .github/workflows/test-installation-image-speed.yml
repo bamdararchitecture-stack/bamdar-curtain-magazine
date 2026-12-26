@@ -59,11 +59,28 @@ jobs:
               assert figure is not None
               assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect source-step mapping"
           for file in root.rglob("*.html"):
-              html = file.read_text(encoding="utf-8", errors="replace")
-              assert not re.search(r'(?:src|data-src|data-original|srcset)=["\\'][^"\\']*(?:assets/installation/(?!strips/)|installation-(?:0[1-9]|[1-9]\\d|100)\\.(?:jpg|jpeg|png|webp|avif))', html, re.I), f"Raw installation source reference in {file}"
-          sitemap = (root / "sitemap.xml").read_text(encoding="utf-8")
-          assert sitemap.count("<image:image>") >= 20 or sitemap.count(":image>") >= 20, "Installation image sitemap entries missing"
-          assert "INSTALLATION_PHASE_2_STRIPS_WEBP=20" or True
+              doc = BeautifulSoup(file.read_text(encoding="utf-8", errors="replace"), "html.parser")
+              for tag in doc.find_all(True):
+                  for value in tag.attrs.values():
+                      values = value if isinstance(value, list) else [value]
+                      for item in values:
+                          if not isinstance(item, str):
+                              continue
+                          assert "assets/installation/" not in item or "/strips/" in item, f"Raw installation asset reference in {file}: {item}"
+                          assert not re.search(r"installation-(?:0[1-9]|[1-9][0-9]|100)\.(?:jpg|jpeg|png|webp|avif)(?:$|[?#])", item, re.I), f"Raw installation source filename in {file}: {item}"
+          import xml.etree.ElementTree as ET
+          sitemap_root = ET.parse(root / "sitemap.xml").getroot()
+          sm_ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+          im_ns = "{http://www.google.com/schemas/sitemap-image/1.1}"
+          install_url = None
+          for node in sitemap_root.findall(sm_ns + "url"):
+              loc = node.find(sm_ns + "loc")
+              if loc is not None and (loc.text or "").strip().rstrip("/") == "https://bamdarparde.ir/articles/installation.html":
+                  install_url = node
+                  break
+          assert install_url is not None, "Installation article URL missing from sitemap"
+          image_locs = install_url.findall(im_ns + "image")
+          assert len(image_locs) == 20, f"Expected 20 installation image sitemap entries, found {len(image_locs)}"
           print("SOURCE_ARCHIVE_STEPS=100")
           print("PUBLIC_STRIPS_WEBP=20")
           print("PUBLIC_STRIPS_JPEG=20")
