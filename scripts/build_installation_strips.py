@@ -44,7 +44,11 @@ for folder in (OUT, MOBILE_OUT):
             stale.unlink()
 
 strips = []
-panel_w, panel_h, gap = 480, 320, 8
+# Never crop or enlarge a source photo. Each step is fitted inside a neutral
+# canvas so the complete camera frame and all installation details survive.
+panel_w, panel_h, gap = 900, 600, 12
+MIN_SOURCE_WIDTH, MIN_SOURCE_HEIGHT = 900, 600
+
 for group in range(20):
     sources = images[group * 5:(group + 1) * 5]
     expected_numbers = list(range(group * 5 + 1, group * 5 + 6))
@@ -53,12 +57,24 @@ for group in range(20):
         raise SystemExit(f"Method {group + 1} must use source steps {expected_numbers}; got {actual_numbers}")
 
     panels = []
-    for source in sources:
-        with Image.open(source) as im:
-            panels.append(ImageOps.fit(im.convert("RGB"), (panel_w, panel_h),
-                                       method=Image.Resampling.LANCZOS, centering=(0.5, 0.5)))
+    for step, source in enumerate(sources, 1):
+        with Image.open(source) as raw:
+            im = ImageOps.exif_transpose(raw).convert("RGB")
+            width, height = im.size
+            if width < MIN_SOURCE_WIDTH or height < MIN_SOURCE_HEIGHT:
+                raise SystemExit(
+                    f"LOW_QUALITY_SOURCE: {source.name} is {width}x{height}; "
+                    f"minimum required is {MIN_SOURCE_WIDTH}x{MIN_SOURCE_HEIGHT}. "
+                    "Replace this original with a sharper, higher-resolution photo; "
+                    "the builder will not upscale or disguise it."
+                )
+            # Preserve the full frame and never upscale.
+            fitted = ImageOps.contain(im, (panel_w, panel_h), method=Image.Resampling.LANCZOS)
+            panel = Image.new("RGB", (panel_w, panel_h), "#f2eee6")
+            panel.paste(fitted, ((panel_w - fitted.width) // 2, (panel_h - fitted.height) // 2))
+            panels.append(panel)
+            print(f"SOURCE_AUDIT method={group + 1:02d} step={step} file={source.name} size={width}x{height}")
 
-    # Desktop: five steps side-by-side.
     desktop = Image.new("RGB", (panel_w * 5 + gap * 4, panel_h), "#f2eee6")
     desktop_draw = ImageDraw.Draw(desktop)
     for step, panel in enumerate(panels, 1):
@@ -67,7 +83,6 @@ for group in range(20):
         desktop_draw.rounded_rectangle((x + 14, 14, x + 62, 62), radius=20, fill="#173c39")
         desktop_draw.text((x + 38, 38), str(step), fill="white", anchor="mm")
 
-    # Mobile: stack the five full-size panels vertically; no horizontal clipping or tiny thumbnails.
     mobile = Image.new("RGB", (panel_w, panel_h * 5 + gap * 4), "#f2eee6")
     mobile_draw = ImageDraw.Draw(mobile)
     for step, panel in enumerate(panels, 1):
@@ -80,10 +95,10 @@ for group in range(20):
     desktop_jpg_tmp = OUT / f"installation-strip-{group + 1:02d}.tmp.jpg"
     mobile_webp_tmp = MOBILE_OUT / f"installation-strip-{group + 1:02d}.tmp.webp"
     mobile_jpg_tmp = MOBILE_OUT / f"installation-strip-{group + 1:02d}.tmp.jpg"
-    desktop.save(desktop_webp_tmp, "WEBP", quality=88, method=6)
-    desktop.save(desktop_jpg_tmp, "JPEG", quality=90, optimize=True, progressive=True)
-    mobile.save(mobile_webp_tmp, "WEBP", quality=90, method=6)
-    mobile.save(mobile_jpg_tmp, "JPEG", quality=91, optimize=True, progressive=True)
+    desktop.save(desktop_webp_tmp, "WEBP", quality=94, method=6)
+    desktop.save(desktop_jpg_tmp, "JPEG", quality=94, optimize=True, progressive=True)
+    mobile.save(mobile_webp_tmp, "WEBP", quality=94, method=6)
+    mobile.save(mobile_jpg_tmp, "JPEG", quality=94, optimize=True, progressive=True)
 
     def fingerprint(path):
         return hashlib.sha256(path.read_bytes()).hexdigest()[:12]
