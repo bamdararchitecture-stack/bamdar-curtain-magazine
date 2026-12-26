@@ -66,7 +66,7 @@ jobs:
             const sourceNumbers=structure.sourceSteps.map(group=>group.split(',').map(name=>{const match=name.match(/^installation-(\d+)\.(?:jpg|jpeg|png|webp|avif)$/i);return match?Number(match[1]):NaN;}));
             const expectedGroups=Array.from({length:20},(_,i)=>Array.from({length:5},(_,j)=>i*5+j+1));
             if(JSON.stringify(sourceNumbers)!==JSON.stringify(expectedGroups)) throw new Error('Each method must map to its own five sequential, unique source steps');
-            if(structure.sources.some(s=>!s.includes('installation-strip-')||new URL(s,location.href).pathname.split('.').pop()!=='webp'||!new URL(s,location.href).searchParams.has('v'))) throw new Error('A method is not using a versioned WebP strip file');
+            if(structure.sources.some(s=>!s.includes('installation-strip-')||new URL(s,'http://127.0.0.1:8765/articles/installation.html').pathname.split('.').pop()!=='webp'||!new URL(s,'http://127.0.0.1:8765/articles/installation.html').searchParams.has('v'))) throw new Error('A method is not using a versioned WebP strip file');
             // Force lazy images to start loading before decode(); otherwise decode() can wait indefinitely for off-screen images.
             await page.locator('#bamdar-installation-tutorials img').evaluateAll(imgs=>imgs.forEach(img=>{img.loading='eager';img.fetchPriority='high';}));
             await page.waitForFunction(()=>[...document.querySelectorAll('#bamdar-installation-tutorials img')].length===20&&[...document.querySelectorAll('#bamdar-installation-tutorials img')].every(i=>i.complete),{timeout:60000});
