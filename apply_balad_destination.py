@@ -1158,3 +1158,10 @@ pardis_builder = Path("add_pardis_city_guide.py")
 if not pardis_builder.is_file():
     raise SystemExit("Required Pardis city guide builder is missing: add_pardis_city_guide.py")
 subprocess.run([sys.executable, str(pardis_builder)], check=True)
+
+
+# Replace the five separate step thumbnails per method with one true five-step strip image.
+strip_builder = Path("scripts/build_installation_strips.py")
+if not strip_builder.is_file():
+    raise SystemExit("Required installation strip builder is missing.")
+subprocess.run([sys.executable, str(strip_builder)], check=True)
