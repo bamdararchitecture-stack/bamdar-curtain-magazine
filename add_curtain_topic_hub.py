@@ -257,6 +257,6 @@ sitemap_urls = {el.text for el in root.findall(".//sm:loc", ns)}
 for path in created:
     assert BASE + path in sitemap_urls, "Missing sitemap URL: " + path
 
-report = {"created_pages":created,"topic_guides":len(TOPICS),"interactive_selector":True,"homepage_hub":True,"sitemap_urls_added":len(created),"existing_pages_preserved":True}
+report = {"created_pages":created,"topic_guides":len(TOPICS),"interactive_selector":True,"selector_sample_images":len(selector_samples),"selector_sample_image_sources":[item["src"] for item in selector_samples.values()],"homepage_hub":True,"sitemap_urls_added":len(created),"existing_pages_preserved":True}
 Path("curtain-topic-hub-report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
 print(json.dumps(report,ensure_ascii=False,indent=2))
