@@ -489,48 +489,57 @@ header { position: relative; }
     // Older source archives may already contain the Balad link without its wrapper.
     // Rebuild the action row from the actual live links so the layout is deterministic.
     var route = document.getElementById('bamdar-home-navigation');
-    var oldPhone = document.getElementById('bamdar-home-phone');
-    // Reuse the existing floating call control when present, rather than showing a duplicate.
+    var legacyPhone = document.getElementById('bamdar-home-phone');
+    // Find only the round floating call shortcut at the lower-right of the viewport.
     var phoneCandidates = Array.prototype.slice.call(document.querySelectorAll('a[href^="tel:"]'));
-    var floatingPhone = phoneCandidates.find(function (link) {
-      if (link === oldPhone) return false;
+    var phone = phoneCandidates.find(function (link) {
+      if (link === legacyPhone) return false;
       var r = link.getBoundingClientRect();
       var st = window.getComputedStyle(link);
-      return r.width >= 32 && r.height >= 32 && r.top > window.innerHeight * 0.45 &&
-        (st.position === 'fixed' || r.left > window.innerWidth * 0.55);
-    });
-    var phone = floatingPhone || oldPhone;
+      return r.width >= 38 && r.height >= 38 &&
+        r.left > window.innerWidth * 0.55 && r.top > window.innerHeight * 0.45 &&
+        (st.position === 'fixed' || r.bottom > window.innerHeight - 130);
+    }) || legacyPhone;
     if (!phone) {
       phone = document.createElement('a');
       phone.href = 'tel:+989102193090';
-      phone.innerHTML = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     }
     phone.id = 'bamdar-home-phone';
     phone.href = 'tel:+989102193090';
     phone.setAttribute('aria-label', 'تماس تلفنی با پرده‌سرای بامدار');
     phone.setAttribute('title', 'تماس با بامدار');
     phone.innerHTML = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    if (oldPhone && oldPhone !== phone) oldPhone.remove();
-    // Remove any second telephone shortcut so the original floating call action is the only one.
-    phoneCandidates.forEach(function (link) { if (link !== phone) link.remove(); });
+    if (legacyPhone && legacyPhone !== phone) legacyPhone.remove();
     var actions = document.getElementById('bamdar-home-actions');
     if (!actions) {
       actions = document.createElement('div');
       actions.id = 'bamdar-home-actions';
       document.body.appendChild(actions);
     }
+    var selector = document.getElementById('bamdar-curtain-selector-button');
     actions.setAttribute('dir', 'ltr');
-    if (phone.parentElement !== actions) actions.appendChild(phone);
-    if (route && route.parentElement !== actions) actions.appendChild(route);
+    // Order from top to bottom: phone, Balad route, smart curtain selector.
+    [phone, route, selector].forEach(function (el) {
+      if (el && el.parentElement !== actions) actions.appendChild(el);
+    });
     actions.style.cssText = 'position:fixed!important;top:72px!important;right:16px!important;left:auto!important;bottom:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;z-index:100004!important;transform:none!important;direction:ltr!important;';
-    var iconMarkup = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    var sharedButtonStyle = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;text-decoration:none!important;font-size:0!important;line-height:0!important;';
+    var phoneIcon = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    var routeIcon = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
+    phone.innerHTML = phoneIcon;
+    phone.style.cssText = sharedButtonStyle + 'background:#043f43!important;color:#fff!important;border:1px solid #8ffff8!important;box-shadow:0 0 8px #00fff0,0 0 18px rgba(0,255,240,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;';
     if (route) {
-      route.innerHTML = iconMarkup;
+      route.innerHTML = routeIcon;
       route.setAttribute('aria-label', 'مسیریابی به پرده‌سرای بامدار');
       route.setAttribute('title', 'مسیریابی به فروشگاه');
-      route.style.cssText = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;background:#9b762c!important;color:#fff!important;border:1px solid #ffe2a0!important;box-shadow:0 0 8px #f4c66b,0 0 18px rgba(244,198,107,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;text-decoration:none!important;font-size:0!important;line-height:0!important;';
+      route.style.cssText = sharedButtonStyle + 'background:#9b762c!important;color:#fff!important;border:1px solid #ffe2a0!important;box-shadow:0 0 8px #f4c66b,0 0 18px rgba(244,198,107,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;';
     }
-    phone.style.cssText = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:56px!important;height:56px!important;min-width:56px!important;min-height:56px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;background:#043f43!important;color:#fff!important;border:1px solid #8ffff8!important;box-shadow:0 0 8px #00fff0,0 0 18px rgba(0,255,240,.8)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;text-decoration:none!important;font-size:0!important;line-height:0!important;';
+    if (selector) {
+      selector.textContent = '✦';
+      selector.setAttribute('aria-label', 'ابزار انتخاب هوشمند پرده');
+      selector.setAttribute('title', 'انتخاب هوشمند پرده');
+      selector.style.cssText = sharedButtonStyle + 'background:#76501d!important;color:#fff!important;border:1px solid #f4d28d!important;box-shadow:0 0 8px rgba(181,138,74,.75),0 0 18px rgba(181,138,74,.55)!important;animation:bamdar-neon-pulse 1.35s ease-in-out infinite!important;';
+    }
 
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', centerBrand); else centerBrand();
