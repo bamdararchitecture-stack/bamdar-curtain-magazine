@@ -1106,6 +1106,7 @@ installation_assets = SITE_DIR / "assets" / "installation"
 installation_assets.mkdir(parents=True, exist_ok=True)
 expected_source_names = {f"installation-{number:02d}" for number in range(1, 101)}
 restored_sources = {}
+source_step_labels = []
 with zipfile.ZipFile(installation_source_zip) as source_archive:
     source_members = []
     for member in source_archive.infolist():
@@ -1128,6 +1129,7 @@ with zipfile.ZipFile(installation_source_zip) as source_archive:
         )
     for number, (_, _, member) in enumerate(source_members, 1):
         suffix = Path(member.filename.replace("\\", "/")).suffix.lower()
+        source_step_labels.append(Path(member.filename.replace("\\", "/")).name)
         destination = installation_assets / f"installation-{number:02d}{suffix}"
         with source_archive.open(member) as source, destination.open("wb") as target:
             shutil.copyfileobj(source, target)
@@ -1140,6 +1142,20 @@ strip_builder = Path("scripts/build_installation_strips.py")
 if not strip_builder.is_file():
     raise SystemExit("Required installation strip builder is missing.")
 subprocess.run([sys.executable, str(strip_builder)], check=True)
+
+# Preserve the original archive filenames in the audit metadata so every composite
+# can be traced to its exact five method-step source images.
+from bs4 import BeautifulSoup as _StripSoup
+_strip_page_soup = _StripSoup(installation_page.read_text(encoding="utf-8"), "html.parser")
+_strip_cards = _strip_page_soup.select("#bamdar-installation-tutorials .bamdar-installation-tutorial")
+if len(_strip_cards) != 20 or len(source_step_labels) != 100:
+    raise SystemExit("Cannot write exact original source provenance for all 20 installation strips.")
+for _index, _card in enumerate(_strip_cards):
+    _figure = _card.select_one("figure.bamdar-installation-strip")
+    if _figure is None:
+        raise SystemExit(f"Installation strip figure is missing for method {_index + 1}.")
+    _figure["data-source-steps"] = ",".join(source_step_labels[_index * 5:(_index + 1) * 5])
+installation_page.write_text(str(_strip_page_soup), encoding="utf-8")
 
 # The 100 originals are build inputs only. Keep the 40 final strip files public.
 for source_file in restored_sources.values():
