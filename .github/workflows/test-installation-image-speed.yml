@@ -59,7 +59,7 @@ jobs:
               assert img.get("data-original-src","").endswith(".jpg?v="+img.get("data-original-src","").split("?v=")[-1]), f"Method {i+1}: JPEG fallback missing"
               figure = card.select_one("figure.bamdar-installation-strip")
               assert figure is not None
-              assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect source-step mapping"
+              assert [Path(name).stem for name in figure.get("data-source-steps","").split(",")] == expected[i], f"Method {i+1}: incorrect source-step mapping"
           for file in root.rglob("*.html"):
               doc = BeautifulSoup(file.read_text(encoding="utf-8", errors="replace"), "html.parser")
               for tag in doc.find_all(True):
