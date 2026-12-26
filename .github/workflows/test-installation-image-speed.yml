@@ -49,7 +49,7 @@ jobs:
           assert section is not None
           cards = section.select(".bamdar-installation-tutorial")
           assert len(cards) == 20, f"Expected 20 method cards, found {len(cards)}"
-          expected = [[f"method-{method:02d}-step-{step:02d}.jpg" for step in range(1,6)] for method in range(1,21)]
+          expected = [[f"installation-{n:02d}.webp" for n in range(i*5+1, i*5+6)] for i in range(20)]
           for i, card in enumerate(cards):
               imgs = card.select("img")
               assert len(imgs) == 1, f"Method {i+1}: expected one img, got {len(imgs)}"
@@ -59,7 +59,9 @@ jobs:
               assert img.get("data-original-src","").endswith(".jpg?v="+img.get("data-original-src","").split("?v=")[-1]), f"Method {i+1}: JPEG fallback missing"
               figure = card.select_one("figure.bamdar-installation-strip")
               assert figure is not None
-              assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect original source-step mapping"
+              assert figure.get("data-source-steps","").split(",") == expected[i], f"Method {i+1}: incorrect strip-step mapping"
+              original_expected = [f"method-{i+1:02d}-step-{step:02d}.jpg" for step in range(1,6)]
+              assert figure.get("data-original-source-steps","").split(",") == original_expected, f"Method {i+1}: incorrect original archive provenance"
           for file in root.rglob("*.html"):
               doc = BeautifulSoup(file.read_text(encoding="utf-8", errors="replace"), "html.parser")
               for tag in doc.find_all(True):
