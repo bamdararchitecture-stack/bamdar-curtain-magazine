@@ -462,7 +462,7 @@ header { position: relative; }
       return t.indexOf('BAMDAR CURTAIN MAGAZINE') !== -1 && t.indexOf('بامدار') !== -1;
     });
     candidates.sort(function (a, b) { return a.querySelectorAll('*').length - b.querySelectorAll('*').length; });
-    var brand = candidates[0];
+    var brand = document.querySelector('.brand') || candidates[0];
     if (!brand) return;
     // Use the requested Persian storefront-magazine name as the visible homepage brand.
     brand.textContent = 'مجله ی فروشگاه پرده بامدار';
@@ -489,19 +489,12 @@ header { position: relative; }
     var actions = document.getElementById('bamdar-home-actions');
     if (actions) {
       var titleRect = brand.getBoundingClientRect();
-      actions.style.setProperty('position', 'fixed', 'important');
-      actions.style.setProperty('top', Math.ceil(titleRect.bottom + 8) + 'px', 'important');
-      actions.style.setProperty('left', '8px', 'important');
-      actions.style.setProperty('right', 'auto', 'important');
+      var actionTop = Math.ceil(Math.max(titleRect.bottom, 72) + 10);
+      actions.style.cssText += ';position:fixed!important;top:' + actionTop + 'px!important;left:8px!important;right:auto!important;bottom:auto!important;display:flex!important;flex-direction:row!important;direction:rtl!important;align-items:center!important;gap:7px!important;z-index:100003!important;transform:none!important;';
       ['bamdar-home-navigation', 'bamdar-home-phone'].forEach(function (id) {
         var link = document.getElementById(id);
         if (!link) return;
-        link.style.setProperty('position', 'relative', 'important');
-        link.style.setProperty('top', 'auto', 'important');
-        link.style.setProperty('right', 'auto', 'important');
-        link.style.setProperty('bottom', 'auto', 'important');
-        link.style.setProperty('left', 'auto', 'important');
-        link.style.setProperty('transform', 'none', 'important');
+        link.style.cssText += ';position:static!important;inset:auto!important;display:inline-flex!important;transform:none!important;float:none!important;';
       });
     }
   }
