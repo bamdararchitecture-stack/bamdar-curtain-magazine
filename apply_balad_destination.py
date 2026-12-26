@@ -486,7 +486,58 @@ header { position: relative; }
     }
     brand.style.setProperty('z-index', '3', 'important');
     // Put the two action links in normal flex flow; never leave either link fixed to the viewport.
+    // Older source archives may already contain the Balad link without its wrapper.
+    // Rebuild the action row from the actual live links so the layout is deterministic.
+    var route = document.getElementById('bamdar-home-navigation');
+    var phone = document.getElementById('bamdar-home-phone');
     var actions = document.getElementById('bamdar-home-actions');
+    if (!actions) {
+      actions = document.createElement('div');
+      actions.id = 'bamdar-home-actions';
+      actions.setAttribute('dir', 'rtl');
+      document.body.appendChild(actions);
+    }
+    if (route && route.parentElement !== actions) actions.appendChild(route);
+    if (!phone) {
+      phone = document.createElement('a');
+      phone.id = 'bamdar-home-phone';
+      phone.href = 'tel:+989102193090';
+      phone.setAttribute('aria-label', 'تماس تلفنی با پرده‌سرای بامدار');
+      phone.textContent = '☎ تماس';
+    }
+    if (phone.parentElement !== actions) actions.appendChild(phone);
+    actions.style.setProperty('position', 'fixed', 'important');
+    actions.style.setProperty('left', '8px', 'important');
+    actions.style.setProperty('right', 'auto', 'important');
+    actions.style.setProperty('bottom', 'auto', 'important');
+    actions.style.setProperty('display', 'flex', 'important');
+    actions.style.setProperty('flex-direction', 'row', 'important');
+    actions.style.setProperty('direction', 'rtl', 'important');
+    actions.style.setProperty('align-items', 'center', 'important');
+    actions.style.setProperty('gap', '7px', 'important');
+    actions.style.setProperty('z-index', '100003', 'important');
+    [route, phone].forEach(function (link) {
+      if (!link) return;
+      link.style.setProperty('position', 'static', 'important');
+      link.style.setProperty('inset', 'auto', 'important');
+      link.style.setProperty('display', 'inline-flex', 'important');
+      link.style.setProperty('align-items', 'center', 'important');
+      link.style.setProperty('justify-content', 'center', 'important');
+      link.style.setProperty('min-height', '40px', 'important');
+      link.style.setProperty('padding', '7px 11px', 'important');
+      link.style.setProperty('border-radius', '999px', 'important');
+      link.style.setProperty('white-space', 'nowrap', 'important');
+      link.style.setProperty('box-sizing', 'border-box', 'important');
+      link.style.setProperty('font-size', '12px', 'important');
+      link.style.setProperty('font-weight', '700', 'important');
+      link.style.setProperty('text-decoration', 'none', 'important');
+    });
+    route.style.setProperty('background', '#043f43', 'important');
+    route.style.setProperty('color', '#fff', 'important');
+    route.style.setProperty('border', '1px solid #8ffff8', 'important');
+    phone.style.setProperty('background', '#176b42', 'important');
+    phone.style.setProperty('color', '#fff', 'important');
+    phone.style.setProperty('border', '1px solid #a7efc3', 'important');
     if (actions) {
       var titleRect = brand.getBoundingClientRect();
       var actionTop = Math.ceil(Math.max(titleRect.bottom, 72) + 10);
