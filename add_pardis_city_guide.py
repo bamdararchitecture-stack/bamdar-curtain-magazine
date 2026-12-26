@@ -328,11 +328,26 @@ tree = ET.parse(SITE_DIR / "sitemap.xml")
 root = tree.getroot()
 ns = root.tag.split("}")[0] + "}" if "}" in root.tag else ""
 loc_tag, url_tag = ns + "loc", ns + "url"
-existing = {node.text.strip() for node in root.iter(loc_tag) if node.text}
-if CANONICAL not in existing:
+existing_nodes = [
+    node for node in root.iter(url_tag)
+    if (loc := node.find(loc_tag)) is not None and (loc.text or "").strip() == CANONICAL
+]
+if len(existing_nodes) > 1:
+    raise SystemExit("Pardis guide appears more than once in sitemap.xml.")
+if existing_nodes:
+    node = existing_nodes[0]
+else:
     node = ET.SubElement(root, url_tag)
     ET.SubElement(node, loc_tag).text = CANONICAL
+
+lastmod_nodes = node.findall(ns + "lastmod")
+if lastmod_nodes:
+    lastmod_nodes[0].text = TODAY
+    for duplicate in lastmod_nodes[1:]:
+        node.remove(duplicate)
+else:
     ET.SubElement(node, ns + "lastmod").text = TODAY
+
 tree.write(SITE_DIR / "sitemap.xml", encoding="utf-8", xml_declaration=True)
 
 # Validate SEO essentials, structured data, internal links and sitemap inclusion.
