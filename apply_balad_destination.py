@@ -109,7 +109,7 @@ homepage.write_text(home_html, encoding="utf-8")
 IMAGE_ARCHIVES = [
     Path("bamdar-consolidated-image-package-2026-12-20-1.zip"),
     Path("bamdar-gallery-crops-086-upscaled.zip"),
-    Path("bamdar-100-cropped-installation-images.zip"),
+    # Installation source ZIP is retained in the repository for phase 2 only.
 ]
 IMAGE_EXTENSIONS = {".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 image_candidates = {}
@@ -139,6 +139,57 @@ for image_archive in IMAGE_ARCHIVES:
                     shutil.copyfileobj(source, target)
                 extracted_images += 1
             image_candidates.setdefault(relative.name.lower(), set()).add(destination)
+
+# PHASE 1: remove all legacy installation visuals from the published tree.
+# The 100-step source archive stays in the repository; it is deliberately not extracted
+# into the public site until phase 2 builds the 20 final strips.
+installation_page = SITE_DIR / "articles" / "installation.html"
+if not installation_page.is_file():
+    raise SystemExit("Installation tutorial page is missing.")
+shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
+page = installation_page.read_text(encoding="utf-8")
+page = re.sub(
+    r'<section\b[^>]*\bid=["\']bamdar-installation-tutorials["\'][^>]*>[\s\S]*?</section>',
+    '',
+    page,
+    count=1,
+    flags=re.IGNORECASE,
+)
+page = re.sub(
+    r'<style\b[^>]*\bid=["\']bamdar-installation-(?:collage|strip)-style["\'][^>]*>[\s\S]*?</style>',
+    '',
+    page,
+    flags=re.IGNORECASE,
+)
+page = re.sub(
+    r'<script\b[^>]*\bid=["\']bamdar-installation-prefetch["\'][^>]*>[\s\S]*?</script>',
+    '',
+    page,
+    flags=re.IGNORECASE,
+)
+# Rebuild a text-only scaffold so the 20 method headings remain visible and phase 2
+# can attach one five-step strip to each card without reviving the old collage.
+cards = ''.join(
+    '<article class="bamdar-installation-tutorial"><h3>روش نصب ' + str(i) +
+    '</h3><p>تصاویر این روش در مرحله بعد به‌صورت یک استریپ پنج‌مرحله‌ای اضافه می‌شود.</p></article>'
+    for i in range(1, 21)
+)
+section = (
+    '<section id="bamdar-installation-tutorials" aria-labelledby="bamdar-installation-title">'
+    '<div class="bamdar-installation-intro"><h2 id="bamdar-installation-title">آموزش تصویری مراحل نصب پرده</h2>'
+    '<p>۲۰ روش نصب پرده؛ تصاویر مرحله‌ای در مرحله دوم بازسازی و اضافه می‌شوند.</p></div>'
+    + cards + '</section>'
+)
+page, inserted = re.subn(
+    r'</body\s*>',
+    lambda m: section + chr(10) + m.group(0),
+    page,
+    count=1,
+    flags=re.IGNORECASE,
+)
+if inserted != 1:
+    raise SystemExit("Could not insert the phase-1 text-only installation scaffold.")
+installation_page.write_text(page, encoding="utf-8")
 
 # Collect common HTML image references, including lazy-loaded images and srcset.
 image_refs = []
@@ -579,158 +630,10 @@ for name in updated_files:
 print("Google verification tag preserved/added.")
 
 
-# Build the installation tutorial page from the complete, verified 100-image set.
-# Each consecutive set of five source images becomes one tutorial collage.
-import html as html_escape
-import re as _re
-
-installation_dir = SITE_DIR / "assets" / "installation"
-installation_images = sorted(
-    (path for path in installation_dir.rglob("*")
-     if path.is_file()
-     and path.suffix.lower() in IMAGE_EXTENSIONS
-     and not path.stem.lower().endswith(".optimized")),
-    key=lambda path: _re.sub(r"(\d+)", lambda match: match.group(1).zfill(12), path.relative_to(installation_dir).as_posix().lower())
-)
-if len(installation_images) != 100:
-    raise SystemExit(f"Expected exactly 100 original installation images, found {len(installation_images)}")
-
-installation_page = SITE_DIR / "articles" / "installation.html"
-if not installation_page.is_file():
-    raise SystemExit("The installation tutorial page articles/installation.html is missing")
-
-collage_style = r"""
-<style id="bamdar-installation-collage-style">
-#bamdar-installation-tutorials{margin:34px auto;max-width:1100px;padding:0 clamp(12px,3vw,24px);direction:rtl;color:#263532}
-#bamdar-installation-tutorials .bamdar-installation-intro{text-align:center;margin:0 auto 24px;max-width:720px}
-#bamdar-installation-tutorials h2{font-size:clamp(22px,3vw,30px);line-height:1.6;color:#183c39;margin:0 0 8px}
-#bamdar-installation-tutorials .bamdar-installation-intro p{font-size:14px;line-height:2;color:#68736e;margin:0}
-#bamdar-installation-tutorials .bamdar-installation-tutorial{margin:24px 0 30px;padding:14px;border:1px solid #e8e1d3;border-radius:20px;background:linear-gradient(145deg,#fffefa,#f6f1e7);box-shadow:0 10px 28px rgba(34,54,46,.07)}
-#bamdar-installation-tutorials .bamdar-installation-tutorial h3{font-size:17px;color:#183c39;margin:0 0 12px;text-align:right}
-#bamdar-installation-tutorials .bamdar-installation-collage{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(2,minmax(120px,1fr));gap:10px;direction:ltr}
-#bamdar-installation-tutorials figure{position:relative;min-width:0;margin:0;border-radius:13px;overflow:hidden;background:#eee9df}
-#bamdar-installation-tutorials figure:first-child{grid-column:1/3;grid-row:1/3}
-#bamdar-installation-tutorials figure a{display:block;width:100%;height:100%}
-#bamdar-installation-tutorials img{display:block;width:100%;height:100%;min-height:0;object-fit:cover}
-#bamdar-installation-tutorials figure:first-child img{aspect-ratio:auto}
-#bamdar-installation-tutorials figure:not(:first-child) img{aspect-ratio:1/1}
-#bamdar-installation-tutorials figcaption{position:absolute;inset:auto 0 0;padding:9px 11px;background:linear-gradient(transparent,rgba(0,0,0,.76));color:#fff;font-size:12px;font-weight:700;text-align:right}
-#bamdar-installation-tutorials figure.image-error{min-height:110px;display:grid;place-items:center}
-#bamdar-installation-tutorials figure.image-error:after{content:"تصویر موقتاً در دسترس نیست";position:absolute;inset:0;display:grid;place-items:center;padding:10px;color:#625b50;background:#eee9df;font-size:12px;text-align:center}
-@media(max-width:600px){
- #bamdar-installation-tutorials{margin:24px auto;padding:0 12px}
- #bamdar-installation-tutorials .bamdar-installation-tutorial{padding:8px;margin:17px 0 22px;border-radius:16px}
- #bamdar-installation-tutorials .bamdar-installation-tutorial h3{font-size:15px;margin:0 0 9px}
- #bamdar-installation-tutorials .bamdar-installation-collage{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto;gap:7px}
- #bamdar-installation-tutorials figure:first-child{grid-column:1/3;grid-row:auto}
- #bamdar-installation-tutorials figure:first-child img{aspect-ratio:16/9}
- #bamdar-installation-tutorials figure:not(:first-child) img{aspect-ratio:1/1}
- #bamdar-installation-tutorials figure{border-radius:10px}
-}
-</style>
-"""
-cards = []
-for group_index in range(20):
-    group = installation_images[group_index * 5:(group_index + 1) * 5]
-    figures = []
-    for step_index, image_path in enumerate(group, start=1):
-        relative_url = "../" + image_path.relative_to(SITE_DIR).as_posix()
-        # Serve a compressed WebP derivative in the collage while retaining the
-        # original full-resolution file as the tap-to-open destination.
-        optimized_url = optimized_image_url(relative_url, installation_page.parent)
-        safe_url = html_escape.escape(relative_url, quote=True)
-        # Add content-based cache keys so CDN/browser caches cannot keep stale 404s
-        # when a new optimized image is deployed at the same path.
-        optimized_path = image_path.with_name(image_path.stem + ".optimized.webp")
-        served_path = optimized_path if optimized_path.is_file() else image_path
-        optimized_version = __import__("hashlib").sha256(served_path.read_bytes()).hexdigest()[:12]
-        original_version = __import__("hashlib").sha256(image_path.read_bytes()).hexdigest()[:12]
-        optimized_url_versioned = optimized_url + ("&" if "?" in optimized_url else "?") + "v=" + optimized_version
-        fallback_url = relative_url + ("&" if "?" in relative_url else "?") + "v=" + original_version
-        safe_optimized_url = html_escape.escape(optimized_url_versioned, quote=True)
-        safe_fallback_url = html_escape.escape(fallback_url, quote=True)
-        alt = html_escape.escape(f"آموزش نصب پرده، روش {group_index + 1}، مرحله {step_index}", quote=True)
-        title = html_escape.escape(f"روش نصب پرده {group_index + 1}، مرحله {step_index} از ۵", quote=True)
-        eager_attrs = ' loading="eager" fetchpriority="high"' if group_index == 0 else (' loading="lazy" fetchpriority="high"' if step_index == 1 else ' loading="lazy" fetchpriority="auto"')
-        figures.append(
-            f'<figure><a href="{safe_url}" target="_blank" rel="noopener">'
-            f'<img src="{safe_optimized_url}" data-original-src="{safe_fallback_url}" alt="{alt}" title="{title}"{eager_attrs} decoding="async" '
-            f'onerror="if(this.dataset.originalSrc&&!this.dataset.fallback){{this.dataset.fallback=\'1\';this.src=this.dataset.originalSrc;}}else{{this.onerror=null;this.closest(\'figure\').classList.add(\'image-error\');}}">'
-            f'<figcaption>مرحله {step_index}</figcaption></a></figure>'
-        )
-    cards.append(
-        f'<article class="bamdar-installation-tutorial">'
-        f'<h3>روش نصب {group_index + 1}</h3>'
-        f'<div class="bamdar-installation-collage" role="group" '
-        f'aria-label="پنج مرحله روش نصب {group_index + 1}">'
-        + "".join(figures) + "</div></article>"
-    )
-
-tutorial_section = (
-    '<section id="bamdar-installation-tutorials" aria-labelledby="bamdar-installation-title">'
-    '<div class="bamdar-installation-intro">'
-    '<h2 id="bamdar-installation-title">آموزش تصویری مراحل نصب پرده</h2>'
-    '<p>۲۰ آموزش تصویری، هر آموزش شامل ۵ مرحله؛ برای دیدن تصویر با اندازه کامل، روی آن بزنید.</p>'
-    '</div>' + "".join(cards) + '</section>'
-)
-# Promote the five images in a collage to eager loading shortly before the
-# collage approaches the viewport. This avoids blanks during fast scrolling
-# without downloading all 100 images at initial page load.
-prefetch_script = r"""
-<script id="bamdar-installation-prefetch">
-(function () {
-  var section = document.getElementById('bamdar-installation-tutorials');
-  if (!section) return;
-  var cards = Array.prototype.slice.call(section.querySelectorAll('.bamdar-installation-tutorial'));
-  if (!('IntersectionObserver' in window)) return;
-  var observer = new IntersectionObserver(function (entries) {
-    entries.forEach(function (entry) {
-      if (!entry.isIntersecting) return;
-      var images = entry.target.querySelectorAll('img');
-      images.forEach(function (img, index) {
-        img.loading = 'eager';
-        img.fetchPriority = index === 0 ? 'high' : 'auto';
-      });
-      observer.unobserve(entry.target);
-    });
-  }, { rootMargin: '3200px 0px 3200px 0px', threshold: 0 });
-  cards.forEach(function (card) { observer.observe(card); });
-})();
-</script>
-"""
-page = installation_page.read_text(encoding="utf-8")
-page = _re.sub(
-    r'<section id="bamdar-installation-tutorials"[\s\S]*?</section>',
-    '',
-    page,
-    flags=_re.IGNORECASE,
-)
-page = _re.sub(
-    r'<script id="bamdar-installation-prefetch">[\s\S]*?</script>',
-    '',
-    page,
-    flags=_re.IGNORECASE,
-)
-page, style_added = _re.subn(
-    r'</head\s*>',
-    lambda match: collage_style + chr(10) + match.group(0),
-    page,
-    count=1,
-    flags=_re.IGNORECASE,
-)
-page, section_added = _re.subn(
-    r'</body\s*>',
-    lambda match: tutorial_section + chr(10) + prefetch_script + chr(10) + match.group(0),
-    page,
-    count=1,
-    flags=_re.IGNORECASE,
-)
-if style_added != 1 or section_added != 1:
-    raise SystemExit("Could not add the complete installation collage section to articles/installation.html")
-installation_page.write_text(page, encoding="utf-8")
-if page.count('<figure>') < 100 or page.count('class="bamdar-installation-tutorial"') != 20:
-    raise SystemExit("Installation collage output did not contain 20 groups of five images")
-print("Installation tutorial page now contains 20 collages and all 100 original images (5 steps per tutorial).")
+# PHASE 1 ends with a text-only 20-card scaffold.
+# No installation image sources or legacy collage markup are published here.
+print("PHASE_1_INSTALLATION_LEGACY_IMAGES_REMOVED=PASS")
+print("PHASE_1_INSTALLATION_METHOD_CARDS=20")
 
 
 # Publish the new local-intent pricing guide as part of the extracted site.
@@ -1160,11 +1063,7 @@ if not pardis_builder.is_file():
 subprocess.run([sys.executable, str(pardis_builder)], check=True)
 
 
-# Replace the five separate step thumbnails per method with one true five-step strip image.
-strip_builder = Path("scripts/build_installation_strips.py")
-if not strip_builder.is_file():
-    raise SystemExit("Required installation strip builder is missing.")
-subprocess.run([sys.executable, str(strip_builder)], check=True)
+# Phase 2 will restore source images and build the 20 final strips.
 
 
 # Give internal links to the installation page a fresh HTML cache key.
