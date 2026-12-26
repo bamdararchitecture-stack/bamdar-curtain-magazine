@@ -590,10 +590,12 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         # fragments does not affect an existing homepage.
         final_mobile_controls = r"""<style id="bamdar-final-mobile-controls">
 @media(max-width:700px){
+  /* The screenshot's lower-right round phone is the real call control. Reuse it. */
   #bamdar-home-actions{display:contents!important}
-  #bamdar-home-phone,.neonCall{position:fixed!important;top:112px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-  #bamdar-home-navigation{position:fixed!important;top:174px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:0!important;font-size:0!important;line-height:0!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
-  #bamdar-curtain-selector-button{position:fixed!important;top:236px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-home-phone{display:none!important}
+  .neonCall{position:fixed!important;top:270px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-home-navigation{position:fixed!important;top:332px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:flex!important;align-items:center!important;justify-content:center!important;width:54px!important;height:54px!important;min-width:54px!important;min-height:54px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;gap:0!important;font-size:0!important;line-height:0!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
+  #bamdar-curtain-selector-button{position:fixed!important;top:394px!important;right:16px!important;left:auto!important;bottom:auto!important;z-index:100010!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;min-height:40px!important;padding:7px 12px!important;border-radius:999px!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
 }
 </style>
 <script id="bamdar-final-mobile-controls-script">
@@ -611,7 +613,7 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',apply);else apply();
  window.addEventListener('load',apply);
 })();
-</script>""";
+</script>
         source = re.sub(r'<style id="bamdar-final-mobile-controls">.*?</script>', '', source, flags=re.I|re.S)
         source, final_controls_inserted = re.subn(
             r"</body\s*>",
