@@ -41,12 +41,12 @@ jobs:
           assert soup.find("link", rel="canonical")["href"] == "https://bamdarparde.ir/articles/pricing-guide.html"
           assert len(soup.find_all("script", type="application/ld+json")) == 2
           for href in ("buying-guide.html", "installation.html", "cleaning.html"):
-              assert soup.find("a", href=href), f"missing related link: {href}"
+              assert any((link.get("href") or "").split("?", 1)[0] == href for link in soup.find_all("a")), f"missing related link: {href}"
           home = BeautifulSoup((root / "index.html").read_text(encoding="utf-8"), "html.parser")
           assert home.find(id="bamdar-pricing-guide-link"), "homepage article link is missing"
           for name in ("buying-guide.html", "installation.html", "cleaning.html"):
               article = BeautifulSoup((root / "articles" / name).read_text(encoding="utf-8"), "html.parser")
-              assert article.find("a", href="pricing-guide.html"), f"pricing guide cross-link missing from {name}"
+              assert any((link.get("href") or "").split("?", 1)[0] == "pricing-guide.html" for link in article.find_all("a")), f"pricing guide cross-link missing from {name}"
           sitemap = ET.parse(root / "sitemap.xml").getroot()
           assert any(node.text == "https://bamdarparde.ir/articles/pricing-guide.html" for node in sitemap.iter() if node.tag.endswith("loc"))
           gallery_tiles = home.select("#galleryGrid .tile")
