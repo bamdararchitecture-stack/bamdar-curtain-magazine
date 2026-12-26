@@ -293,7 +293,7 @@ def optimized_image_url(raw_url, base_dir):
     if not match:
         return raw_url
     path, suffix = match.group(1), match.group(2) or ""
-    if Path(path).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"} or Path(path).stem.lower().endswith(".optimized"):
+    if Path(path).suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp"} or Path(path).stem.lower().endswith(".optimized") or Path(path).name.lower().startswith("installation-strip-"):
         return raw_url
     source_path = (SITE_DIR / path.lstrip("/")) if path.startswith("/") else (base_dir / path)
     try:
@@ -1097,7 +1097,96 @@ if not pardis_builder.is_file():
 subprocess.run([sys.executable, str(pardis_builder)], check=True)
 
 
-# Phase 2 will restore source images and build the 20 final strips.
+# PHASE 2: restore the protected 100-step source set temporarily, build 20 strips,
+# then remove the individual source files from the published output.
+installation_source_zip = Path("bamdar-100-cropped-installation-images.zip")
+if not installation_source_zip.is_file():
+    raise SystemExit("Protected 100-step installation source archive is missing.")
+installation_assets = SITE_DIR / "assets" / "installation"
+installation_assets.mkdir(parents=True, exist_ok=True)
+expected_source_names = {f"installation-{number:02d}" for number in range(1, 101)}
+restored_sources = {}
+with zipfile.ZipFile(installation_source_zip) as source_archive:
+    for member in source_archive.infolist():
+        if member.is_dir():
+            continue
+        source_path = Path(member.filename.replace("\\", "/"))
+        if source_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".avif"}:
+            continue
+        if source_path.stem.lower() not in expected_source_names:
+            continue
+        if source_path.stem.lower() in restored_sources:
+            raise SystemExit(f"Duplicate protected installation source: {source_path.stem}")
+        destination = installation_assets / (source_path.stem.lower() + source_path.suffix.lower())
+        with source_archive.open(member) as source, destination.open("wb") as target:
+            shutil.copyfileobj(source, target)
+        restored_sources[source_path.stem.lower()] = destination
+
+if set(restored_sources) != expected_source_names:
+    missing = sorted(expected_source_names - set(restored_sources))
+    extra = sorted(set(restored_sources) - expected_source_names)
+    raise SystemExit(f"Protected installation source set is incomplete; missing={missing}, extra={extra}")
+
+strip_builder = Path("scripts/build_installation_strips.py")
+if not strip_builder.is_file():
+    raise SystemExit("Required installation strip builder is missing.")
+subprocess.run([sys.executable, str(strip_builder)], check=True)
+
+# The 100 originals are build inputs only. Keep the 40 final strip files public.
+for source_file in restored_sources.values():
+    source_file.unlink()
+strip_output = installation_assets / "strips"
+webp_strips = sorted(strip_output.glob("installation-strip-*.webp"))
+jpeg_strips = sorted(strip_output.glob("installation-strip-*.jpg"))
+if len(webp_strips) != 20 or len(jpeg_strips) != 20:
+    raise SystemExit(
+        f"Expected 20 WebP and 20 JPEG strips; found {len(webp_strips)} WebP and {len(jpeg_strips)} JPEG"
+    )
+if any(p.stat().st_size > 900_000 for p in webp_strips):
+    raise SystemExit("At least one WebP installation strip exceeds the 900 KB mobile limit.")
+remaining_source_images = [
+    p for p in installation_assets.rglob("*")
+    if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".avif"}
+    and p.parent != strip_output
+]
+if remaining_source_images:
+    raise SystemExit("Original installation step images remain in the public output.")
+
+# Add the 20 real strip files to the existing Google Image sitemap for the installation article.
+image_sitemap = SITE_DIR / "sitemap.xml"
+if not image_sitemap.is_file():
+    raise SystemExit("Cannot update installation image sitemap: sitemap.xml is missing.")
+image_tree = _image_ET.parse(image_sitemap)
+image_root = image_tree.getroot()
+installation_page_url = "https://bamdarparde.ir/articles/installation.html"
+installation_url_node = None
+for url_node in image_root.findall(f"{{{SITEMAP_NS}}}url"):
+    loc_node = url_node.find(f"{{{SITEMAP_NS}}}loc")
+    if loc_node is not None and (loc_node.text or "").strip().rstrip("/") == installation_page_url:
+        installation_url_node = url_node
+        break
+if installation_url_node is None:
+    raise SystemExit("Installation article URL is missing from sitemap.xml.")
+for child in list(installation_url_node):
+    if child.tag == f"{{{IMAGE_NS}}}image":
+        installation_url_node.remove(child)
+for strip_file in webp_strips:
+    image_node = _image_ET.SubElement(installation_url_node, f"{{{IMAGE_NS}}}image")
+    _image_ET.SubElement(image_node, f"{{{IMAGE_NS}}}loc").text = (
+        "https://bamdarparde.ir/assets/installation/strips/" + strip_file.name
+    )
+    _image_ET.SubElement(image_node, f"{{{IMAGE_NS}}}title").text = (
+        "استریپ پنج مرحله‌ای آموزش نصب پرده " + strip_file.name.split("-")[2]
+    )
+image_tree.write(image_sitemap, encoding="utf-8", xml_declaration=True)
+print("INSTALLATION_PHASE_2_SOURCE_STEPS=100")
+print("INSTALLATION_PHASE_2_STRIPS_WEBP=20")
+print("INSTALLATION_PHASE_2_STRIPS_JPEG=20")
+print("INSTALLATION_PHASE_2_PUBLIC_ORIGINAL_STEPS=0")
+print("INSTALLATION_PHASE_2_IMAGE_SITEMAP=20")
+
+
+
 
 
 # Give internal links to the installation page a fresh HTML cache key.
