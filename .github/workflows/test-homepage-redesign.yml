@@ -48,13 +48,19 @@ jobs:
                 const actions=document.querySelector('#bamdar-home-actions');
                 const menu=document.querySelector('#bamdar-menu-toggle');
                 const brand=document.querySelector('.brand');
+                const phone=document.querySelector('#bamdar-home-actions #bamdar-home-phone');
+                const selector=document.querySelector('#bamdar-home-actions #bamdar-curtain-selector-button');
                 const call=document.querySelector('.neonCall');
                 const tiles=[...document.querySelectorAll('#galleryGrid .tile')];
                 return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,
                   tiles:tiles.length,images:[...document.querySelectorAll('#galleryGrid img')].length,
                   galleryMissingAltTitle:[...document.querySelectorAll('#galleryGrid img')].filter(i=>!i.getAttribute('alt')||!i.getAttribute('title')).length,
-                  route:route?rect(route):null,actions:actions?rect(actions):null,menu:menu?rect(menu):null,brand:brand?rect(brand):null,
-                  call:call?rect(call):null,
+                  route:route?rect(route):null,phone:phone?rect(phone):null,selector:selector?rect(selector):null,
+                  actions:actions?rect(actions):null,menu:menu?rect(menu):null,brand:brand?rect(brand):null,
+                  call:call?rect(call):null,callCount:document.querySelectorAll('.neonCall').length,
+                  phoneCount:document.querySelectorAll('#bamdar-home-phone').length,
+                  controlOrder:actions?[...actions.children].map(e=>e.id):[],
+                  actionsDirection:actions?getComputedStyle(actions).flexDirection:null,
                   hero:rect(document.querySelector('.hero')),
                   categories:getComputedStyle(document.querySelector('.categories')).gridTemplateColumns,
                   mobileMenu:menu?getComputedStyle(menu).display:null};
@@ -64,13 +70,16 @@ jobs:
               if(result.tiles!==12||result.images!==12) failures.push('Homepage gallery is not exactly 12 at '+viewport.width);
               if(result.galleryMissingAltTitle) failures.push('Homepage gallery image missing ALT/TITLE at '+viewport.width);
               if(!result.route||!result.menu||!result.brand) failures.push('Header controls missing at '+viewport.width);
-              if(result.route&&result.menu&&result.brand&&result.actions){
-                const verticalOverlap=(a,b)=>a.top < b.bottom-1 && a.bottom > b.top+1;
-                const horizontalOverlap=(a,b)=>a.left < b.right-1 && a.right > b.left+1;
-                if(horizontalOverlap(result.route,result.brand)&&verticalOverlap(result.route,result.brand)) failures.push('Balad button overlaps brand at '+viewport.width);
-                if(horizontalOverlap(result.brand,result.menu)&&verticalOverlap(result.brand,result.menu)) failures.push('Brand overlaps menu at '+viewport.width);
-                if(result.actions.top < result.brand.bottom+6) failures.push('Location/phone actions are not below brand at '+viewport.width);
-              }
+              if(result.route&&result.phone&&result.selector&&result.menu&&result.brand&&result.actions){
+                const overlap=(a,b)=>a.left < b.right-1 && a.right > b.left+1 && a.top < b.bottom-1 && a.bottom > b.top+1;
+                if(result.callCount!==1||result.phoneCount!==1) failures.push('Phone control is duplicated or missing at '+viewport.width);
+                if(result.controlOrder.join(',')!=='bamdar-home-phone,bamdar-home-navigation,bamdar-curtain-selector-button') failures.push('Controls are not in the required phone, route, smart-selector order at '+viewport.width);
+                if(result.actionsDirection!=='column') failures.push('Controls are not held by one vertical stack at '+viewport.width);
+                if(result.actions.top < result.menu.bottom+6) failures.push('Controls are not below the hamburger menu at '+viewport.width);
+                if(result.actions.top < result.brand.bottom+6) failures.push('Controls overlap the homepage title at '+viewport.width);
+                if(overlap(result.phone,result.brand)||overlap(result.route,result.brand)||overlap(result.selector,result.brand)) failures.push('A floating control overlaps the homepage title at '+viewport.width);
+                if(!(result.phone.top < result.route.top && result.route.top < result.selector.top)) failures.push('Controls are not vertically ordered at '+viewport.width);
+              } else failures.push('One or more floating controls are missing at '+viewport.width);
               if(errors.length) failures.push('JS errors at '+viewport.width+': '+errors.join(';'));
               if(viewport.width===360) await page.screenshot({path:'homepage-mobile-redesign.png',fullPage:true});
               if(viewport.width===1365) await page.screenshot({path:'homepage-desktop-redesign.png',fullPage:true});
