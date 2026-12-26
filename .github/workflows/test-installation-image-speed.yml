@@ -34,7 +34,7 @@ jobs:
           assert section is not None, "20-card installation scaffold missing"
           cards = section.select(".bamdar-installation-tutorial")
           assert len(cards) == 20, f"Expected 20 text-only cards, found {len(cards)}"
-          assert section.select("img, picture, source, video"), "No legacy media elements should remain"
+          assert not section.select("img, picture, source, video"), "Legacy media elements remain"
           assert not soup.select(".bamdar-installation-collage, .bamdar-installation-strip"), "Legacy collage/strip markup remains"
           assert not soup.find(id="bamdar-installation-prefetch"), "Legacy installation prefetch script remains"
           assert not soup.find(id="bamdar-installation-collage-style"), "Legacy collage stylesheet remains"
