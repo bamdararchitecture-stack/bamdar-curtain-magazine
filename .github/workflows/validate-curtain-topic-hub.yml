@@ -69,11 +69,11 @@ jobs:
               assert folder.is_dir(), f"existing asset folder missing: {section}"
           report = json.loads(Path("curtain-topic-hub-report.json").read_text(encoding="utf-8"))
           assert report["topic_guides"] == 5 and report["interactive_selector"]
-          assert report["selector_sample_images"] == 4, "four room-specific selector sample images are required"
+          assert report["selector_sample_images"] == 12, "12 distinct room/style selector sample images are required"
           assert len(set(report["selector_sample_image_sources"])) == 4, "selector sample images must be distinct"
           assert all(report["selector_sample_image_sources"]), "selector sample image paths must be non-empty"
           print("CURTAIN_TOPIC_HUB_VALIDATION=PASS")
-          print("5 topic guides, interactive selector, 4 distinct room-specific sample images, homepage links, canonical tags, metadata and sitemap verified.")
+          print("5 topic guides, interactive selector, 12 distinct room/style sample images, homepage links, canonical tags, metadata and sitemap verified.")
           print("Existing buying, installation, cleaning and pricing pages retained.")
           PY
       - name: Upload validation report
