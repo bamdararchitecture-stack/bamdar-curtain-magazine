@@ -16,10 +16,12 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Build preview site
+      - name: Verify the pruned source archive and unique installation steps
         run: |
-          python -m pip install --quiet Pillow
-          python apply_balad_destination.py
+          python -m pip install --quiet Pillow beautifulsoup4
+          python scripts/finalize_gallery_and_audit_installation.py
+      - name: Build preview site
+        run: python apply_balad_destination.py
       - name: Install Playwright
         run: |
           npm init -y >/dev/null 2>&1
