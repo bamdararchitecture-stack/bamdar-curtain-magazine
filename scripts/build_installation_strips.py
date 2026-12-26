@@ -14,7 +14,7 @@ MOBILE_OUT = OUT / "mobile"
 EXTS = {".jpg", ".jpeg", ".png", ".webp", ".avif"}
 
 def natural_key(path):
-    return re.sub(r"(\\d+)", lambda m: m.group(1).zfill(12),
+    return re.sub(r"(\d+)", lambda m: m.group(1).zfill(12),
                   path.relative_to(ASSETS).as_posix().lower())
 
 images = sorted((p for p in ASSETS.rglob("*")
@@ -25,7 +25,7 @@ if len(images) != 100:
     raise SystemExit(f"Expected 100 original installation step images; found {len(images)}")
 
 def source_number(path):
-    match = re.fullmatch(r"installation-(\\d+)", path.stem.lower())
+    match = re.fullmatch(r"installation-(\d+)", path.stem.lower())
     if not match:
         raise SystemExit(f"Unexpected installation source filename: {path.name}")
     return int(match.group(1))
