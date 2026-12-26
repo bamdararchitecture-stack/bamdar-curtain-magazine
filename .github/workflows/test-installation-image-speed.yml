@@ -82,7 +82,7 @@ jobs:
             if(loaded.some(x=>x.width/x.height<5)) throw new Error('A strip does not have a five-panel panoramic aspect ratio');
             // Verify JPEG fallback when the optimized WebP is unavailable.
             const fallbackPage=await context.newPage();
-            await fallbackPage.route(/installation-strip-01\.webp(?:\?.*)?$/,route=>route.fulfill({status:503,body:'simulated WebP failure'}));
+            await fallbackPage.route(/installation-strip-01-[a-f0-9]{12}\.webp(?:\?.*)?$/,route=>route.fulfill({status:503,body:'simulated WebP failure'}));
             await fallbackPage.goto('http://127.0.0.1:8765/articles/installation.html?fallback=1',{waitUntil:'domcontentloaded'});
             await fallbackPage.waitForFunction(()=>{
               const img=document.querySelector('#bamdar-installation-tutorials img');

@@ -1165,3 +1165,26 @@ strip_builder = Path("scripts/build_installation_strips.py")
 if not strip_builder.is_file():
     raise SystemExit("Required installation strip builder is missing.")
 subprocess.run([sys.executable, str(strip_builder)], check=True)
+
+
+# Give internal links to the installation page a fresh HTML cache key.
+# This prevents browsers from reopening an older cached collage-based page.
+import hashlib as _installation_hash
+installation_page = SITE_DIR / "articles" / "installation.html"
+installation_revision = _installation_hash.sha256(installation_page.read_bytes()).hexdigest()[:12]
+installation_link_pattern = re.compile(
+    r'(<a\b[^>]*\bhref\s*=\s*)(["\'])([^"\']*installation\.html)(?:\?[^"\']*)?(["\'])',
+    flags=re.IGNORECASE,
+)
+updated_installation_links = [0]
+for html_file in SITE_DIR.rglob("*.html"):
+    html = html_file.read_text(encoding="utf-8")
+    def version_installation_link(match):
+        updated_installation_links[0] += 1
+        return match.group(1) + match.group(2) + match.group(3) + "?v=" + installation_revision + match.group(4)
+    updated = installation_link_pattern.sub(version_installation_link, html)
+    if updated != html:
+        html_file.write_text(updated, encoding="utf-8")
+if updated_installation_links[0] == 0:
+    raise SystemExit("No internal installation-page links were found to cache-bust.")
+print(f"Installation page cache key updated on {updated_installation_links[0]} internal links: {installation_revision}")
