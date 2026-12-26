@@ -516,7 +516,7 @@ header { position: relative; }
     [phone, route, selector].forEach(function (el) {
       if (el) actions.appendChild(el);
     });
-    actions.style.cssText = 'position:fixed!important;top:96px!important;right:12px!important;left:auto!important;bottom:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;z-index:100004!important;transform:none!important;direction:ltr!important;';
+    actions.style.cssText = 'position:fixed!important;top:96px!important;left:12px!important;right:auto!important;bottom:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;z-index:100004!important;transform:none!important;direction:ltr!important;';
     var roundStyle = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;text-decoration:none!important;font-size:0!important;line-height:0!important;float:none!important;transform:none!important;';
     var phoneIcon = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var routeIcon = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
@@ -540,8 +540,8 @@ header { position: relative; }
         # Group all primary navigation links in a responsive hamburger menu.
         hamburger_menu = """
 <style id="bamdar-hamburger-menu-style">
-#bamdar-menu-toggle{position:fixed!important;top:max(16px,env(safe-area-inset-top))!important;right:16px!important;left:auto!important;z-index:100002!important;width:46px;height:46px;border:1px solid #8ffff8;border-radius:14px;background:#043f43;color:#fff;box-shadow:0 0 12px #00fff0;display:flex;align-items:center;justify-content:center;font:inherit;font-size:25px;cursor:pointer}
-#bamdar-menu-panel{position:fixed!important;top:calc(max(16px,env(safe-area-inset-top)) + 56px)!important;right:16px!important;left:auto!important;z-index:100001!important;width:min(290px,calc(100vw - 32px));max-height:72vh;overflow-y:auto;padding:12px;border:1px solid #b9e8df;border-radius:18px;background:#fff;box-shadow:0 12px 35px #0003;direction:rtl;text-align:right;display:none}
+#bamdar-menu-toggle{position:fixed!important;top:max(16px,env(safe-area-inset-top))!important;left:16px!important;right:auto!important;z-index:100002!important;width:46px;height:46px;border:1px solid #8ffff8;border-radius:14px;background:#043f43;color:#fff;box-shadow:0 0 12px #00fff0;display:flex;align-items:center;justify-content:center;font:inherit;font-size:25px;cursor:pointer}
+#bamdar-menu-panel{position:fixed!important;top:calc(max(16px,env(safe-area-inset-top)) + 56px)!important;left:16px!important;right:auto!important;z-index:100001!important;width:min(290px,calc(100vw - 32px));max-height:72vh;overflow-y:auto;padding:12px;border:1px solid #b9e8df;border-radius:18px;background:#fff;box-shadow:0 12px 35px #0003;direction:rtl;text-align:right;display:none}
 #bamdar-menu-panel.open{display:block!important}#bamdar-menu-panel nav{display:flex!important;flex-direction:column!important;gap:2px!important;width:100%!important;height:auto!important;overflow:visible!important}
 #bamdar-menu-panel a{display:block!important;width:100%;box-sizing:border-box;padding:12px 14px!important;border-radius:10px;color:#173c36!important;text-decoration:none!important;white-space:normal!important;text-align:right!important;font-size:15px!important}
 #bamdar-menu-panel a:hover{background:#e8fbf7!important}#bamdar-menu-backdrop{position:fixed;inset:0;z-index:100000;display:none;background:#0003}#bamdar-menu-backdrop.open{display:block}
@@ -589,13 +589,13 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
         # contains legacy fixed-position rules, so updating only the original generator
         # fragments does not affect an existing homepage.
         final_mobile_controls = r"""<style id="bamdar-final-mobile-controls">
-#bamdar-home-actions{position:fixed!important;top:96px!important;right:12px!important;left:auto!important;bottom:auto!important;z-index:100004!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:max-content!important;height:auto!important;direction:ltr!important;transform:none!important}
+#bamdar-home-actions{position:fixed!important;top:96px!important;left:12px!important;right:auto!important;bottom:auto!important;z-index:100004!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:12px!important;width:max-content!important;height:auto!important;direction:ltr!important;transform:none!important}
 #bamdar-home-actions #bamdar-home-phone,#bamdar-home-actions .neonCall,#bamdar-home-actions #bamdar-home-navigation{position:static!important;inset:auto!important;float:none!important;transform:none!important;display:flex!important;align-items:center!important;justify-content:center!important;flex:0 0 52px!important;width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;max-width:52px!important;padding:0!important;margin:0!important;box-sizing:border-box!important;border-radius:50%!important;text-decoration:none!important;font-size:0!important;line-height:0!important;white-space:nowrap!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
 #bamdar-home-actions #bamdar-home-phone,#bamdar-home-actions .neonCall{background:#043f43!important;color:#fff!important;border:1px solid #8ffff8!important;box-shadow:0 0 8px #00fff0,0 0 18px rgba(0,255,240,.8)!important}
 #bamdar-home-actions #bamdar-home-navigation{background:#9b762c!important;color:#fff!important;border:1px solid #ffe2a0!important;box-shadow:0 0 8px #f4c66b,0 0 18px rgba(244,198,107,.8)!important}
 #bamdar-home-actions #bamdar-curtain-selector-button{position:static!important;inset:auto!important;float:none!important;transform:none!important;display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 auto!important;width:auto!important;height:auto!important;min-width:0!important;min-height:40px!important;max-width:calc(100vw - 24px)!important;padding:7px 12px!important;margin:0!important;box-sizing:border-box!important;border-radius:999px!important;white-space:nowrap!important;font-size:12px!important;line-height:1.4!important;background:#76501d!important;color:#fff!important;border:1px solid #f4d28d!important;box-shadow:0 0 10px rgba(181,138,74,.65)!important;animation:bamdar-neon-pulse 1.25s ease-in-out infinite!important}
 #bamdar-home-actions a:focus-visible{outline:3px solid #00fff0!important;outline-offset:3px!important}
-@media(max-width:700px){#bamdar-home-actions{top:max(96px,calc(env(safe-area-inset-top) + 80px))!important;right:12px!important;left:auto!important}#bamdar-home-actions #bamdar-curtain-selector-button{font-size:11px!important;min-height:38px!important;padding:6px 9px!important}}
+@media(max-width:700px){#bamdar-home-actions{top:max(96px,calc(env(safe-area-inset-top) + 80px))!important;left:12px!important;right:auto!important}#bamdar-home-actions #bamdar-curtain-selector-button{font-size:11px!important;min-height:38px!important;padding:6px 9px!important}}
 @media(prefers-reduced-motion:reduce){#bamdar-home-actions a{animation:none!important}}
 </style>
 <script id="bamdar-final-mobile-controls-script">
@@ -638,8 +638,8 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
 .guide{box-shadow:0 8px 24px rgba(25,49,43,.045)}
 .article{background:#fffefa;box-shadow:0 5px 18px rgba(25,49,43,.04)}
 #bamdar-home-navigation{width:auto!important;max-width:156px!important;min-height:40px!important;padding:7px 11px!important;font-size:11px!important;line-height:1.35!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;left:12px!important;top:max(10px,env(safe-area-inset-top))!important}
-#bamdar-menu-toggle{width:44px!important;height:44px!important;right:12px!important;top:max(10px,env(safe-area-inset-top))!important;border-radius:13px!important}
-#bamdar-menu-panel{top:calc(max(10px,env(safe-area-inset-top)) + 52px)!important;right:12px!important}
+#bamdar-menu-toggle{width:44px!important;height:44px!important;left:12px!important;right:auto!important;top:max(10px,env(safe-area-inset-top))!important;border-radius:13px!important}
+#bamdar-menu-panel{top:calc(max(10px,env(safe-area-inset-top)) + 52px)!important;left:12px!important;right:auto!important}
 .neonCall{max-width:min(220px,calc(100vw - 28px));padding:9px 14px;font-size:13px;gap:8px}
 @media(max-width:560px){
   body{padding-bottom:82px}
@@ -674,7 +674,7 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
   .guideGrid{gap:9px}
   .guideItem{font-size:12px;line-height:1.85}
   .cta{padding:20px;border-radius:16px}
-  .neonCall{left:auto!important;right:12px!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:48px;height:48px;max-width:48px;padding:0!important;font-size:0!important;gap:0;justify-content:center}
+  .neonCall{left:12px!important;right:auto!important;bottom:calc(10px + env(safe-area-inset-bottom))!important;width:48px;height:48px;max-width:48px;padding:0!important;font-size:0!important;gap:0;justify-content:center}
   .neonCall .callIcon{font-size:21px}
   #bamdar-home-navigation{max-width:90px!important;padding:6px 6px!important;font-size:10px!important}
   #bamdar-menu-toggle{width:42px!important;height:42px!important}
