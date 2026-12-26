@@ -514,9 +514,9 @@ header { position: relative; }
     actions.setAttribute('dir', 'ltr');
     // Exact requested order: original round call control, round route icon, smart selector.
     [phone, route, selector].forEach(function (el) {
-      if (el && el.parentElement !== actions) actions.appendChild(el);
+      if (el) actions.appendChild(el);
     });
-    actions.style.cssText = 'position:fixed!important;top:72px!important;right:12px!important;left:auto!important;bottom:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;z-index:100004!important;transform:none!important;direction:ltr!important;';
+    actions.style.cssText = 'position:fixed!important;top:88px!important;right:12px!important;left:auto!important;bottom:auto!important;display:flex!important;flex-direction:column!important;align-items:center!important;gap:12px!important;z-index:100004!important;transform:none!important;direction:ltr!important;';
     var roundStyle = 'position:static!important;inset:auto!important;display:flex!important;align-items:center!important;justify-content:center!important;width:52px!important;height:52px!important;min-width:52px!important;min-height:52px!important;padding:0!important;border-radius:50%!important;box-sizing:border-box!important;text-decoration:none!important;font-size:0!important;line-height:0!important;float:none!important;transform:none!important;';
     var phoneIcon = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M6.6 3.8 9 3.2l2 4.7-2 1.6a15 15 0 0 0 5.5 5.5l1.6-2 4.7 2-.6 2.4a2 2 0 0 1-2 1.5A15.5 15.5 0 0 1 5.1 6a2 2 0 0 1 1.5-2.2Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     var routeIcon = '<svg viewBox="0 0 24 24" width="25" height="25" aria-hidden="true" focusable="false"><path d="M12 21s7-6.1 7-12a7 7 0 1 0-14 0c0 5.9 7 12 7 12Z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="9" r="2.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
