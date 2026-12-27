@@ -49,7 +49,8 @@ jobs:
                   return False
               value = value.strip().split("?", 1)[0].split("#", 1)[0].replace("\\", "/")
               low = value.lower()
-              return bool(target_dir.search(low) or target_name.search(PurePosixPath(low).name))
+              suffix = PurePosixPath(low).suffix.lower()
+              return bool(target_dir.search(low) or (suffix in image_exts and target_name.search(PurePosixPath(low).stem)))
 
           for path in html_paths:
               raw = entries[path].decode("utf-8", "ignore")
