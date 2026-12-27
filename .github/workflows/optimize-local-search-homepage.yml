@@ -131,3 +131,5 @@ jobs:
           git add bamdar-curtain-magazine-seo.zip
           git commit -m "SEO: optimize homepage for curtain shop searches in Pardis [skip ci]"
           git push
+
+# Trigger local SEO refresh for the canonical production archive.
