@@ -123,6 +123,9 @@ jobs:
                   phone_link.string = phone_number
                   phone_section.extend([phone_heading, phone_text, phone_link])
                   soup.body.append(phone_section)
+              else:
+                  # Preserve the existing phone control and normalize its target to the confirmed number.
+                  phone_anchor["href"] = "tel:+989102193090"
 
               homepage.write_text(str(soup), encoding="utf-8")
 
