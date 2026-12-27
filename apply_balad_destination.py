@@ -140,59 +140,59 @@ for image_archive in IMAGE_ARCHIVES:
                 extracted_images += 1
             image_candidates.setdefault(relative.name.lower(), set()).add(destination)
 
-# PHASE 1: remove all legacy installation visuals from the published tree.
-# The 100-step source archive stays in the repository; it is deliberately not extracted
-# into the public site until phase 2 builds the 20 final strips.
+# Keep the real written installation guide; remove only installation media.
+# Never replace the article body or generate placeholder method cards.
 installation_page = SITE_DIR / "articles" / "installation.html"
 if not installation_page.is_file():
     raise SystemExit("Installation tutorial page is missing.")
 shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
 page = installation_page.read_text(encoding="utf-8")
+def preserve_installation_hero_caption(match):
+    # The source backup contains a text-only figcaption in this figure.
+    # Remove the image wrapper, but retain its editorial caption as prose.
+    caption = re.search(r'<figcaption\b[^>]*>([\s\S]*?)</figcaption>', match.group(0), flags=re.IGNORECASE)
+    if not caption:
+        return ''
+    return '<p class="article-hero-caption">' + caption.group(1).strip() + '</p>'
+
 page = re.sub(
-    r'<section\b[^>]*\bid=["\']bamdar-installation-tutorials["\'][^>]*>[\s\S]*?</section>',
-    '',
+    r'<figure\b(?=[^>]*class=["\'][^"\']*article-hero-image[^"\']*["\'])[^>]*>[\s\S]*?</figure>',
+    preserve_installation_hero_caption,
     page,
     count=1,
     flags=re.IGNORECASE,
 )
 page = re.sub(
-    r'<style\b[^>]*\bid=["\']bamdar-installation-(?:collage|strip)-style["\'][^>]*>[\s\S]*?</style>',
+    r'<img\b(?=[^>]*(?:src|data-src|srcset)=["\'][^"\']*assets/installation/)[^>]*>',
     '',
     page,
     flags=re.IGNORECASE,
 )
-page = re.sub(
-    r'<script\b[^>]*\bid=["\']bamdar-installation-prefetch["\'][^>]*>[\s\S]*?</script>',
-    '',
-    page,
-    flags=re.IGNORECASE,
-)
-# Rebuild a text-only scaffold so the 20 method headings remain visible and phase 2
-# can attach one five-step strip to each card without reviving the old collage.
-cards = ''.join(
-    '<article class="bamdar-installation-tutorial"><h3>روش نصب ' + str(i) +
-    '</h3><p>تصاویر این روش در مرحله بعد به‌صورت یک استریپ پنج‌مرحله‌ای اضافه می‌شود.</p></article>'
-    for i in range(1, 21)
-)
-section = (
-    '<section id="bamdar-installation-tutorials" aria-labelledby="bamdar-installation-title">'
-    '<div class="bamdar-installation-intro"><h2 id="bamdar-installation-title">آموزش تصویری مراحل نصب پرده</h2>'
-    '<p>۲۰ روش نصب پرده؛ تصاویر مرحله‌ای در مرحله دوم بازسازی و اضافه می‌شوند.</p></div>'
-    + cards + '</section>'
-)
-page, inserted = re.subn(
-    r'</body\s*>',
-    lambda m: section + chr(10) + m.group(0),
-    page,
-    count=1,
-    flags=re.IGNORECASE,
-)
-if inserted != 1:
-    raise SystemExit("Could not insert the phase-1 text-only installation scaffold.")
+# Remove a structured-data image that pointed to the deleted installation photo.
+def remove_installation_schema_image(match):
+    raw = match.group(1)
+    try:
+        data = json.loads(raw)
+    except Exception:
+        return match.group(0)
+    def clean_image(node):
+        if isinstance(node, dict):
+            image = node.get("image")
+            if isinstance(image, str) and "assets/installation/" in image:
+                node.pop("image", None)
+            elif isinstance(image, list):
+                node["image"] = [v for v in image if not (isinstance(v, str) and "assets/installation/" in v)]
+            for value in node.values():
+                clean_image(value)
+        elif isinstance(node, list):
+            for value in node:
+                clean_image(value)
+    clean_image(data)
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+page = re.sub(r'<script[^>]*application/ld[+]json[^>]*>(.*?)</script>', remove_installation_schema_image, page, flags=re.I | re.S)
 installation_page.write_text(page, encoding="utf-8")
 
-# Remove any remaining legacy installation media references outside the tutorial section
-# too (for example, stale lazy-load attributes or old thumbnails elsewhere in an article).
+# Remove any leftover installation media references from other pages without touching prose.
 legacy_installation_ref = re.compile(r"(?:assets/installation/|installation-strip-)", re.IGNORECASE)
 legacy_media_tag = re.compile(
     r'<[A-Za-z][^>]*\b(?:src|href|poster|data-src|data-lazy-src|data-original|srcset|data-srcset)\s*=\s*["\'][^"\']*(?:assets/installation/|installation-strip-)[^"\']*["\'][^>]*>',
@@ -206,23 +206,10 @@ for html_file in SITE_DIR.rglob("*.html"):
     document = html_file.read_text(encoding="utf-8", errors="replace")
     document = legacy_media_tag.sub("", document)
     document = legacy_css_url.sub("none", document)
-    # Clear stale path strings left in inline scripts, comments or data attributes.
-    document = re.sub(
-        r'(?i)(?:\.\./|/)?assets/installation/[^\s"\'<>)]*',
-        "",
-        document,
-    )
-    document = re.sub(
-        r'(?i)installation-strip-[A-Za-z0-9._?=&%-]*',
-        "",
-        document,
-    )
+    document = re.sub(r'(?i)(?:\.\./|/)?assets/installation/[^\s"\'<>)]*', "", document)
+    document = re.sub(r'(?i)installation-strip-[A-Za-z0-9._?=&%-]*', "", document)
     if legacy_installation_ref.search(document):
-        remaining = legacy_installation_ref.search(document)
-        excerpt = document[max(0, remaining.start() - 100):remaining.end() + 180]
-        raise SystemExit(
-            f"Legacy installation asset reference remains in {html_file.relative_to(SITE_DIR)}: {excerpt!r}"
-        )
+        raise SystemExit(f"Installation media reference remains in {html_file.relative_to(SITE_DIR)}")
     html_file.write_text(document, encoding="utf-8")
 
 # Collect common HTML image references, including lazy-loaded images and srcset.
@@ -1097,125 +1084,87 @@ if not pardis_builder.is_file():
 subprocess.run([sys.executable, str(pardis_builder)], check=True)
 
 
-# PHASE 2: restore the protected 100-step source set temporarily, build 20 strips,
-# then remove the individual source files from the published output.
-installation_source_zip = Path("bamdar-100-cropped-installation-images.zip")
-if not installation_source_zip.is_file():
-    raise SystemExit("Protected 100-step installation source archive is missing.")
-installation_assets = SITE_DIR / "assets" / "installation"
-installation_assets.mkdir(parents=True, exist_ok=True)
-expected_source_names = {f"installation-{number:02d}" for number in range(1, 101)}
-restored_sources = {}
-source_step_labels = []
-with zipfile.ZipFile(installation_source_zip) as source_archive:
-    source_members = []
-    for member in source_archive.infolist():
-        if member.is_dir():
-            continue
-        normalized_name = member.filename.replace("\\", "/")
-        source_path = Path(normalized_name)
-        if source_path.suffix.lower() not in {".jpg", ".jpeg", ".png", ".webp", ".avif"}:
-            continue
-        match = re.fullmatch(r"method-(\d{2})-step-(\d{2})", source_path.stem.lower())
-        if match:
-            source_members.append((int(match.group(1)), int(match.group(2)), member))
-    source_members.sort(key=lambda item: (item[0], item[1]))
-    expected_method_steps = [(method, step) for method in range(1, 21) for step in range(1, 6)]
-    actual_method_steps = [(method, step) for method, step, _ in source_members]
-    if actual_method_steps != expected_method_steps:
-        raise SystemExit(
-            f"Protected ZIP must contain exactly 5 ordered step images for each of 20 methods; "
-            f"found {len(source_members)} step images, sequence={actual_method_steps[:110]}"
-        )
-    for number, (_, _, member) in enumerate(source_members, 1):
-        suffix = Path(member.filename.replace("\\", "/")).suffix.lower()
-        source_step_labels.append(Path(member.filename.replace("\\", "/")).name)
-        destination = installation_assets / f"installation-{number:02d}{suffix}"
-        with source_archive.open(member) as source, destination.open("wb") as target:
-            shutil.copyfileobj(source, target)
-        restored_sources[f"installation-{number:02d}"] = destination
+# Make both the article and homepage installation education text-only.
+# Keep the 20 method descriptions; remove only their empty image galleries.
+const_home = SITE_DIR / "index.html"
+home_html = const_home.read_text(encoding="utf-8")
+home_html = re.sub(
+    r'<div\b[^>]*class=["\'][^"\']*\binstallGallery\b[^"\']*["\'][^>]*>[\s\S]*?</div>',
+    '',
+    home_html,
+    flags=re.I,
+)
+home_html = home_html.replace("آموزش تصویری نصب انواع پرده", "آموزش متنی نصب انواع پرده")
+home_html = home_html.replace("۱۰۰ تصویر آموزشی", "۲۰ روش نصب")
+home_html = home_html.replace(
+    "هر آموزش شامل پنج تصویر مستقل و مرحله‌ای، توضیح روش اجرا و ابزارهای موردنیاز است. تصاویر را ورق بزنید و مراحل را به‌ترتیب دنبال کنید.",
+    "در هر روش، مراحل اجرا و ابزارهای موردنیاز به‌صورت متنی توضیح داده شده‌اند."
+)
+if home_html.count('class="installCard"') != 20:
+    raise SystemExit("Homepage text-only installation section must retain all 20 method cards.")
+if re.search(r'<div\b[^>]*class=["\'][^"\']*\binstallGallery\b', home_html, flags=re.I):
+    raise SystemExit("Homepage installation image galleries were not fully removed.")
+const_home.write_text(home_html, encoding="utf-8")
 
-if set(restored_sources) != expected_source_names:
-    raise SystemExit("Protected installation source set could not be normalized to steps 01 through 100.")
+# Re-remove the installation directory after all later build steps and generators.
+shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
 
-strip_builder = Path("scripts/build_installation_strips.py")
-if not strip_builder.is_file():
-    raise SystemExit("Required installation strip builder is missing.")
-subprocess.run([sys.executable, str(strip_builder)], check=True)
+# Remove stale installation image properties from Article JSON-LD after URL cleanup.
+def strip_installation_image_from_jsonld(match):
+    try:
+        data = json.loads(match.group(1))
+    except Exception:
+        return match.group(0)
+    def walk(node):
+        if isinstance(node, dict):
+            image = node.get("image")
+            if isinstance(image, str) and ("installation" in image.lower() or image.rstrip("/").lower() == "https://bamdarparde.ir"):
+                node.pop("image", None)
+            elif isinstance(image, list):
+                node["image"] = [v for v in image if not (isinstance(v, str) and "installation" in v.lower())]
+            for value in list(node.values()):
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+    walk(data)
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
 
-# Preserve the original archive filenames in the audit metadata so every composite
-# can be traced to its exact five method-step source images.
-from bs4 import BeautifulSoup as _StripSoup
-_strip_page_soup = _StripSoup(installation_page.read_text(encoding="utf-8"), "html.parser")
-_strip_cards = _strip_page_soup.select("#bamdar-installation-tutorials .bamdar-installation-tutorial")
-if len(_strip_cards) != 20 or len(source_step_labels) != 100:
-    raise SystemExit("Cannot write exact original source provenance for all 20 installation strips.")
-for _index, _card in enumerate(_strip_cards):
-    _figure = _card.select_one("figure.bamdar-installation-strip")
-    if _figure is None:
-        raise SystemExit(f"Installation strip figure is missing for method {_index + 1}.")
-    _figure["data-source-steps"] = ",".join(
-        f"installation-{number:02d}.webp" for number in range(_index * 5 + 1, _index * 5 + 6)
-    )
-    _figure["data-original-source-steps"] = ",".join(source_step_labels[_index * 5:(_index + 1) * 5])
-installation_page.write_text(str(_strip_page_soup), encoding="utf-8")
+installation_page = SITE_DIR / "articles" / "installation.html"
+installation_html = installation_page.read_text(encoding="utf-8")
+installation_html = re.sub(
+    r'<script[^>]*application/ld[+]json[^>]*>(.*?)</script>',
+    strip_installation_image_from_jsonld,
+    installation_html,
+    flags=re.I | re.S,
+)
+installation_page.write_text(installation_html, encoding="utf-8")
 
-# The 100 originals are build inputs only. Keep the 40 final strip files public.
-for source_file in restored_sources.values():
-    source_file.unlink()
-strip_output = installation_assets / "strips"
-webp_strips = sorted(strip_output.glob("installation-strip-*.webp"))
-jpeg_strips = sorted(strip_output.glob("installation-strip-*.jpg"))
-if len(webp_strips) != 20 or len(jpeg_strips) != 20:
-    raise SystemExit(
-        f"Expected 20 WebP and 20 JPEG strips; found {len(webp_strips)} WebP and {len(jpeg_strips)} JPEG"
-    )
-if any(p.stat().st_size > 900_000 for p in webp_strips):
-    raise SystemExit("At least one WebP installation strip exceeds the 900 KB mobile limit.")
-remaining_source_images = [
-    p for p in installation_assets.rglob("*")
-    if p.is_file() and p.suffix.lower() in {".jpg", ".jpeg", ".png", ".webp", ".avif"}
-    and strip_output not in p.parents
-]
-if remaining_source_images:
-    raise SystemExit("Original installation step images remain outside the final strip output: " + ", ".join(str(p.relative_to(installation_assets)) for p in remaining_source_images[:10]))
+# Final checks: preserve the complete written article and 20 homepage text cards.
+from html.parser import HTMLParser as _InstallHTMLParser
+class _InstallImageCounter(_InstallHTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images = 0
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "img":
+            self.images += 1
 
-# Add the 20 real strip files to the existing Google Image sitemap for the installation article.
-image_sitemap = SITE_DIR / "sitemap.xml"
-if not image_sitemap.is_file():
-    raise SystemExit("Cannot update installation image sitemap: sitemap.xml is missing.")
-image_tree = _image_ET.parse(image_sitemap)
-image_root = image_tree.getroot()
-installation_page_url = "https://bamdarparde.ir/articles/installation.html"
-installation_url_node = None
-for url_node in image_root.findall(f"{{{SITEMAP_NS}}}url"):
-    loc_node = url_node.find(f"{{{SITEMAP_NS}}}loc")
-    if loc_node is not None and (loc_node.text or "").strip().rstrip("/") == installation_page_url:
-        installation_url_node = url_node
-        break
-if installation_url_node is None:
-    raise SystemExit("Installation article URL is missing from sitemap.xml.")
-for child in list(installation_url_node):
-    if child.tag == f"{{{IMAGE_NS}}}image":
-        installation_url_node.remove(child)
-for strip_file in webp_strips:
-    image_node = _image_ET.SubElement(installation_url_node, f"{{{IMAGE_NS}}}image")
-    _image_ET.SubElement(image_node, f"{{{IMAGE_NS}}}loc").text = (
-        "https://bamdarparde.ir/assets/installation/strips/" + strip_file.name
-    )
-    _image_ET.SubElement(image_node, f"{{{IMAGE_NS}}}title").text = (
-        "استریپ پنج مرحله‌ای آموزش نصب پرده " + strip_file.name.split("-")[2]
-    )
-image_tree.write(image_sitemap, encoding="utf-8", xml_declaration=True)
-print("INSTALLATION_PHASE_2_SOURCE_STEPS=100")
-print("INSTALLATION_PHASE_2_STRIPS_WEBP=20")
-print("INSTALLATION_PHASE_2_STRIPS_JPEG=20")
-print("INSTALLATION_PHASE_2_PUBLIC_ORIGINAL_STEPS=0")
-print("INSTALLATION_PHASE_2_IMAGE_SITEMAP=20")
-
-
-
-
+parser = _InstallImageCounter()
+parser.feed(installation_html)
+if parser.images:
+    raise SystemExit("Installation article still contains images.")
+if (SITE_DIR / "assets" / "installation").exists():
+    raise SystemExit("Installation image assets unexpectedly remain in the public output.")
+if re.search(r'assets/installation/|installation-strip-', installation_html, flags=re.I):
+    raise SystemExit("Installation article contains a stale installation-media reference.")
+for html_file in SITE_DIR.rglob("*.html"):
+    document = html_file.read_text(encoding="utf-8", errors="replace")
+    if re.search(r'assets/installation/|installation-strip-', document, flags=re.I):
+        raise SystemExit(f"Installation media reference remains in {html_file.relative_to(SITE_DIR)}")
+print("INSTALLATION_ARTICLE_TEXT_ONLY=PASS")
+print("HOMEPAGE_TEXT_INSTALLATION_METHODS=20")
+print("INSTALLATION_PUBLIC_IMAGES=0")
 
 # Give internal links to the installation page a fresh HTML cache key.
 # This prevents browsers from reopening an older cached collage-based page.
