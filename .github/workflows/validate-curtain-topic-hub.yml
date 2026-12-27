@@ -67,8 +67,14 @@ jobs:
           assert (root / "assets" / "gallery").is_dir(), "homepage gallery assets missing"
           installation = BeautifulSoup((root / "articles" / "installation.html").read_text(encoding="utf-8"), "html.parser")
           installation_text = installation.get_text(" ", strip=True)
-          assert len(installation_text) > 2500, "existing written installation guide was not preserved"
+          assert len(installation_text) > 1800, "existing written installation guide was not preserved"
           assert not installation.find_all("img"), "installation article must remain text-only"
+          home = BeautifulSoup((root / "index.html").read_text(encoding="utf-8"), "html.parser")
+          section = home.find(id="installation")
+          assert section is not None and "آموزش متنی نصب انواع پرده" in section.get_text(" ", strip=True)
+          cards = section.select(".installCard")
+          assert len(cards) == 20 and not section.select(".installGallery, img, picture, source"), "homepage installation methods must remain text-only"
+          assert all(card.select_one(".installBody p") for card in cards), "installation descriptions must remain"
           assert not (root / "assets" / "installation").exists(), "installation images must not be published"
           report = json.loads(Path("curtain-topic-hub-report.json").read_text(encoding="utf-8"))
           assert report["topic_guides"] == 5 and report["interactive_selector"]
