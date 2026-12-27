@@ -192,3 +192,5 @@ jobs:
           PY
 
 # Run the post-deployment technical and local SEO verification.
+
+# Recheck structured-data completion after Organization and WebSite repair.
