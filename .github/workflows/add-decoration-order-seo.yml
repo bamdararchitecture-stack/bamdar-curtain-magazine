@@ -52,8 +52,8 @@ jobs:
               soup = BeautifulSoup(home.read_text(encoding="utf-8"), "html.parser")
               if soup.head is None or soup.body is None:
                   raise SystemExit("Homepage head/body is missing")
-              home_title = "دکوراسیون در پردیس و سفارش پرده | پرده‌سرای بامدار"
-              home_desc = "برای دکوراسیون در پردیس، مدل‌های پرده را ببینید و سفارش پرده را با راهنمای انتخاب پارچه، اندازه‌گیری و نصب در پرده‌سرای بامدار پیگیری کنید؛ فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول."
+              home_title = "پرده فروشی در پردیس | پرده‌سرای بامدار"
+              home_desc = "پرده‌سرای بامدار در فاز ۱۱ پردیس؛ انتخاب مدل و پارچه پرده، مشاوره خرید، اندازه‌گیری، نصب و راهنمای شست‌وشوی پرده. مشاهده مدل‌ها و راه‌های ارتباط با بامدار."
               if soup.title is None:
                   soup.head.append(soup.new_tag("title"))
               soup.title.string = home_title
