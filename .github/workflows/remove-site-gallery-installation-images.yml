@@ -14,6 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Install HTML parser
+        run: python -m pip install --quiet beautifulsoup4
       - name: Remove gallery and installation images from canonical archive
         shell: bash
         run: |
