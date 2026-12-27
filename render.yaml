@@ -1,0 +1,48 @@
+services:
+  - type: web
+    runtime: static
+    name: bamdar-curtain-magazine
+    repo: https://github.com/bamdararchitecture-stack/bamdar-curtain-magazine
+    branch: main
+    buildCommand: python apply_balad_destination.py
+    staticPublishPath: public/bamdar-curtain-magazine
+    headers:
+      - path: /
+        name: Cache-Control
+        value: no-cache
+      - path: /**/*.html
+        name: Cache-Control
+        value: no-cache
+      - path: /assets/*
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /images/*
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.css
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.js
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.webp
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.jpg
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.jpeg
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.png
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.avif
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.svg
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
+      - path: /**/*.woff2
+        name: Cache-Control
+        value: public, max-age=3600, stale-while-revalidate=86400
