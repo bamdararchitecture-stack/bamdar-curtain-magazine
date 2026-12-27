@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/optimize-buying-guide-local-seo.yml"
+      - "bamdar-curtain-magazine-seo.zip"
   workflow_dispatch:
 
 permissions:
