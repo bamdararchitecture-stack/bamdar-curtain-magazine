@@ -1443,3 +1443,11 @@ if (SITE_DIR / "assets" / "gallery").exists() or (SITE_DIR / "assets" / "install
     raise SystemExit("Gallery or installation image directory remains in published output.")
 
 print(f"FINAL_IMAGE_REMOVAL=PASS; visual_sections={_removed_visual_sections}; image_elements={_removed_gallery_install_images}")
+
+# Apply the text-first editorial design only after all legacy builders and image cleanup.
+# The transformer preserves every existing interactive control and all source articles.
+TEXT_MAGAZINE_BUILDER = Path("apply_text_magazine_design.py")
+if not TEXT_MAGAZINE_BUILDER.is_file():
+    raise SystemExit("Required text-first magazine builder is missing.")
+subprocess.run([sys.executable, str(TEXT_MAGAZINE_BUILDER)], check=True)
+
