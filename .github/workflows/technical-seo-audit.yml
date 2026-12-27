@@ -190,3 +190,5 @@ jobs:
               raise SystemExit("Local SEO section is duplicated")
           print("PASS: generated homepage title, description, visible local copy and links")
           PY
+
+# Run the post-deployment technical and local SEO verification.
