@@ -1,0 +1,151 @@
+name: Remove gallery and installation images from live site package
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/remove-site-gallery-installation-images.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  remove-images:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove gallery and installation images from canonical archive
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          from zipfile import ZipFile, ZIP_DEFLATED
+          from bs4 import BeautifulSoup
+          import re, tempfile, os
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+
+          image_exts = {".png", ".jpg", ".jpeg", ".webp", ".avif", ".gif", ".svg"}
+          target_dir = re.compile(r"(?:^|/)(?:assets/)?(?:gallery|installation)(?:/|$)", re.I)
+          target_name = re.compile(r"(?:gallery|installation)[-_]", re.I)
+          removed_assets = []
+          changed_html = []
+          removed_img_tags = 0
+          removed_sections = 0
+
+          with ZipFile(archive, "r") as src:
+              entries = {i.filename: src.read(i.filename) for i in src.infolist() if not i.is_dir()}
+
+          html_paths = [p for p in entries if p.lower().endswith((".html", ".htm"))]
+          if not html_paths:
+              raise SystemExit("No HTML pages found in the canonical archive")
+
+          def is_target_url(value):
+              if not value:
+                  return False
+              value = value.strip().split("?", 1)[0].split("#", 1)[0].replace("\\", "/")
+              low = value.lower()
+              return bool(target_dir.search(low) or target_name.search(PurePosixPath(low).name))
+
+          for path in html_paths:
+              raw = entries[path].decode("utf-8", "ignore")
+              soup = BeautifulSoup(raw, "html.parser")
+              before = len(soup.find_all("img"))
+              for img in list(soup.find_all("img")):
+                  attrs = [img.get(a) for a in ("src", "data-src", "data-original-src", "srcset", "data-srcset")]
+                  if any(is_target_url(v) for v in attrs):
+                      img.decompose()
+              removed_img_tags += before - len(soup.find_all("img"))
+
+              # Remove dedicated image-only gallery/install presentation blocks, but preserve article prose.
+              selectors = [
+                  "#galleryGrid", ".gallery-grid", ".galleryGrid", ".curtain-gallery",
+                  "#installationGallery", ".installation-gallery", ".installation-images",
+                  ".installation-steps", ".installation-strip", ".installation-strips",
+                  ".install-gallery", ".install-images"
+              ]
+              for selector in selectors:
+                  for node in list(soup.select(selector)):
+                      node.decompose()
+                      removed_sections += 1
+
+              # Strip inline CSS image backgrounds that point to the removed image directories.
+              for node in soup.find_all(style=True):
+                  style = node.get("style", "")
+                  if re.search(r"url\\([^)]*(?:gallery|installation)[^)]*\\)", style, re.I):
+                      node["style"] = re.sub(r"[^;]*url\\([^)]*(?:gallery|installation)[^)]*\\)[^;]*;?", "", style, flags=re.I)
+                      if not node["style"].strip():
+                          del node["style"]
+
+              # Remove preload/prefetch links for the deleted image assets.
+              for link in list(soup.find_all("link", href=True)):
+                  if is_target_url(link.get("href")):
+                      link.decompose()
+
+              updated = str(soup).encode("utf-8")
+              if updated != entries[path]:
+                  entries[path] = updated
+                  changed_html.append(path)
+
+          # Remove all image files stored in gallery or installation asset directories,
+          # plus clearly named gallery/installation image files anywhere in the archive.
+          for path in list(entries):
+              pp = PurePosixPath(path)
+              if pp.suffix.lower() not in image_exts:
+                  continue
+              low = "/" + path.lower().lstrip("/")
+              in_target_folder = bool(re.search(r"/(?:assets/)?(?:gallery|installation)/", low))
+              named_target = bool(target_name.search(pp.stem))
+              if in_target_folder or named_target:
+                  removed_assets.append(path)
+                  del entries[path]
+
+          if not removed_assets and removed_img_tags == 0 and removed_sections == 0:
+              raise SystemExit("No matching gallery/installation image assets or references found; refusing to publish an unverified no-op")
+
+          # Ensure no HTML still references image files from the removed directories.
+          remaining = []
+          for path in html_paths:
+              if path not in entries:
+                  continue
+              txt = entries[path].decode("utf-8", "ignore")
+              for match in re.findall(r'''(?:src|data-src|href)=["']([^"']+)["']''', txt, re.I):
+                  if is_target_url(match):
+                      remaining.append((path, match))
+          if remaining:
+              raise SystemExit("References to removed image assets remain: " + repr(remaining[:20]))
+
+          fd, temp_name = tempfile.mkstemp(suffix=".zip", dir=".")
+          os.close(fd)
+          try:
+              with ZipFile(temp_name, "w", ZIP_DEFLATED, compresslevel=9) as out:
+                  for name, data in entries.items():
+                      out.writestr(name, data)
+              with ZipFile(temp_name, "r") as check:
+                  bad = check.testzip()
+                  if bad:
+                      raise SystemExit("ZIP integrity failure: " + bad)
+              Path(temp_name).replace(archive)
+          finally:
+              if Path(temp_name).exists():
+                  Path(temp_name).unlink()
+
+          print("REMOVED_IMAGE_ASSETS=" + str(len(removed_assets)))
+          print("REMOVED_IMAGE_TAGS=" + str(removed_img_tags))
+          print("REMOVED_GALLERY_INSTALL_SECTIONS=" + str(removed_sections))
+          print("UPDATED_HTML_PAGES=" + repr(changed_html))
+          print("ZIP_INTEGRITY=PASS")
+          PY
+      - name: Commit and push updated publication package
+        run: |
+          if git diff --quiet -- bamdar-curtain-magazine-seo.zip; then
+            echo "No archive changes to commit"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "Remove gallery and installation images from live site package"
+          git push
