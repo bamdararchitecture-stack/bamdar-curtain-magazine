@@ -147,9 +147,17 @@ if not installation_page.is_file():
     raise SystemExit("Installation tutorial page is missing.")
 shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
 page = installation_page.read_text(encoding="utf-8")
+def preserve_installation_hero_caption(match):
+    # The source backup contains a text-only figcaption in this figure.
+    # Remove the image wrapper, but retain its editorial caption as prose.
+    caption = re.search(r'<figcaption\b[^>]*>([\s\S]*?)</figcaption>', match.group(0), flags=re.IGNORECASE)
+    if not caption:
+        return ''
+    return '<p class="article-hero-caption">' + caption.group(1).strip() + '</p>'
+
 page = re.sub(
     r'<figure\b(?=[^>]*class=["\'][^"\']*article-hero-image[^"\']*["\'])[^>]*>[\s\S]*?</figure>',
-    '',
+    preserve_installation_hero_caption,
     page,
     count=1,
     flags=re.IGNORECASE,
