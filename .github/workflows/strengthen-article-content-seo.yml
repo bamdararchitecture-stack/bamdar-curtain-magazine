@@ -1,0 +1,222 @@
+name: Strengthen BAMDAR article content SEO
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/strengthen-article-content-seo.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  strengthen-articles:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Improve article snippets, topical structure and internal links
+        run: |
+          python -m pip install --quiet beautifulsoup4
+          python - <<'PY'
+          import zipfile, tempfile, xml.etree.ElementTree as ET
+          from pathlib import Path
+          from datetime import datetime, timezone
+          from bs4 import BeautifulSoup
+
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+
+          updates = {
+              "cleaning.html": {
+                  "title": "شستشوی پرده در پردیس؛ روش تمیزکردن و نگهداری | بامدار",
+                  "description": "روش مناسب شستشوی پرده حریر، توری و پارچه‌ای، نکات نگهداری و زمان کمک گرفتن از متخصص را بخوانید؛ راهنمای پرده‌سرای بامدار در فاز ۱۱ پردیس.",
+                  "canonical": "https://bamdarparde.ir/articles/cleaning.html",
+                  "intro": "برای شستشوی پرده در پردیس، پیش از انتخاب روش تمیزکاری باید جنس پارچه، آستر و دستور نگهداری آن بررسی شود. پرده‌های حریر، توری و پارچه‌ای الزاماً روش شستشوی یکسانی ندارند؛ انتخاب روش درست به حفظ رنگ، بافت و فرم پرده کمک می‌کند. پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول، برای راهنمایی درباره نگهداری و هماهنگی خدمات پرده در دسترس است.",
+                  "section_id": "cleaning-practical-faq",
+                  "section_title": "نکات کاربردی شستشو و نگهداری پرده",
+                  "paragraph": "پیش از شستشو، برچسب مراقبت پارچه و دستور سازنده را بررسی کنید؛ اگر جنس پارچه یا امکان شستشوی آن مشخص نیست، از شستشوی آزمایشی با مواد قوی و آب داغ خودداری کنید. گردگیری منظم و رسیدگی سریع به لکه‌ها، احتمال نیاز به شستشوی سنگین را کمتر می‌کند.",
+                  "faqs": [
+                    ("آیا همه پرده‌ها را می‌توان با ماشین لباسشویی شست؟", "خیر. روش شستشو به جنس پارچه، آستر، دوخت و دستور مراقبت آن بستگی دارد. فقط زمانی از ماشین لباسشویی استفاده کنید که برچسب یا دستور سازنده آن را مجاز بداند."),
+                    ("برای تمیزکردن پرده حریر چه نکته‌ای مهم است؟", "حریر و پارچه‌های ظریف ممکن است در برابر کشش، دمای بالا و شوینده قوی آسیب‌پذیر باشند. ابتدا دستور مراقبت پارچه را بررسی کنید و از چنگ‌زدن یا چلاندن شدید بپرهیزید."),
+                    ("هر چند وقت یک‌بار باید پرده شسته شود؟", "زمان ثابتی برای همه خانه‌ها وجود ندارد؛ میزان گردوغبار، تهویه، محل نصب و نوع پارچه تعیین‌کننده‌اند. گردگیری دوره‌ای و شستشو هنگام نیاز، رویکرد مناسب‌تری از یک برنامه یکسان برای همه پرده‌هاست.")
+                  ],
+                  "links": [
+                    ("buying-guide.html", "راهنمای خرید و انتخاب مدل پرده"),
+                    ("installation.html", "راهنمای نصب پرده و اندازه‌گیری پنجره"),
+                    ("pricing-guide.html", "راهنمای عوامل مؤثر بر قیمت پرده"),
+                    ("pardis-city-phases.html", "راهنمای محله‌ها و فازهای شهر پردیس"),
+                    ("../", "صفحه اصلی مجله تخصصی پرده بامدار")
+                  ]
+              },
+              "installation.html": {
+                  "title": "نصب پرده در پردیس؛ اندازه‌گیری و نکات اجرای اصولی | بامدار",
+                  "description": "راهنمای نصب پرده در پردیس؛ اندازه‌گیری عرض و ارتفاع، انتخاب محل نصب و نکات اجرای دقیق را بخوانید و با پرده‌سرای بامدار در فاز ۱۱ پردیس آشنا شوید.",
+                  "canonical": "https://bamdarparde.ir/articles/installation.html",
+                  "intro": "برای نصب پرده در پردیس، اندازه‌گیری دقیق پنجره و انتخاب محل مناسب نصب، پیش از سوراخ‌کاری و نصب پایه‌ها اهمیت دارد. نوع پرده، وزن پارچه، جنس دیوار و مدل ریل یا میله باید با هم در نظر گرفته شوند. پرده‌سرای بامدار در فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول، برای مشاوره انتخاب پرده و هماهنگی خدمات راهنمایی ارائه می‌کند.",
+                  "section_id": "installation-practical-faq",
+                  "section_title": "نکات مهم پیش از نصب پرده",
+                  "paragraph": "پیش از نصب، عرض و ارتفاع موردنیاز را در چند نقطه اندازه بگیرید، محل بازشدن پنجره و برخورد پرده با رادیاتور یا مبلمان را بررسی کنید و متناسب با وزن پرده، ریل، میله و اتصالات مناسب انتخاب کنید. نوع دیوار و استحکام محل اتصال نیز باید پیش از نصب بررسی شود.",
+                  "faqs": [
+                    ("قبل از نصب پرده چه اندازه‌هایی باید بررسی شوند؟", "عرض محل پوشش، ارتفاع از محل اتصال تا قد دلخواه پرده و فضای لازم برای جمع‌شدن پارچه را اندازه بگیرید. اندازه‌گیری در چند نقطه به شناسایی اختلاف‌های احتمالی کمک می‌کند."),
+                    ("آیا محل نصب برای همه مدل‌های پرده یکسان است؟", "خیر. مدل پرده، نوع ریل یا میله، جهت بازشدن پنجره و فضای اطراف آن بر محل نصب اثر می‌گذارند. پیش از سوراخ‌کاری، مسیر حرکت پرده و موانع اطراف را بررسی کنید."),
+                    ("چرا جنس دیوار در نصب پرده اهمیت دارد؟", "نوع دیوار و استحکام محل اتصال بر انتخاب رول‌پلاک، پیچ و پایه مناسب اثر می‌گذارد. اتصالات باید با جنس زیرکار و وزن مجموعه پرده سازگار باشند.")
+                  ],
+                  "links": [
+                    ("buying-guide.html", "راهنمای خرید و انتخاب مدل پرده"),
+                    ("cleaning.html", "راهنمای شستشو و نگهداری پرده"),
+                    ("pricing-guide.html", "راهنمای عوامل مؤثر بر قیمت پرده"),
+                    ("pardis-city-phases.html", "راهنمای محله‌ها و فازهای شهر پردیس"),
+                    ("../", "صفحه اصلی مجله تخصصی پرده بامدار")
+                  ]
+              }
+          }
+
+          with tempfile.TemporaryDirectory() as td:
+              root = Path(td)
+              with zipfile.ZipFile(archive) as z:
+                  z.extractall(root)
+              homes = [p for p in root.rglob("index.html") if p.parent.name == "bamdar-curtain-magazine"]
+              if len(homes) != 1:
+                  raise SystemExit(f"Expected one site root, found {len(homes)}")
+              site = homes[0].parent
+              for filename, data in updates.items():
+                  page = site / "articles" / filename
+                  if not page.is_file():
+                      raise SystemExit(f"Missing article: {filename}")
+                  soup = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                  if soup.head is None or soup.body is None:
+                      raise SystemExit(f"Invalid document structure: {filename}")
+                  if soup.title is None:
+                      soup.head.append(soup.new_tag("title"))
+                  soup.title.string = data["title"]
+
+                  def set_meta(attrs, value):
+                      tag = soup.find("meta", attrs=attrs)
+                      if tag is None:
+                          tag = soup.new_tag("meta")
+                          for key, val in attrs.items():
+                              tag[key] = val
+                          soup.head.append(tag)
+                      tag["content"] = value
+
+                  set_meta({"name": "description"}, data["description"])
+                  set_meta({"property": "og:title"}, data["title"])
+                  set_meta({"property": "og:description"}, data["description"])
+                  set_meta({"name": "twitter:title"}, data["title"])
+                  set_meta({"name": "twitter:description"}, data["description"])
+
+                  canonicals = soup.find_all("link", rel=lambda v: v and "canonical" in v)
+                  if not canonicals:
+                      soup.head.append(soup.new_tag("link", rel="canonical", href=data["canonical"]))
+                  else:
+                      canonicals[0]["href"] = data["canonical"]
+                      for extra in canonicals[1:]:
+                          extra.decompose()
+
+                  if not soup.select_one(".local-search-intro"):
+                      h1 = soup.find("h1")
+                      intro = soup.new_tag("p", attrs={"class": "local-search-intro"})
+                      intro.string = data["intro"]
+                      if h1:
+                          h1.insert_after(intro)
+                      else:
+                          soup.body.insert(0, intro)
+
+                  if not soup.find(id=data["section_id"]):
+                      section = soup.new_tag("section", attrs={"id": data["section_id"], "class": "article-content-expansion"})
+                      h2 = soup.new_tag("h2")
+                      h2.string = data["section_title"]
+                      section.append(h2)
+                      p = soup.new_tag("p")
+                      p.string = data["paragraph"]
+                      section.append(p)
+                      faq_heading = soup.new_tag("h2")
+                      faq_heading.string = "پرسش‌های متداول"
+                      section.append(faq_heading)
+                      for question, answer in data["faqs"]:
+                          h3 = soup.new_tag("h3")
+                          h3.string = question
+                          section.append(h3)
+                          answer_p = soup.new_tag("p")
+                          answer_p.string = answer
+                          section.append(answer_p)
+                      soup.body.append(section)
+
+                  nav = soup.select_one("nav.related-articles")
+                  if nav is None:
+                      nav = soup.new_tag("nav", attrs={"class": "related-articles", "aria-label": "مطالب مرتبط"})
+                      heading = soup.new_tag("h2")
+                      heading.string = "مطالب مرتبط"
+                      nav.append(heading)
+                      listing = soup.new_tag("ul")
+                      nav.append(listing)
+                      soup.body.append(nav)
+                  listing = nav.find("ul")
+                  if listing is None:
+                      listing = soup.new_tag("ul")
+                      nav.append(listing)
+                  existing = {a.get("href") for a in nav.select("a[href]")}
+                  for href, label in data["links"]:
+                      if href not in existing:
+                          li = soup.new_tag("li")
+                          a = soup.new_tag("a", href=href)
+                          a.string = label
+                          li.append(a)
+                          listing.append(li)
+
+                  page.write_text(str(soup), encoding="utf-8")
+                  check = BeautifulSoup(page.read_text(encoding="utf-8"), "html.parser")
+                  assert check.title and check.title.get_text(strip=True) == data["title"]
+                  assert check.find("meta", attrs={"name":"description"})["content"] == data["description"]
+                  assert check.find("link", rel="canonical")["href"] == data["canonical"]
+                  assert len(check.find_all("h1")) == 1, f"Unexpected H1 count: {filename}"
+                  assert check.find(id=data["section_id"]), f"Content section missing: {filename}"
+                  assert len(check.select(f"#{data['section_id']} h3")) == 3
+                  assert not check.select(f"#{data['section_id']} img"), "No installation photos or other images may be added"
+                  expected = {href for href, _ in data["links"]}
+                  actual = {a.get("href") for a in check.select("nav.related-articles a[href]")}
+                  if not expected.issubset(actual):
+                      raise SystemExit(f"Related links missing in {filename}: {sorted(expected-actual)}")
+                  print(f"PASS: {filename}: title, description, canonical, local intro, H2/H3 FAQ and related links")
+
+              sitemap = site / "sitemap.xml"
+              if not sitemap.is_file():
+                  raise SystemExit("sitemap.xml is missing")
+              ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
+              tree = ET.parse(sitemap)
+              smroot = tree.getroot()
+              ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+              today = datetime.now(timezone.utc).date().isoformat()
+              for data in updates.values():
+                  entries = [item for item in smroot.findall(ns+"url")
+                             if (item.findtext(ns+"loc") or "").strip() == data["canonical"]]
+                  if len(entries) != 1:
+                      raise SystemExit(f"Expected one sitemap entry for {data['canonical']}, found {len(entries)}")
+                  lastmod = entries[0].find(ns+"lastmod")
+                  if lastmod is None:
+                      lastmod = ET.SubElement(entries[0], ns+"lastmod")
+                  lastmod.text = today
+              tree.write(sitemap, encoding="utf-8", xml_declaration=True)
+
+              temp_archive = archive.with_suffix(".tmp.zip")
+              with zipfile.ZipFile(temp_archive, "w", zipfile.ZIP_DEFLATED, compresslevel=8) as z:
+                  for f in sorted(root.rglob("*")):
+                      if f.is_file():
+                          z.write(f, f.relative_to(root).as_posix())
+              with zipfile.ZipFile(temp_archive) as z:
+                  names = z.namelist()
+                  for filename in updates:
+                      assert any(n.endswith("bamdar-curtain-magazine/articles/"+filename) for n in names)
+                  assert any(n.endswith("bamdar-curtain-magazine/sitemap.xml") for n in names)
+              temp_archive.replace(archive)
+              print("PASS: both article content SEO updates and sitemap lastmod verified")
+          PY
+      - name: Commit optimized canonical archive
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add bamdar-curtain-magazine-seo.zip
+          git commit -m "SEO: strengthen cleaning and installation article content [skip ci]"
+          git push
