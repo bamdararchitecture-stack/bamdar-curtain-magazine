@@ -183,3 +183,5 @@ jobs:
           git add bamdar-curtain-magazine-seo.zip
           git commit -m "SEO: add accurate BAMDAR local business schema [skip ci]"
           git push
+
+# Trigger structured data refresh for the canonical production archive.
