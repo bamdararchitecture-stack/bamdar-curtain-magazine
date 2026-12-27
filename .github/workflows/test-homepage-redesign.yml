@@ -90,11 +90,13 @@ jobs:
                 const text=article?.innerText||document.body.innerText;
                 return {width:innerWidth,documentWidth:document.documentElement.scrollWidth,
                   textLength:text.length,images:article?.querySelectorAll('img,picture,source').length||0,
-                  hasWrittenSteps:['نوع پرده و یراق‌آلات','محل نصب را با توجه به پنجره','عرض پوشش را در نظر بگیرید','ارتفاع نهایی را تعیین کنید','پیش از نصب چه چیزهایی بررسی شود؟'].every(s=>text.includes(s))};
+                  hasHeroCaption:text.includes('ابزار و آماده‌سازی اولیه برای نصب پرده پانچ'),
+                  hasWrittenSteps:['نوع پرده و یراق‌آلات','محل نصب را با توجه به پنجره','عرض پوشش را در نظر بگیرید','ارتفاع نهایی را تعیین کنید','پیش از نصب چه چیزهایی بررسی شود؟'].every(s=>text.includes(s)),
+                  hasOriginalContent:['نصب دقیق پرده فقط به محکم‌کردن ریل محدود نیست.','جنس و وضعیت دیوار یا سقف محل نصب','عملکرد روان ریل پس از نصب','۰۹۱۰۲۱۹۳۰۹۰','فاز ۱۱، خیابان هنر، پاساژ بیستون، طبقه اول','اگر درباره جنس سطح، محل نصب یا وزن پرده اطمینان ندارید'].every(s=>text.includes(s))};
               });
               console.log('INSTALLATION_TEXT_RESULT',JSON.stringify(result));
               if(result.documentWidth>result.width+1) failures.push('Installation page horizontal overflow at '+viewport.width);
-              if(result.textLength<1800||result.images!==0||!result.hasWrittenSteps) failures.push('Installation article must preserve all written instructions and contain no images at '+viewport.width);
+              if(result.textLength<1700||result.images!==0||!result.hasHeroCaption||!result.hasWrittenSteps||!result.hasOriginalContent) failures.push('Installation article must preserve all written instructions and contain no images at '+viewport.width);
               if(errors.length) failures.push('Installation JS errors at '+viewport.width+': '+errors.join(';'));
               await page.close();
             }
