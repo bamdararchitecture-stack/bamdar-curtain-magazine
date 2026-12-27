@@ -1076,16 +1076,87 @@ if not pardis_builder.is_file():
 subprocess.run([sys.executable, str(pardis_builder)], check=True)
 
 
-# Installation stays text-only: no source images, generated strips, or image-sitemap entries.
+# Make both the article and homepage installation education text-only.
+# Keep the 20 method descriptions; remove only their empty image galleries.
+const_home = SITE_DIR / "index.html"
+home_html = const_home.read_text(encoding="utf-8")
+home_html = re.sub(
+    r'<div\b[^>]*class=["\'][^"\']*\binstallGallery\b[^"\']*["\'][^>]*>[\s\S]*?</div>',
+    '',
+    home_html,
+    flags=re.I,
+)
+home_html = home_html.replace("آموزش تصویری نصب انواع پرده", "آموزش متنی نصب انواع پرده")
+home_html = home_html.replace("۱۰۰ تصویر آموزشی", "۲۰ روش نصب")
+home_html = home_html.replace(
+    "هر آموزش شامل پنج تصویر مستقل و مرحله‌ای، توضیح روش اجرا و ابزارهای موردنیاز است. تصاویر را ورق بزنید و مراحل را به‌ترتیب دنبال کنید.",
+    "در هر روش، مراحل اجرا و ابزارهای موردنیاز به‌صورت متنی توضیح داده شده‌اند."
+)
+if home_html.count('class="installCard"') != 20:
+    raise SystemExit("Homepage text-only installation section must retain all 20 method cards.")
+if "installGallery" in home_html:
+    raise SystemExit("Homepage installation image galleries were not fully removed.")
+const_home.write_text(home_html, encoding="utf-8")
+
+# Re-remove the installation directory after all later build steps and generators.
+shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
+
+# Remove stale installation image properties from Article JSON-LD after URL cleanup.
+def strip_installation_image_from_jsonld(match):
+    try:
+        data = json.loads(match.group(1))
+    except Exception:
+        return match.group(0)
+    def walk(node):
+        if isinstance(node, dict):
+            image = node.get("image")
+            if isinstance(image, str) and ("installation" in image.lower() or image.rstrip("/").lower() == "https://bamdarparde.ir"):
+                node.pop("image", None)
+            elif isinstance(image, list):
+                node["image"] = [v for v in image if not (isinstance(v, str) and "installation" in v.lower())]
+            for value in list(node.values()):
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+    walk(data)
+    return '<script type="application/ld+json">' + json.dumps(data, ensure_ascii=False) + '</script>'
+
 installation_page = SITE_DIR / "articles" / "installation.html"
 installation_html = installation_page.read_text(encoding="utf-8")
-if re.search(r'<img\b[^>]*(?:src|data-src|srcset)=["\'][^"\']*assets/installation/', installation_html, flags=re.I):
-    raise SystemExit("Installation article still references an installation image.")
+installation_html = re.sub(
+    r'<script[^>]*application/ld[+]json[^>]*>(.*?)</script>',
+    strip_installation_image_from_jsonld,
+    installation_html,
+    flags=re.I | re.S,
+)
+installation_page.write_text(installation_html, encoding="utf-8")
+
+# Final checks: preserve the complete written article and 20 homepage text cards.
+from html.parser import HTMLParser as _InstallHTMLParser
+class _InstallImageCounter(_InstallHTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.images = 0
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() == "img":
+            self.images += 1
+
+parser = _InstallImageCounter()
+parser.feed(installation_html)
+if parser.images:
+    raise SystemExit("Installation article still contains images.")
 if (SITE_DIR / "assets" / "installation").exists():
     raise SystemExit("Installation image assets unexpectedly remain in the public output.")
 if re.search(r'assets/installation/|installation-strip-', installation_html, flags=re.I):
     raise SystemExit("Installation article contains a stale installation-media reference.")
-print("INSTALLATION_TEXT_ONLY=PASS")
+for html_file in SITE_DIR.rglob("*.html"):
+    document = html_file.read_text(encoding="utf-8", errors="replace")
+    if re.search(r'assets/installation/|installation-strip-', document, flags=re.I):
+        raise SystemExit(f"Installation media reference remains in {html_file.relative_to(SITE_DIR)}")
+print("INSTALLATION_ARTICLE_TEXT_ONLY=PASS")
+print("HOMEPAGE_TEXT_INSTALLATION_METHODS=20")
+print("INSTALLATION_PUBLIC_IMAGES=0")
 
 # Give internal links to the installation page a fresh HTML cache key.
 # This prevents browsers from reopening an older cached collage-based page.
