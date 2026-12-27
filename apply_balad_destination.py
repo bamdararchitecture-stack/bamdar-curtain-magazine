@@ -1355,7 +1355,7 @@ for _html_path in SITE_DIR.rglob("*.html"):
     # Remove the complete homepage gallery container and the installation tutorial
     # visual strip/cards. Keep all other article prose and SEO metadata.
     for _selector in (
-        "#galleryGrid", "section:has(#galleryGrid)", ".curtain-gallery",
+        "section:has(#galleryGrid)", "#galleryGrid", ".curtain-gallery",
         "#bamdar-installation-tutorials", ".installation-gallery",
         ".installation-images", ".installation-strips", ".install-gallery",
     ):
@@ -1389,6 +1389,21 @@ for _html_path in SITE_DIR.rglob("*.html"):
         _script_text = _script.get_text(" ", strip=True)
         if _script_id == "bamdar-exact-12-gallery" or re.search(r"bamdar-exact-12-gallery|galleryGrid.{0,80}limit\\s*=\\s*12", _script_text, re.I):
             _script.decompose()
+
+    # Remove any remaining code or CSS that still contains direct gallery/install
+    # asset URLs, and strip stale lazy-load attributes.
+    for _script in list(_soup.find_all("script")):
+        _script_source = (_script.get("src", "") + " " + _script.get_text(" ", strip=True))
+        if re.search(r"/assets/(?:gallery|installation)/|gallery-[0-9]+\.(?:webp|jpe?g|png)|installation-strip-", _script_source, re.I):
+            _script.decompose()
+    for _style_tag in list(_soup.find_all("style")):
+        if re.search(r"/assets/(?:gallery|installation)/|gallery-[0-9]+\.(?:webp|jpe?g|png)|installation-strip-", _style_tag.get_text(), re.I):
+            _style_tag.decompose()
+    for _tag in _soup.find_all(True):
+        for _attr, _value in list(_tag.attrs.items()):
+            _joined = " ".join(_value) if isinstance(_value, list) else str(_value)
+            if re.search(r"/assets/(?:gallery|installation)/|gallery-[0-9]+\.(?:webp|jpe?g|png)|installation-strip-", _joined, re.I):
+                del _tag.attrs[_attr]
 
     _html_path.write_text(str(_soup), encoding="utf-8")
 
