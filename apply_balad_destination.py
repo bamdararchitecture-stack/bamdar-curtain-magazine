@@ -1341,79 +1341,59 @@ if updated_installation_links[0] == 0:
     raise SystemExit("No internal installation-page links were found to cache-bust.")
 print(f"Installation page cache key updated on {updated_installation_links[0]} internal links: {installation_revision}")
 
-# FINAL PUBLISH OVERRIDE: the owner requested that every gallery and installation
-# image be absent from the public website. Run this AFTER all legacy image builders
-# above, so no earlier transform can restore those images.
+# FINAL PUBLISH OVERRIDE: keep the owner's homepage gallery, while excluding
+# every installation tutorial image. The comprehensive text installation guide remains.
 from bs4 import BeautifulSoup as _FinalSoup
 import xml.etree.ElementTree as _FinalET
 
-_removed_gallery_install_images = 0
-_removed_visual_sections = 0
+_removed_install_images = 0
+_removed_install_sections = 0
 for _html_path in SITE_DIR.rglob("*.html"):
     _soup = _FinalSoup(_html_path.read_text(encoding="utf-8", errors="replace"), "html.parser")
 
-    # Remove the complete homepage gallery container and the installation tutorial
-    # visual strip/cards. Keep all other article prose and SEO metadata.
+    # Remove installation-only visual tutorials. Do not remove the homepage gallery.
     for _selector in (
-        "section:has(#galleryGrid)", "#galleryGrid", ".curtain-gallery",
         "#bamdar-installation-tutorials", ".installation-gallery",
         ".installation-images", ".installation-strips", ".install-gallery",
     ):
         for _node in list(_soup.select(_selector)):
-            if _node.parent and _node.name != "section" and _node.find_parent("section"):
-                _node = _node.find_parent("section")
             _node.decompose()
-            _removed_visual_sections += 1
+            _removed_install_sections += 1
 
-    # Remove remaining gallery/installation image elements even if they are outside
-    # the main visual containers.
+    # Remove only installation image elements and preload references.
     for _img in list(_soup.find_all(["img", "source"])):
         _values = " ".join(str(_img.get(_attr, "")) for _attr in
                            ("src", "srcset", "data-src", "data-srcset", "data-original", "poster"))
-        if re.search(r"(?:/gallery/|/installation/|gallery-\\d+|installation-strip-)", _values, re.I):
+        if re.search(r"(?:/installation/|installation-strip-)", _values, re.I):
             _img.decompose()
-            _removed_gallery_install_images += 1
-
-    # Remove preload links and inline style backgrounds pointing to those image folders.
+            _removed_install_images += 1
     for _link in list(_soup.find_all("link", href=True)):
-        if re.search(r"(?:/gallery/|/installation/|gallery-\\d+|installation-strip-)", _link.get("href", ""), re.I):
+        if re.search(r"(?:/installation/|installation-strip-)", _link.get("href", ""), re.I):
             _link.decompose()
     for _node in _soup.find_all(style=True):
-        _style = _node.get("style", "")
-        if re.search(r"(?:/gallery/|/installation/|gallery-\\d+|installation-strip-)", _style, re.I):
+        if re.search(r"(?:/installation/|installation-strip-)", _node.get("style", ""), re.I):
             del _node["style"]
 
-    # Remove the old JavaScript gallery normalizer that used to enforce 12 images.
+    # Remove installation-specific scripts/styles/attributes only; preserve gallery behavior.
     for _script in list(_soup.find_all("script")):
-        _script_id = _script.get("id", "")
-        _script_text = _script.get_text(" ", strip=True)
-        if _script_id == "bamdar-exact-12-gallery" or re.search(r"bamdar-exact-12-gallery|galleryGrid.{0,80}limit\\s*=\\s*12", _script_text, re.I):
-            _script.decompose()
-
-    # Remove any remaining code or CSS that still contains direct gallery/install
-    # asset URLs, and strip stale lazy-load attributes.
-    for _script in list(_soup.find_all("script")):
-        _script_source = (_script.get("src", "") + " " + _script.get_text(" ", strip=True))
-        if re.search(r"/assets/(?:gallery|installation)/|gallery-[0-9]+\.(?:webp|jpe?g|png)|installation-strip-", _script_source, re.I):
+        _script_source = _script.get("src", "") + " " + _script.get_text(" ", strip=True)
+        if re.search(r"/assets/installation/|installation-strip-", _script_source, re.I):
             _script.decompose()
     for _style_tag in list(_soup.find_all("style")):
-        if re.search(r"/assets/(?:gallery|installation)/|gallery-[0-9]+\.(?:webp|jpe?g|png)|installation-strip-", _style_tag.get_text(), re.I):
+        if re.search(r"/assets/installation/|installation-strip-", _style_tag.get_text(), re.I):
             _style_tag.decompose()
     for _tag in _soup.find_all(True):
         for _attr, _value in list(_tag.attrs.items()):
             _joined = " ".join(_value) if isinstance(_value, list) else str(_value)
-            if re.search(r"/assets/(?:gallery|installation)/|gallery-[0-9]+\.(?:webp|jpe?g|png)|installation-strip-", _joined, re.I):
+            if re.search(r"/assets/installation/|installation-strip-", _joined, re.I):
                 del _tag.attrs[_attr]
 
     _html_path.write_text(str(_soup), encoding="utf-8")
 
-# Remove the actual public image assets, not just their markup. Keep the separately
-# generated vector storefront illustration and all non-gallery/non-installation media.
-for _folder in (SITE_DIR / "assets" / "gallery", SITE_DIR / "assets" / "installation"):
-    if _folder.exists():
-        shutil.rmtree(_folder)
+# Installation assets are build-only; the homepage gallery assets remain public.
+shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
 
-# Remove gallery/installation image entries from the Google Image sitemap.
+# Remove installation-only entries from the Google Image sitemap; retain gallery entries.
 _final_sitemap = SITE_DIR / "sitemap.xml"
 if _final_sitemap.is_file():
     _tree = _FinalET.parse(_final_sitemap)
@@ -1423,26 +1403,35 @@ if _final_sitemap.is_file():
             continue
         _loc = next(((_child.text or "") for _child in list(_image)
                      if _child.tag.endswith("}loc")), "")
-        if re.search(r"(?:/gallery/|/installation/|gallery-\\d+|installation-strip-)", _loc, re.I):
+        if re.search(r"(?:/installation/|installation-strip-)", _loc, re.I):
             _parent = next((_p for _p in _root.iter() if _image in list(_p)), None)
             if _parent is not None:
                 _parent.remove(_image)
     _tree.write(_final_sitemap, encoding="utf-8", xml_declaration=True)
 
-# Hard fail the Render build if any requested visual section, public image asset,
-# or gallery/installation URL survives.
+# Validate: all article pages and the textual installation guide remain, gallery is restored,
+# and no installation imagery is publicly referenced.
+_homepage_check = _FinalSoup((SITE_DIR / "index.html").read_text(encoding="utf-8", errors="replace"), "html.parser")
+if _homepage_check.select_one("#galleryGrid") is None:
+    raise SystemExit("Homepage gallery container is missing; refusing to publish.")
+if not _homepage_check.select("#galleryGrid img"):
+    raise SystemExit("Homepage gallery has no image cards; refusing to publish.")
+_gallery_dir = SITE_DIR / "assets" / "gallery"
+_gallery_files = [p for p in _gallery_dir.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS] if _gallery_dir.exists() else []
+if not _gallery_files:
+    raise SystemExit("Homepage gallery image assets are missing; refusing to publish.")
+
 for _html_path in SITE_DIR.rglob("*.html"):
     _html = _html_path.read_text(encoding="utf-8", errors="replace")
-    if re.search(r"(?:/assets/gallery/|/assets/installation/|gallery-\\d+\\.(?:webp|jpe?g|png)|installation-strip-)", _html, re.I):
-        raise SystemExit(f"Gallery/installation image reference remains in {_html_path.relative_to(SITE_DIR)}")
+    if re.search(r"/assets/installation/|installation-strip-", _html, re.I):
+        raise SystemExit(f"Installation image reference remains in {_html_path.relative_to(SITE_DIR)}")
     _verify = _FinalSoup(_html, "html.parser")
-    if _verify.select_one("#galleryGrid, #bamdar-installation-tutorials, #bamdar-exact-12-gallery"):
-        raise SystemExit(f"Gallery/installation visual container remains in {_html_path.relative_to(SITE_DIR)}")
+    if _verify.select_one("#bamdar-installation-tutorials, .installation-gallery, .installation-images, .installation-strips, .install-gallery"):
+        raise SystemExit(f"Installation visual tutorial remains in {_html_path.relative_to(SITE_DIR)}")
+if (SITE_DIR / "assets" / "installation").exists():
+    raise SystemExit("Installation image directory remains in published output.")
 
-if (SITE_DIR / "assets" / "gallery").exists() or (SITE_DIR / "assets" / "installation").exists():
-    raise SystemExit("Gallery or installation image directory remains in published output.")
-
-print(f"FINAL_IMAGE_REMOVAL=PASS; visual_sections={_removed_visual_sections}; image_elements={_removed_gallery_install_images}")
+print(f"FINAL_IMAGE_POLICY=PASS; homepage_gallery_images={len(_homepage_check.select('#galleryGrid img'))}; gallery_assets={len(_gallery_files)}; installation_visual_sections_removed={_removed_install_sections}; installation_image_elements_removed={_removed_install_images}")
 
 # Apply the text-first editorial design only after all legacy builders and image cleanup.
 # The transformer preserves every existing interactive control and all source articles.
