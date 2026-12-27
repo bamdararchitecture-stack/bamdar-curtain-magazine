@@ -148,14 +148,14 @@ if not installation_page.is_file():
 shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
 page = installation_page.read_text(encoding="utf-8")
 page = re.sub(
-    r'<figure\\b(?=[^>]*class=["\\'][^"\\']*article-hero-image[^"\\']*["\\'])[^>]*>[\\s\\S]*?</figure>',
+    r'<figure\b(?=[^>]*class=["\'][^"\']*article-hero-image[^"\']*["\'])[^>]*>[\s\S]*?</figure>',
     '',
     page,
     count=1,
     flags=re.IGNORECASE,
 )
 page = re.sub(
-    r'<img\\b(?=[^>]*(?:src|data-src|srcset)=["\\'][^"\\']*assets/installation/)[^>]*>',
+    r'<img\b(?=[^>]*(?:src|data-src|srcset)=["\'][^"\']*assets/installation/)[^>]*>',
     '',
     page,
     flags=re.IGNORECASE,
@@ -187,18 +187,18 @@ installation_page.write_text(page, encoding="utf-8")
 # Remove any leftover installation media references from other pages without touching prose.
 legacy_installation_ref = re.compile(r"(?:assets/installation/|installation-strip-)", re.IGNORECASE)
 legacy_media_tag = re.compile(
-    r'<[A-Za-z][^>]*\\b(?:src|href|poster|data-src|data-lazy-src|data-original|srcset|data-srcset)\\s*=\\s*["\\'][^"\\']*(?:assets/installation/|installation-strip-)[^"\\']*["\\'][^>]*>',
+    r'<[A-Za-z][^>]*\b(?:src|href|poster|data-src|data-lazy-src|data-original|srcset|data-srcset)\s*=\s*["\'][^"\']*(?:assets/installation/|installation-strip-)[^"\']*["\'][^>]*>',
     re.IGNORECASE,
 )
 legacy_css_url = re.compile(
-    r'url\\(\\s*["\\']?[^)"\\']*(?:assets/installation/|installation-strip-)[^)"\\']*["\\']?\\s*\\)',
+    r'url\(\s*["\']?[^)"\']*(?:assets/installation/|installation-strip-)[^)"\']*["\']?\s*\)',
     re.IGNORECASE,
 )
 for html_file in SITE_DIR.rglob("*.html"):
     document = html_file.read_text(encoding="utf-8", errors="replace")
     document = legacy_media_tag.sub("", document)
     document = legacy_css_url.sub("none", document)
-    document = re.sub(r'(?i)(?:\\.\\./|/)?assets/installation/[^\\s"\\'<>)]*', "", document)
+    document = re.sub(r'(?i)(?:\.\./|/)?assets/installation/[^\s"\'<>)]*', "", document)
     document = re.sub(r'(?i)installation-strip-[A-Za-z0-9._?=&%-]*', "", document)
     if legacy_installation_ref.search(document):
         raise SystemExit(f"Installation media reference remains in {html_file.relative_to(SITE_DIR)}")
@@ -1079,7 +1079,7 @@ subprocess.run([sys.executable, str(pardis_builder)], check=True)
 # Installation stays text-only: no source images, generated strips, or image-sitemap entries.
 installation_page = SITE_DIR / "articles" / "installation.html"
 installation_html = installation_page.read_text(encoding="utf-8")
-if re.search(r'<img\\b[^>]*(?:src|data-src|srcset)=["\\'][^"\\']*assets/installation/', installation_html, flags=re.I):
+if re.search(r'<img\b[^>]*(?:src|data-src|srcset)=["\'][^"\']*assets/installation/', installation_html, flags=re.I):
     raise SystemExit("Installation article still references an installation image.")
 if (SITE_DIR / "assets" / "installation").exists():
     raise SystemExit("Installation image assets unexpectedly remain in the public output.")
