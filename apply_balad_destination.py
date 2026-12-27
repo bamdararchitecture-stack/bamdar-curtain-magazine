@@ -122,6 +122,7 @@ IMAGE_ARCHIVES = [
 IMAGE_EXTENSIONS = {".avif", ".gif", ".jpeg", ".jpg", ".png", ".svg", ".webp"}
 image_candidates = {}
 extracted_images = 0
+gallery_archive_candidates = []
 
 for image_archive in IMAGE_ARCHIVES:
     if not image_archive.is_file():
@@ -147,6 +148,8 @@ for image_archive in IMAGE_ARCHIVES:
                     shutil.copyfileobj(source, target)
                 extracted_images += 1
             image_candidates.setdefault(relative.name.lower(), set()).add(destination)
+            if image_archive.name == "bamdar-gallery-crops-086-upscaled.zip" and destination.suffix.lower() in {".avif", ".gif", ".jpeg", ".jpg", ".png", ".webp"}:
+                gallery_archive_candidates.append(destination)
 
 # PHASE 1: remove all legacy installation visuals from the published tree.
 # The 100-step source archive stays in the repository; it is deliberately not extracted
@@ -1341,10 +1344,25 @@ if updated_installation_links[0] == 0:
     raise SystemExit("No internal installation-page links were found to cache-bust.")
 print(f"Installation page cache key updated on {updated_installation_links[0]} internal links: {installation_revision}")
 
-# FINAL PUBLISH OVERRIDE: keep the owner's homepage gallery, while excluding
+# FINAL PUBLISH OVERRIDE: restore the 16-image owner gallery, while excluding
 # every installation tutorial image. The comprehensive text installation guide remains.
 from bs4 import BeautifulSoup as _FinalSoup
 import xml.etree.ElementTree as _FinalET
+
+_gallery_source_files = sorted(
+    {p.resolve() for p in gallery_archive_candidates if p.is_file()},
+    key=lambda p: p.name.lower()
+)
+if len(_gallery_source_files) < 16:
+    raise SystemExit(f"Gallery source archive must provide at least 16 images; found {len(_gallery_source_files)}.")
+_gallery_dir = SITE_DIR / "assets" / "gallery"
+_gallery_dir.mkdir(parents=True, exist_ok=True)
+_gallery_public_files = []
+for _index, _source in enumerate(_gallery_source_files[:16], 1):
+    _destination = _gallery_dir / f"gallery-{_index:02d}{_source.suffix.lower()}"
+    if _source.resolve() != _destination.resolve():
+        shutil.copy2(_source, _destination)
+    _gallery_public_files.append(_destination)
 
 _removed_install_images = 0
 _removed_install_sections = 0
@@ -1390,6 +1408,47 @@ for _html_path in SITE_DIR.rglob("*.html"):
 
     _html_path.write_text(str(_soup), encoding="utf-8")
 
+# Rebuild the homepage gallery section from the selected, optimized gallery source images.
+_home_path = SITE_DIR / "index.html"
+_home_soup = _FinalSoup(_home_path.read_text(encoding="utf-8", errors="replace"), "html.parser")
+for _old_gallery in list(_home_soup.select("#bamdar-home-gallery")):
+    _old_gallery.decompose()
+_gallery_section = _FinalSoup(
+    '<section id="bamdar-home-gallery" class="bm-gallery-section" aria-labelledby="bamdar-gallery-heading">'
+    '<div class="bm-gallery-heading"><span>گالری تصاویر بامدار</span>'
+    '<h2 id="bamdar-gallery-heading">نمونه‌های اجرا شده</h2>'
+    '<p>بخشی از نمونه‌کارهای پرده و دکوراسیون پنجره اجراشده توسط بامدار</p></div>'
+    '<div id="galleryGrid" class="bm-gallery-grid"></div></section>',
+    "html.parser"
+).section
+_gallery_grid = _gallery_section.select_one("#galleryGrid")
+for _index, _path in enumerate(_gallery_public_files, 1):
+    _figure = _FinalSoup(
+        f'<figure class="tile"><img src="/assets/gallery/{_path.name}" alt="نمونه اجرای پرده بامدار، تصویر {_index}" title="نمونه اجرای پرده بامدار {_index}" loading="lazy" decoding="async"><figcaption class="tileText"><b>نمونه اجرای بامدار {_index}</b></figcaption></figure>',
+        "html.parser"
+    ).figure
+    _gallery_grid.append(_figure)
+_gallery_style = _home_soup.new_tag("style", id="bamdar-restored-gallery-style")
+_gallery_style.string = (
+    "#bamdar-home-gallery{max-width:1120px;margin:36px auto;padding:20px 14px;direction:rtl}"
+    "#bamdar-home-gallery .bm-gallery-heading{text-align:right;margin-bottom:18px}"
+    "#bamdar-home-gallery .bm-gallery-heading span{color:#9a6b32;font-size:.85rem;font-weight:700}"
+    "#bamdar-home-gallery h2{margin:4px 0;font-size:clamp(1.4rem,3vw,2rem)}"
+    "#bamdar-home-gallery p{color:#647181;margin:4px 0 14px}"
+    "#bamdar-home-gallery .bm-gallery-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}"
+    "#bamdar-home-gallery .tile{margin:0;overflow:hidden;border:1px solid #e6e1d8;border-radius:14px;background:#fff}"
+    "#bamdar-home-gallery .tile img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}"
+    "#bamdar-home-gallery figcaption{padding:9px 10px;font-size:.9rem}"
+    "@media(min-width:700px){#bamdar-home-gallery .bm-gallery-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}}"
+)
+if _home_soup.head:
+    _home_soup.head.append(_gallery_style)
+_main = _home_soup.find("main") or _home_soup.body
+if _main is None:
+    raise SystemExit("Homepage has no main/body element for gallery insertion.")
+_main.append(_gallery_section)
+_home_path.write_text(str(_home_soup), encoding="utf-8")
+
 # Installation assets are build-only; the homepage gallery assets remain public.
 shutil.rmtree(SITE_DIR / "assets" / "installation", ignore_errors=True)
 
@@ -1409,18 +1468,13 @@ if _final_sitemap.is_file():
                 _parent.remove(_image)
     _tree.write(_final_sitemap, encoding="utf-8", xml_declaration=True)
 
-# Validate: all article pages and the textual installation guide remain, gallery is restored,
-# and no installation imagery is publicly referenced.
-_homepage_check = _FinalSoup((SITE_DIR / "index.html").read_text(encoding="utf-8", errors="replace"), "html.parser")
-if _homepage_check.select_one("#galleryGrid") is None:
-    raise SystemExit("Homepage gallery container is missing; refusing to publish.")
-if not _homepage_check.select("#galleryGrid img"):
-    raise SystemExit("Homepage gallery has no image cards; refusing to publish.")
-_gallery_dir = SITE_DIR / "assets" / "gallery"
-_gallery_files = [p for p in _gallery_dir.rglob("*") if p.is_file() and p.suffix.lower() in IMAGE_EXTENSIONS] if _gallery_dir.exists() else []
-if not _gallery_files:
-    raise SystemExit("Homepage gallery image assets are missing; refusing to publish.")
-
+# Hard validation: gallery is restored with 16 real local assets; installation remains text-only.
+_home_check = _FinalSoup(_home_path.read_text(encoding="utf-8", errors="replace"), "html.parser")
+_gallery_images = _home_check.select("#galleryGrid img")
+if len(_gallery_images) != 16:
+    raise SystemExit(f"Expected 16 homepage gallery images, found {len(_gallery_images)}.")
+if len(_gallery_public_files) != 16 or any(not p.is_file() for p in _gallery_public_files):
+    raise SystemExit("One or more restored gallery image assets are missing.")
 for _html_path in SITE_DIR.rglob("*.html"):
     _html = _html_path.read_text(encoding="utf-8", errors="replace")
     if re.search(r"/assets/installation/|installation-strip-", _html, re.I):
@@ -1431,7 +1485,7 @@ for _html_path in SITE_DIR.rglob("*.html"):
 if (SITE_DIR / "assets" / "installation").exists():
     raise SystemExit("Installation image directory remains in published output.")
 
-print(f"FINAL_IMAGE_POLICY=PASS; homepage_gallery_images={len(_homepage_check.select('#galleryGrid img'))}; gallery_assets={len(_gallery_files)}; installation_visual_sections_removed={_removed_install_sections}; installation_image_elements_removed={_removed_install_images}")
+print(f"FINAL_IMAGE_POLICY=PASS; homepage_gallery_images={len(_gallery_images)}; gallery_assets={len(_gallery_public_files)}; installation_visual_sections_removed={_removed_install_sections}; installation_image_elements_removed={_removed_install_images}")
 
 # Apply the text-first editorial design only after all legacy builders and image cleanup.
 # The transformer preserves every existing interactive control and all source articles.
