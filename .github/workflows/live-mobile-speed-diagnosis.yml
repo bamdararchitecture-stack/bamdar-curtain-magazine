@@ -1,0 +1,86 @@
+name: BAMDAR live mobile speed diagnosis
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/live-mobile-speed-diagnosis.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Playwright
+        run: |
+          npm init -y >/dev/null 2>&1
+          npm install --no-audit --no-fund playwright >/dev/null 2>&1
+          npx playwright install --with-deps chromium >/dev/null 2>&1
+      - name: Measure live homepage and key article on mobile
+        run: |
+          node - <<'JS'
+          const { chromium } = require('playwright');
+          (async () => {
+            const browser = await chromium.launch({headless:true});
+            const context = await browser.newContext({
+              viewport:{width:360,height:780}, deviceScaleFactor:2,
+              isMobile:true, hasTouch:true,
+              userAgent:'Mozilla/5.0 (Linux; Android 10; Hisense Infinity H50 ZOOM) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
+            });
+            const results=[];
+            for (const url of ['https://bamdarparde.ir/','https://bamdarparde.ir/articles/installation.html']) {
+              const page=await context.newPage();
+              const errors=[];
+              page.on('pageerror',e=>errors.push(e.message));
+              const requests=[];
+              page.on('requestfinished',async req=>{
+                try {
+                  const res=await req.response();
+                  const h=res?.headers()||{};
+                  requests.push({url:req.url(),status:res?.status(),type:req.resourceType(),
+                    bytes:Number(h['content-length']||0),cache:h['cache-control']||'',encoding:h['content-encoding']||''});
+                } catch {}
+              });
+              const start=Date.now();
+              let response=null, failure=null;
+              try { response=await page.goto(url+'?speed_audit='+Date.now(),{waitUntil:'domcontentloaded',timeout:60000}); }
+              catch(e){failure=e.message;}
+              await page.waitForTimeout(5000);
+              const metrics=await page.evaluate(()=>{
+                const nav=performance.getEntriesByType('navigation')[0];
+                const paints=performance.getEntriesByType('paint');
+                const resources=performance.getEntriesByType('resource').map(x=>({
+                  name:x.name,kind:x.initiatorType,duration:Math.round(x.duration),
+                  transfer:x.transferSize||0,decoded:x.decodedBodySize||0
+                }));
+                return {
+                  title:document.title,htmlBytes:document.documentElement.outerHTML.length,
+                  domContentLoaded:Math.round(nav?.domContentLoadedEventEnd||0),
+                  load:Math.round(nav?.loadEventEnd||0),
+                  ttfb:Math.round(nav?.responseStart||0),
+                  fcp:Math.round(paints.find(x=>x.name==='first-contentful-paint')?.startTime||0),
+                  imageCount:document.images.length,
+                  loadedImages:[...document.images].filter(x=>x.naturalWidth>0).length,
+                  scripts:[...document.scripts].map(x=>x.src||'inline').filter(Boolean),
+                  stylesheets:[...document.querySelectorAll('link[rel=stylesheet]')].map(x=>x.href),
+                  resources
+                };
+              });
+              results.push({url,status:response?.status(),elapsedMs:Date.now()-start,failure,metrics,requests,jsErrors:errors});
+              await page.close();
+            }
+            console.log('BAMDAR_LIVE_SPEED_REPORT='+JSON.stringify(results));
+            require('fs').writeFileSync('bamdar-live-speed-report.json',JSON.stringify(results,null,2));
+            await browser.close();
+            if(results.some(x=>x.status!==200||x.failure)) process.exit(1);
+          })().catch(e=>{console.error(e);process.exit(1)});
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bamdar-live-mobile-speed-report
+          path: bamdar-live-speed-report.json
