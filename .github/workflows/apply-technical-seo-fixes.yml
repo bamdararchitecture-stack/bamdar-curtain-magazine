@@ -177,3 +177,5 @@ jobs:
           fi
           git commit -m "fix: complete three technical SEO findings [skip ci]"
           git push
+
+# Run missing Organization and WebSite structured-data fixes.
