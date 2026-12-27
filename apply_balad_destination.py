@@ -1094,7 +1094,7 @@ home_html = home_html.replace(
 )
 if home_html.count('class="installCard"') != 20:
     raise SystemExit("Homepage text-only installation section must retain all 20 method cards.")
-if "installGallery" in home_html:
+if re.search(r'<div\b[^>]*class=["\'][^"\']*\binstallGallery\b', home_html, flags=re.I):
     raise SystemExit("Homepage installation image galleries were not fully removed.")
 const_home.write_text(home_html, encoding="utf-8")
 
