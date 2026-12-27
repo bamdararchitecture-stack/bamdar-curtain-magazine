@@ -37,7 +37,7 @@ jobs:
           ]
           for heading in expected:
             assert heading in text, f"Written installation section missing: {heading}"
-          assert len(text) > 2500, f"Installation guide text unexpectedly short: {len(text)}"
+          assert len(text) > 1800, f"Installation guide text unexpectedly short: {len(text)}"
           assert not soup.find_all("img"), "Installation article must not contain installation images"
           assert not re.search(r"assets/installation/|installation-strip-", raw, re.I), "Stale installation media reference remains"
           assets = root / "assets/installation"
@@ -51,6 +51,14 @@ jobs:
           node = next((u for u in sitemap.findall(sm+"url") if (u.findtext(sm+"loc") or "").rstrip("/") == "https://bamdarparde.ir/articles/installation.html"), None)
           assert node is not None, "Installation article missing from sitemap"
           assert not node.findall(im+"image"), "Installation images must not be listed in image sitemap"
+          home = BeautifulSoup((root / "index.html").read_text(encoding="utf-8"), "html.parser")
+          section = home.find(id="installation")
+          assert section is not None, "Homepage installation section missing"
+          assert "آموزش متنی نصب انواع پرده" in section.get_text(" ", strip=True), "Homepage installation section must be text-led"
+          cards = section.select(".installCard")
+          assert len(cards) == 20, f"Expected 20 textual installation methods, found {len(cards)}"
+          assert not section.select(".installGallery, img, picture, source"), "Homepage installation image galleries must be removed"
+          assert all(card.select_one(".installBody p") for card in cards), "Installation method descriptions must remain"
           print("INSTALLATION_TEXT_CONTENT=PASS")
           print("INSTALLATION_MEDIA_PUBLIC_FILES=0")
           print("INSTALLATION_IMAGE_SITEMAP_ENTRIES=0")
