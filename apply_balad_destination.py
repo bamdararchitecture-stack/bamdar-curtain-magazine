@@ -1166,6 +1166,12 @@ print("INSTALLATION_ARTICLE_TEXT_ONLY=PASS")
 print("HOMEPAGE_TEXT_INSTALLATION_METHODS=20")
 print("INSTALLATION_PUBLIC_IMAGES=0")
 
+# Apply the focused local SEO enhancement after all page/image cleanup steps.
+seo_enhancer = Path("enhance_installation_seo.py")
+if not seo_enhancer.is_file():
+    raise SystemExit("Required installation SEO enhancer is missing.")
+subprocess.run([sys.executable, str(seo_enhancer)], check=True)
+
 # Give internal links to the installation page a fresh HTML cache key.
 # This prevents browsers from reopening an older cached collage-based page.
 import hashlib as _installation_hash
