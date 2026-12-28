@@ -623,6 +623,31 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
                 raise SystemExit("Could not insert the exact-12 homepage gallery guard.")
     html_file.write_text(source, encoding="utf-8")
 
+
+# BAMDAR_DYNAMIC_IMAGE_WEBP_PASS
+# Gallery photos are referenced from JavaScript data, not only <img src> attributes.
+# Rewrite local raster paths in HTML, JS and CSS so dynamic galleries also use WebP.
+dynamic_refs_updated = 0
+quoted_raster_ref = re.compile(r"""(["'])([^"'<>\\s]+\\.(?:jpe?g|png))([?#][^"']*)?\\1""", re.IGNORECASE)
+for source_file in list(SITE_DIR.rglob("*.html")) + list(SITE_DIR.rglob("*.js")) + list(SITE_DIR.rglob("*.css")):
+    try:
+        document = source_file.read_text(encoding="utf-8")
+    except UnicodeDecodeError:
+        continue
+    def rewrite_dynamic_image_ref(match):
+        global dynamic_refs_updated
+        original = match.group(2) + (match.group(3) or "")
+        optimized = optimized_image_url(original, source_file.parent)
+        if optimized != original:
+            dynamic_refs_updated += 1
+        return match.group(1) + optimized + match.group(1)
+    rewritten = quoted_raster_ref.sub(rewrite_dynamic_image_ref, document)
+    if rewritten != document:
+        source_file.write_text(rewritten, encoding="utf-8")
+print(f"BAMDAR_DYNAMIC_IMAGE_WEBP_REFS={dynamic_refs_updated}")
+if dynamic_refs_updated < 1:
+    print("BAMDAR_DYNAMIC_IMAGE_WEBP_NOTE=no additional quoted raster references found")
+
 print(f"Generated {converted_count} optimized WebP images; estimated source-size reduction: {saved_bytes / 1024 / 1024:.2f} MB.")
 
 home_html = (SITE_DIR / "index.html").read_text(encoding="utf-8")
