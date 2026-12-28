@@ -10,11 +10,9 @@ BASE = "https://bamdarparde.ir"
 SERVICE = SITE_DIR / "services" / "installation-pardis.html"
 TODAY = datetime.now(timezone.utc).date().isoformat()
 SERVICE_URL = BASE + "/services/installation-pardis.html"
-ARTICLE_URL = BASE + "/articles/installation.html"
 PHONE = "09102193090"
 BALAD = "https://balad.ir/p/3rrlpNqnpZBqeM"
 ADDRESS = "فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول"
-
 TITLE = "نصب پرده در پردیس | هماهنگی نصب با پرده‌سرای بامدار"
 DESCRIPTION = (
     "برای نصب پرده در پردیس، درباره اندازه‌گیری پنجره، انتخاب ریل و محل نصب و اجرای اصولی راهنمایی بگیرید. "
@@ -23,26 +21,26 @@ DESCRIPTION = (
 
 def set_meta(doc, key, value, attr="name"):
     pattern = re.compile(
-        r'<meta\\b(?=[^>]*\\b' + re.escape(attr) + r'\\s*=\\s*["\\']' +
-        re.escape(key) + r'["\\'])[^>]*>', re.I
+        r'<meta\b(?=[^>]*\b' + re.escape(attr) + r'\s*=\s*["\']' +
+        re.escape(key) + r'["\'])[^>]*>', re.I
     )
     tag = '<meta ' + attr + '="' + html.escape(key, quote=True) + '" content="' + html.escape(value, quote=True) + '">'
     if pattern.search(doc):
         return pattern.sub(tag, doc, count=1)
-    return re.sub(r'</head\\s*>', tag + "\\n</head>", doc, count=1, flags=re.I)
+    return re.sub(r'</head\s*>', tag + "\n</head>", doc, count=1, flags=re.I)
 
 def set_canonical(doc, url):
-    pattern = re.compile(r'<link\\b(?=[^>]*\\brel\\s*=\\s*["\\'][^"\\']*canonical[^"\\']*["\\'])[^>]*>', re.I)
+    pattern = re.compile(r'<link\b(?=[^>]*\brel\s*=\s*["\'][^"\']*canonical[^"\']*["\'])[^>]*>', re.I)
     tag = '<link rel="canonical" href="' + url + '">'
     if pattern.search(doc):
         return pattern.sub(tag, doc, count=1)
-    return re.sub(r'</head\\s*>', tag + "\\n</head>", doc, count=1, flags=re.I)
+    return re.sub(r'</head\s*>', tag + "\n</head>", doc, count=1, flags=re.I)
 
 if not SERVICE.is_file():
     raise SystemExit("Installation service SEO failed: services/installation-pardis.html is missing")
 
 service_html = SERVICE.read_text(encoding="utf-8")
-service_html = re.sub(r'<title\\b[^>]*>.*?</title\\s*>', '<title>' + TITLE + '</title>', service_html, count=1, flags=re.I | re.S)
+service_html = re.sub(r'<title\b[^>]*>.*?</title\s*>', '<title>' + TITLE + '</title>', service_html, count=1, flags=re.I | re.S)
 service_html = set_meta(service_html, "description", DESCRIPTION)
 service_html = set_meta(service_html, "og:title", TITLE, "property")
 service_html = set_meta(service_html, "og:description", DESCRIPTION, "property")
@@ -53,7 +51,7 @@ service_html = set_meta(service_html, "robots", "index,follow")
 service_html = set_canonical(service_html, SERVICE_URL)
 
 # Keep the service landing page commercial/local in purpose; keep the article educational.
-h1 = re.compile(r'<h1\\b[^>]*>.*?</h1\\s*>', re.I | re.S)
+h1 = re.compile(r'<h1\b[^>]*>.*?</h1\s*>', re.I | re.S)
 if h1.search(service_html):
     service_html = h1.sub('<h1>نصب پرده در پردیس</h1>', service_html, count=1)
 
@@ -68,7 +66,7 @@ if 'id="installation-service-local-intro"' not in service_html:
 <p><a href="/#gallery">دیدن نمونه‌کارهای پرده بامدار</a> · <a href="/articles/installation.html">مطالعه راهنمای آموزشی اندازه‌گیری و نصب پرده</a></p>
 </section>
 """
-    service_html, count = re.subn(r'<main\\b[^>]*>', lambda m: m.group(0) + local_block, service_html, count=1, flags=re.I)
+    service_html, count = re.subn(r'<main\b[^>]*>', lambda m: m.group(0) + local_block, service_html, count=1, flags=re.I)
     if count != 1:
         raise SystemExit("Installation service SEO failed: main container not found")
 
@@ -103,7 +101,7 @@ if 'id="installation-service-jsonld"' not in service_html:
         ]
     }
     tags = '<script id="installation-service-jsonld" type="application/ld+json">' + json.dumps([schema, breadcrumb], ensure_ascii=False) + '</script>'
-    service_html = re.sub(r'</head\\s*>', tags + "\\n</head>", service_html, count=1, flags=re.I)
+    service_html = re.sub(r'</head\s*>', tags + "\n</head>", service_html, count=1, flags=re.I)
 
 SERVICE.write_text(service_html, encoding="utf-8")
 
@@ -120,12 +118,12 @@ if 'id="pardis-installation-seo-links"' not in home_html:
 <p><a href="/services/installation-pardis.html">نصب پرده در پردیس و هماهنگی با نصاب</a> · <a href="/articles/installation.html">راهنمای آموزشی اندازه‌گیری و نصب پرده</a> · <a href="/#gallery">مشاهده نمونه‌های اجراشده پرده</a></p>
 </section>
 """
-    if re.search(r'<footer\\b', home_html, re.I):
-        home_html = re.sub(r'<footer\\b', home_block + '\\n<footer', home_html, count=1, flags=re.I)
+    if re.search(r'<footer\b', home_html, re.I):
+        home_html = re.sub(r'<footer\b', home_block + "\n<footer", home_html, count=1, flags=re.I)
     else:
-        home_html = re.sub(r'</body\\s*>', home_block + '\\n</body>', home_html, count=1, flags=re.I)
+        home_html = re.sub(r'</body\s*>', home_block + "\n</body>", home_html, count=1, flags=re.I)
 
-# Add a single contextual service link to the relevant educational articles only.
+# Add a single contextual service link to relevant educational articles only.
 for filename in ("installation.html", "buying-guide.html", "cleaning.html"):
     article = SITE_DIR / "articles" / filename
     if not article.is_file():
@@ -134,9 +132,9 @@ for filename in ("installation.html", "buying-guide.html", "cleaning.html"):
     relative = "../services/installation-pardis.html"
     if relative not in source:
         nav = '<nav class="related-articles" aria-label="خدمات نصب پرده در پردیس"><p><a href="' + relative + '">برای هماهنگی نصب پرده در پردیس، صفحه خدمات بامدار را ببینید.</a></p></nav>'
-        source, count = re.subn(r'</main\\s*>', nav + '</main>', source, count=1, flags=re.I)
+        source, count = re.subn(r'</main\s*>', nav + '</main>', source, count=1, flags=re.I)
         if count != 1:
-            source = re.sub(r'</body\\s*>', nav + '</body>', source, count=1, flags=re.I)
+            source = re.sub(r'</body\s*>', nav + '</body>', source, count=1, flags=re.I)
         article.write_text(source, encoding="utf-8")
 
 HOME.write_text(home_html, encoding="utf-8")
