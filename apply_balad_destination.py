@@ -628,7 +628,7 @@ main.wrap{max-width:1180px;padding-inline:clamp(14px,3.5vw,26px)}
 # Gallery photos are referenced from JavaScript data, not only <img src> attributes.
 # Rewrite local raster paths in HTML, JS and CSS so dynamic galleries also use WebP.
 dynamic_refs_updated = 0
-quoted_raster_ref = re.compile(r"""(["'])([^"'<>\\s]+\\.(?:jpe?g|png))([?#][^"']*)?\\1""", re.IGNORECASE)
+quoted_raster_ref = re.compile(r"""(["'])([^"'<>\s]+\.(?:jpe?g|png))([?#][^"']*)?\1""", re.IGNORECASE)
 for source_file in list(SITE_DIR.rglob("*.html")) + list(SITE_DIR.rglob("*.js")) + list(SITE_DIR.rglob("*.css")):
     try:
         document = source_file.read_text(encoding="utf-8")
