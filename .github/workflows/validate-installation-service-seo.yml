@@ -1,0 +1,28 @@
+name: Validate Pardis installation service SEO
+on:
+  pull_request:
+    paths:
+      - "apply_balad_destination.py"
+      - "strengthen_installation_service_seo.py"
+      - ".github/workflows/validate-installation-service-seo.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract canonical site and run SEO validation
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import zipfile
+          archive = Path("bamdar-curtain-magazine-seo.zip")
+          if not archive.is_file():
+              raise SystemExit("Canonical site archive is missing")
+          Path("public").mkdir(exist_ok=True)
+          with zipfile.ZipFile(archive) as source:
+              source.extractall("public")
+          PY
+          python strengthen_installation_service_seo.py
