@@ -1197,3 +1197,25 @@ for html_file in SITE_DIR.rglob("*.html"):
 if updated_installation_links[0] == 0:
     raise SystemExit("No internal installation-page links were found to cache-bust.")
 print(f"Installation page cache key updated on {updated_installation_links[0]} internal links: {installation_revision}")
+
+# BAMDAR_EXECUTED_GALLERY_PATCH_AUTO_APPLY: apply the optional 12-photo Pardis executed-project gallery patch.
+# The patch ZIP is uploaded separately to the repository root; absence is safe.
+from pathlib import Path as _GalleryPath
+import zipfile as _GalleryZip
+import shutil as _GalleryShutil
+import runpy as _GalleryRunpy
+
+_gallery_patch = _GalleryPath("BAMDAR_EXECUTED_GALLERY_PATCH.zip")
+if _gallery_patch.is_file():
+    _gallery_patch_dir = _GalleryPath(".bamdar-executed-gallery-patch")
+    if _gallery_patch_dir.exists():
+        _GalleryShutil.rmtree(_gallery_patch_dir)
+    _gallery_patch_dir.mkdir(parents=True, exist_ok=True)
+    with _GalleryZip.ZipFile(_gallery_patch) as _gallery_archive:
+        _gallery_archive.extractall(_gallery_patch_dir)
+    _gallery_apply = _gallery_patch_dir / "apply_executed_gallery.py"
+    if not _gallery_apply.is_file():
+        raise SystemExit("Executed gallery patch is missing its apply script.")
+    _GalleryRunpy.run_path(str(_gallery_apply))
+else:
+    print("BAMDAR_EXECUTED_GALLERY_PATCH=NOT_UPLOADED")
