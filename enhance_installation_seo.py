@@ -2,6 +2,7 @@ from pathlib import Path
 from datetime import date
 import json
 import re
+import xml.etree.ElementTree as ET
 
 BASE = "https://bamdarparde.ir"
 SITE_DIR = Path("public") / "bamdar-curtain-magazine"
@@ -94,6 +95,10 @@ def main():
     html = set_meta_property(html, "og:title", TITLE)
     html = set_meta_property(html, "og:description", DESCRIPTION)
     html = set_meta_property(html, "og:url", f"{BASE}/articles/installation.html")
+    html = set_meta_property(html, "og:type", "article")
+    html = set_meta_name(html, "twitter:card", "summary")
+    html = set_meta_name(html, "twitter:title", TITLE)
+    html = set_meta_name(html, "twitter:description", DESCRIPTION)
     canonical = f'<link rel="canonical" href="{BASE}/articles/installation.html">'
     canonical_pattern = r'<link\b(?=[^>]*\brel\s*=\s*["\']canonical["\'])[^>]*>'
     html = set_tag(html, canonical_pattern, canonical)
@@ -149,6 +154,26 @@ def main():
     schema_tags = "\n".join('<script type="application/ld+json">' + json.dumps(s, ensure_ascii=False) + "</script>" for s in schemas)
     html = re.sub(r"</head\s*>", schema_tags + "\n</head>", html, count=1, flags=re.I)
     PAGE.write_text(html, encoding="utf-8")
+
+    # Update only this article's sitemap lastmod; do not add or remove URLs.
+    sitemap_path = SITE_DIR / "sitemap.xml"
+    if not sitemap_path.is_file():
+        raise SystemExit("SEO update failed: sitemap.xml is missing")
+    ET.register_namespace("", "http://www.sitemaps.org/schemas/sitemap/0.9")
+    sitemap_tree = ET.parse(sitemap_path)
+    sitemap_root = sitemap_tree.getroot()
+    ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
+    entries = [
+        item for item in sitemap_root.findall(ns + "url")
+        if (item.findtext(ns + "loc") or "").strip() == BASE + "/articles/installation.html"
+    ]
+    if len(entries) != 1:
+        raise SystemExit(f"SEO update failed: expected one installation sitemap entry, found {len(entries)}")
+    lastmod = entries[0].find(ns + "lastmod")
+    if lastmod is None:
+        lastmod = ET.SubElement(entries[0], ns + "lastmod")
+    lastmod.text = date.today().isoformat()
+    sitemap_tree.write(sitemap_path, encoding="utf-8", xml_declaration=True)
 
     final = PAGE.read_text(encoding="utf-8")
     required = ["نصب پرده در پردیس", "نصاب پرده در پردیس", "۰۹۱۰۲۱۹۳۰۹۰", "BreadcrumbList", "LocalBusiness"]
