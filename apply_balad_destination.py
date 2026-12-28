@@ -304,8 +304,8 @@ def optimized_image_url(raw_url, base_dir):
                     image = ImageOps.exif_transpose(original)
                     if image.mode not in ("RGB", "RGBA"):
                         image = image.convert("RGBA" if "A" in image.getbands() else "RGB")
-                    image.thumbnail((1200, 1200), Image.Resampling.LANCZOS)
-                    image.save(output_path, "WEBP", quality=78, method=6)
+                    image.thumbnail((960, 960), Image.Resampling.LANCZOS)
+                    image.save(output_path, "WEBP", quality=68, method=6)
                 saved_bytes += max(0, before - output_path.stat().st_size)
                 converted_count += 1
             cached = output_path
