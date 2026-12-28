@@ -23,6 +23,10 @@ with zipfile.ZipFile(ARCHIVE) as archive:
 if not SITE_DIR.is_dir():
     raise SystemExit(f"Extracted site directory not found: {SITE_DIR}")
 
+# Apply the installation service SEO improvements on every Render build.
+import runpy
+runpy.run_path("strengthen_installation_service_seo.py")
+
 # Publish a lightweight, original vector storefront illustration for LocalBusiness schema.
 BUSINESS_IMAGE = SITE_DIR / "assets" / "bamdar-business-image.svg"
 BUSINESS_IMAGE.parent.mkdir(parents=True, exist_ok=True)
