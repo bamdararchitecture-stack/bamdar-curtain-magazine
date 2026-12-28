@@ -9,12 +9,12 @@ SITE_DIR = Path("public") / "bamdar-curtain-magazine"
 PAGE = SITE_DIR / "articles" / "installation.html"
 PHONE = "09102193090"
 ADDRESS = "فاز ۱۱ پردیس، خیابان هنر، پاساژ بیستون، طبقه اول"
-TITLE = "نصب پرده در پردیس | نصاب پرده بامدار"
+TITLE = "راهنمای اندازه‌گیری و نصب پرده | مجله بامدار"
 DESCRIPTION = (
-    "راهنمای نصب پرده در پردیس؛ از اندازه‌گیری و انتخاب محل ریل تا نصب پرده‌های پارچه‌ای، "
-    "پانچ، زبرا و شید. برای هماهنگی بررسی و نصب با پرده‌سرای بامدار تماس بگیرید."
+    "راهنمای آموزشی اندازه‌گیری پنجره، انتخاب محل ریل، یراق‌آلات و کنترل ایمنی نصب پرده. "
+    "برای سفارش خدمات نصب در پردیس، صفحه خدمات پرده‌سرای بامدار را ببینید."
 )
-H1 = "نصب پرده در پردیس؛ راهنمای انتخاب نصاب، اندازه‌گیری و اجرا"
+H1 = "راهنمای اندازه‌گیری و نصب پرده؛ از انتخاب ریل تا اجرای نهایی"
 
 
 def set_tag(html: str, pattern: str, replacement: str) -> str:
@@ -40,12 +40,12 @@ def set_meta_property(html: str, prop: str, content: str) -> str:
 
 
 def main_content() -> str:
-    return f'''<div class="breadcrumb"><a href="../index.html">خانه</a> ← <a href="../index.html#articles">مقالات</a> ← نصب پرده در پردیس</div>
+    return f'''<div class="breadcrumb"><a href="../index.html">خانه</a> ← <a href="../index.html#articles">مقالات</a> ← راهنمای اندازه‌گیری و نصب پرده</div>
 <h1>{H1}</h1>
-<div class="article-meta">راهنمای خدمات نصب پرده در پردیس · پرده‌سرای بامدار</div>
-<p class="lead">برای نتیجه تمیز و ایمن، نصب پرده باید با نوع پرده، جنس دیوار یا سقف، ابعاد پنجره و مسیر حرکت بازشو هماهنگ باشد. این راهنما مراحل مهمی را توضیح می‌دهد تا پیش از سفارش یا حضور نصاب، بدانید چه چیزهایی باید بررسی شود.</p>
-<h2>خدمات نصب پرده در پردیس؛ از کجا شروع کنیم؟</h2>
-<p>اگر برای خانه یا محل کار خود به نصاب پرده در پردیس نیاز دارید، ابتدا نوع پرده و محل نصب را مشخص کنید. پرده‌سرای بامدار در پردیس آماده پاسخ‌گویی و هماهنگی بررسی و اجرای سفارش است. زمان مراجعه، نوع کار و امکان اجرا با توجه به نشانی و شرایط پنجره هنگام تماس هماهنگ می‌شود.</p>
+<div class="article-meta">راهنمای آموزشی اندازه‌گیری و اجرای پرده · مجله تخصصی پرده بامدار</div>
+<p class="lead">برای نتیجه تمیز و ایمن، نصب پرده باید با نوع پرده، جنس دیوار یا سقف، ابعاد پنجره و مسیر حرکت بازشو هماهنگ باشد. این راهنما مراحل فنی را توضیح می‌دهد تا پیش از سفارش، اندازه‌گیری یا اجرای کار بدانید چه مواردی باید بررسی شوند.</p>
+<h2>پیش از سفارش یا اجرای پرده چه چیزهایی را مشخص کنیم؟</h2>
+<p>ابتدا نوع پرده، محل نصب، میزان پوشش موردنظر و شرایط پنجره را مشخص کنید. ریل و اتصالات باید با وزن پرده و جنس سطح نصب سازگار باشند. اگر قصد سفارش خدمات نصب در پردیس را دارید، جزئیات و راه هماهنگی در <a href="../services/installation-pardis.html">صفحه خدمات نصب پرده در پردیس بامدار</a> قرار دارد.</p>
 <h2>۱. نوع پرده و یراق‌آلات را پیش از اندازه‌گیری مشخص کنید</h2>
 <p>ریل و اتصالات پرده پارچه‌ای، پانچ، زبرا و شید یکسان نیستند. وزن پرده، تعداد لایه‌ها، شیوه جمع‌شدن و نوع مکانیزم باید پیش از انتخاب پایه و محل نصب مشخص شود. برای پرده‌های سنگین یا مکانیزم‌دار، ظرفیت تحمل اتصالات و استحکام سطح نصب اهمیت ویژه دارد.</p>
 <h2>۲. عرض و ارتفاع پنجره را اصولی اندازه بگیرید</h2>
@@ -71,15 +71,15 @@ def main_content() -> str:
 <li>اتصالات و زنجیرهای کنترلی در وضعیت ایمن قرار داشته باشند.</li>
 <li>قد نهایی، چین و پوشش پنجره از داخل اتاق بررسی شود.</li>
 </ul>
-<h2>برای هماهنگی نصاب پرده در پردیس چه اطلاعاتی بدهیم؟</h2>
+<h2>برای هماهنگی اجرای پرده چه اطلاعاتی آماده کنیم؟</h2>
 <p>هنگام تماس، محدوده یا نشانی، نوع پرده، تعداد پنجره‌ها، محل احتمالی نصب (سقف، دیوار یا داخل قاب) و در صورت امکان عکس پنجره را آماده داشته باشید. این اطلاعات به بررسی اولیه و هماهنگی دقیق‌تر کمک می‌کند؛ قیمت و زمان اجرا پس از مشخص‌شدن جزئیات کار اعلام می‌شود.</p>
-<div class="article-callout"><strong>هماهنگی خدمات نصب پرده در پردیس</strong><br>پرده‌سرای بامدار · مدیریت لواسانی<br>نشانی فروشگاه: {ADDRESS}<br>تماس: <a href="tel:{PHONE}">۰۹۱۰۲۱۹۳۰۹۰</a></div>
-<h2>پرسش‌های متداول نصب پرده در پردیس</h2>
-<details><summary>برای نصب پرده در پردیس چطور هماهنگ کنم؟</summary><p>با پرده‌سرای بامدار تماس بگیرید و نوع پرده، تعداد پنجره‌ها و محدوده خود را اعلام کنید تا امکان و زمان بررسی یا اجرا هماهنگ شود.</p></details>
+<div class="article-callout"><strong>مشاوره و ارتباط با پرده‌سرای بامدار</strong><br>مدیریت لواسانی<br>نشانی فروشگاه: {ADDRESS}<br>تماس: <a href="tel:{PHONE}">۰۹۱۰۲۱۹۳۰۹۰</a><br><a href="../services/installation-pardis.html">مشاهده خدمات نصب پرده در پردیس و هماهنگی اجرا ←</a></div>
+<h2>پرسش‌های متداول اندازه‌گیری و نصب پرده</h2>
+<details><summary>برای سفارش خدمات نصب در پردیس از کجا شروع کنم؟</summary><p>نوع پرده، تعداد پنجره‌ها و محدوده را مشخص کنید و از <a href="../services/installation-pardis.html">صفحه خدمات نصب پرده در پردیس</a> برای هماهنگی با بامدار استفاده کنید.</p></details>
 <details><summary>آیا قبل از نصب باید پرده را خریده باشم؟</summary><p>خیر؛ بهتر است پیش از سفارش نهایی، نوع پرده، محل نصب و ابعاد بررسی شوند تا ریل، یراق‌آلات و اندازه با یکدیگر سازگار باشند.</p></details>
 <details><summary>اندازه‌گیری برای پرده زبرا و پرده پارچه‌ای یکسان است؟</summary><p>خیر. محل نصب و اندازه‌گیری به نوع مکانیزم، داخل یا بیرون قاب بودن نصب و میزان پوشش موردنظر بستگی دارد.</p></details>
 <details><summary>برای نصب روی سقف کاذب چه نکته‌ای مهم است؟</summary><p>باید زیرسازی و ظرفیت تحمل وزن بررسی شود. اتصال صرفاً به یک لایه پوششی بدون زیرسازی مناسب می‌تواند ناایمن باشد.</p></details>
-<nav class="related-articles"><strong>مطالب مرتبط:</strong> <a href="buying-guide.html">راهنمای خرید پرده</a> · <a href="cleaning.html">شست‌وشو و نگهداری پرده</a> · <a href="../index.html#gallery">مشاهده گالری مدل‌های پرده</a></nav>
+<nav class="related-articles"><strong>مطالب مرتبط:</strong> <a href="../services/installation-pardis.html">خدمات نصب پرده در پردیس</a> · <a href="buying-guide.html">راهنمای خرید پرده</a> · <a href="cleaning.html">شست‌وشو و نگهداری پرده</a> · <a href="../index.html#gallery">مشاهده گالری مدل‌های پرده</a></nav>
 <p><a class="read-more" href="../index.html">← بازگشت به صفحه اصلی مجله</a></p>'''
 
 
@@ -127,28 +127,10 @@ def main():
             "@type": "BreadcrumbList",
             "itemListElement": [
                 {"@type": "ListItem", "position": 1, "name": "خانه", "item": BASE + "/"},
-                {"@type": "ListItem", "position": 2, "name": "نصب پرده در پردیس", "item": BASE + "/articles/installation.html"},
+                {"@type": "ListItem", "position": 2, "name": "راهنمای اندازه‌گیری و نصب پرده", "item": BASE + "/articles/installation.html"},
             ],
         },
-        {
-            "@context": "https://schema.org",
-            "@type": "Service",
-            "name": "خدمات نصب پرده در پردیس",
-            "serviceType": "نصب پرده",
-            "areaServed": {"@type": "City", "name": "پردیس"},
-            "provider": {
-                "@type": "LocalBusiness",
-                "name": "پرده‌سرای بامدار",
-                "url": BASE,
-                "telephone": "+98-910-219-3090",
-                "address": {
-                    "@type": "PostalAddress",
-                    "streetAddress": ADDRESS,
-                    "addressLocality": "پردیس",
-                    "addressCountry": "IR",
-                },
-            },
-        },
+
     ]
     html = re.sub(r"<script\b[^>]*type\s*=\s*[\"']application/ld\+json[\"'][^>]*>[\s\S]*?</script>", "", html, flags=re.I)
     schema_tags = "\n".join('<script type="application/ld+json">' + json.dumps(s, ensure_ascii=False) + "</script>" for s in schemas)
@@ -176,7 +158,7 @@ def main():
     sitemap_tree.write(sitemap_path, encoding="utf-8", xml_declaration=True)
 
     final = PAGE.read_text(encoding="utf-8")
-    required = ["نصب پرده در پردیس", "نصاب پرده در پردیس", "۰۹۱۰۲۱۹۳۰۹۰", "BreadcrumbList", "LocalBusiness"]
+    required = ["راهنمای اندازه‌گیری و نصب پرده", "services/installation-pardis.html", "۰۹۱۰۲۱۹۳۰۹۰", "BreadcrumbList"]
     missing = [term for term in required if term not in final]
     if missing:
         raise SystemExit("SEO update validation failed; missing: " + ", ".join(missing))
@@ -185,9 +167,9 @@ def main():
     if final.count("<h1") != 1:
         raise SystemExit("SEO update validation failed: expected exactly one H1")
     print("INSTALLATION_LOCAL_SEO=PASS")
-    print("INSTALLATION_TARGET_TERMS=PASS")
+    print("INSTALLATION_INFORMATIONAL_INTENT=PASS")
     print("INSTALLATION_ARTICLE_TEXT_ONLY=PASS")
-    print("INSTALLATION_SCHEMA=Article+BreadcrumbList+Service")
+    print("INSTALLATION_SCHEMA=Article+BreadcrumbList")
 
 
 if __name__ == "__main__":
