@@ -1244,3 +1244,41 @@ if _gallery_patch.is_file():
     _GalleryRunpy.run_path(str(_gallery_apply))
 else:
     print("BAMDAR_EXECUTED_GALLERY_PATCH=NOT_UPLOADED")
+
+
+# Render preview protection: apply noindex only when the staging service opts in.
+# Production builds are unchanged because this environment variable is not set there.
+import os as _bamdar_os
+if _bamdar_os.environ.get("BAMDAR_STAGING_NOINDEX") == "1":
+    _staging_pages = list(SITE_DIR.rglob("*.html"))
+    if not _staging_pages:
+        raise SystemExit("Staging noindex validation failed: no HTML pages were generated.")
+    _robots_pattern = re.compile(
+        r"""<meta\\b(?=[^>]*\\bname\\s*=\\s*["']robots["'])[^>]*>""",
+        flags=re.IGNORECASE,
+    )
+    _robots_tag = '<meta name="robots" content="noindex,follow">'
+    for _page in _staging_pages:
+        _document = _page.read_text(encoding="utf-8")
+        if _robots_pattern.search(_document):
+            _document = _robots_pattern.sub(_robots_tag, _document, count=1)
+        else:
+            _document, _inserted = re.subn(
+                r"</head\\s*>",
+                _robots_tag + chr(10) + "</head>",
+                _document,
+                count=1,
+                flags=re.IGNORECASE,
+            )
+            if _inserted != 1:
+                raise SystemExit(f"Staging noindex validation failed: missing head in {_page}.")
+        _page.write_text(_document, encoding="utf-8")
+    for _page in _staging_pages:
+        _document = _page.read_text(encoding="utf-8")
+        if not _robots_pattern.search(_document) or not re.search(
+            r"""<meta\\b(?=[^>]*\\bname\\s*=\\s*["']robots["'])[^>]*content\\s*=\\s*["']noindex,follow["']""",
+            _document,
+            flags=re.IGNORECASE,
+        ):
+            raise SystemExit(f"Staging noindex validation failed: directive missing in {_page}.")
+    print(f"STAGING ONLY: verified noindex,follow on {len(_staging_pages)} HTML pages.")
