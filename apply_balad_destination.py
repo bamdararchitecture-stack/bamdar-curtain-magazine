@@ -1254,7 +1254,7 @@ if _bamdar_os.environ.get("BAMDAR_STAGING_NOINDEX") == "1":
     if not _staging_pages:
         raise SystemExit("Staging noindex validation failed: no HTML pages were generated.")
     _robots_pattern = re.compile(
-        r"""<meta\\b(?=[^>]*\\bname\\s*=\\s*["']robots["'])[^>]*>""",
+        r"""<meta\b(?=[^>]*\bname\s*=\s*["']robots["'])[^>]*>""",
         flags=re.IGNORECASE,
     )
     _robots_tag = '<meta name="robots" content="noindex,follow">'
@@ -1264,7 +1264,7 @@ if _bamdar_os.environ.get("BAMDAR_STAGING_NOINDEX") == "1":
             _document = _robots_pattern.sub(_robots_tag, _document, count=1)
         else:
             _document, _inserted = re.subn(
-                r"</head\\s*>",
+                r"</head\s*>",
                 _robots_tag + chr(10) + "</head>",
                 _document,
                 count=1,
@@ -1276,7 +1276,7 @@ if _bamdar_os.environ.get("BAMDAR_STAGING_NOINDEX") == "1":
     for _page in _staging_pages:
         _document = _page.read_text(encoding="utf-8")
         if not _robots_pattern.search(_document) or not re.search(
-            r"""<meta\\b(?=[^>]*\\bname\\s*=\\s*["']robots["'])[^>]*content\\s*=\\s*["']noindex,follow["']""",
+            r"""<meta\b(?=[^>]*\bname\s*=\s*["']robots["'])[^>]*content\s*=\s*["']noindex,follow["']""",
             _document,
             flags=re.IGNORECASE,
         ):
