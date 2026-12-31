@@ -259,7 +259,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
    // Side panels: fourteen variations in width, folds, tiebacks and decorative drops.
-   if(showV&&showSidePanels&&side!=='none'&&sideRaw>=0){
+   if(showSidePanels&&side!=='none'&&sideRaw>=0){
     const widths=[.28,.34,.40,.46,.32,.38,.44,.50,.30,.36,.42,.48,.54,.58];
     const drops=[.28,.36,.44,.52,.32,.40,.48,.56,.34,.42,.50,.58,.64,.70];
     const folds=12+(sideIndex%7)*2,width=widths[sideIndex%14],drop=drops[sideIndex%14];
