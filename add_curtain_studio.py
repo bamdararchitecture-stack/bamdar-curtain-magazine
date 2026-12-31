@@ -12,12 +12,12 @@ html = home.read_text(encoding="utf-8")
 link = '<a href="/curtain-studio.html" aria-label="مدل‌ساز پرده بامدار">مدل‌ساز پرده</a>'
 if "/curtain-studio.html" not in html:
     # Prefer the existing navigation; fall back to the header without disturbing page content.
-    nav = re.search(r"<nav\\b[^>]*>", html, flags=re.I)
+    nav = re.search(r"<nav\b[^>]*>", html, flags=re.I)
     if nav:
         pos = nav.end()
         html = html[:pos] + link + html[pos:]
     else:
-        header = re.search(r"</header\\s*>", html, flags=re.I)
+        header = re.search(r"</header\s*>", html, flags=re.I)
         if not header:
             raise SystemExit("Could not locate homepage navigation or header.")
         html = html[:header.start()] + link + html[header.start():]
@@ -28,6 +28,6 @@ if sitemap.is_file():
     xml = sitemap.read_text(encoding="utf-8")
     url = "https://bamdarparde.ir/curtain-studio.html"
     if url not in xml:
-        xml = xml.replace("</urlset>", f"<url><loc>{url}</loc></url>\\n</urlset>", 1)
+        xml = xml.replace("</urlset>", f"<url><loc>{url}</loc></url>\n</urlset>", 1)
         sitemap.write_text(xml, encoding="utf-8")
 print("Curtain studio page and homepage navigation link are ready.")
