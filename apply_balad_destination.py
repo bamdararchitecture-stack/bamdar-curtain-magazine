@@ -43,7 +43,7 @@ if articles_url not in sitemap_text:
         raise SystemExit("Generated sitemap.xml has no closing urlset element.")
     sitemap_text = sitemap_text.replace(
         "</urlset>",
-        "  <url><loc>" + articles_url + "</loc></url>\\n</urlset>",
+        "  <url><loc>" + articles_url + "</loc></url>\n</urlset>",
         1,
     )
     sitemap_path.write_text(sitemap_text, encoding="utf-8")
