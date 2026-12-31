@@ -1,12 +1,16 @@
 from pathlib import Path
 import re
+import shutil
+
+SOURCE = Path(__file__).with_name("curtain-studio.html")
 
 SITE = Path("public/bamdar-curtain-magazine")
 PAGE = SITE / "curtain-studio.html"
 if not SITE.is_dir():
     raise SystemExit("Published site directory is missing.")
-if not PAGE.is_file():
-    raise SystemExit("Curtain studio page was not created.")
+if not SOURCE.is_file():
+    raise SystemExit("Curtain studio source file is missing.")
+shutil.copy2(SOURCE, PAGE)
 home = SITE / "index.html"
 html = home.read_text(encoding="utf-8")
 link = '<a href="/curtain-studio.html" aria-label="مدل‌ساز پرده بامدار">مدل‌ساز پرده</a>'
