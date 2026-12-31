@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدل‌ساز پرده بامدار | پیش‌نمایش پرده روی پنجره شما</title>
+<meta name="description" content="با مدل‌ساز پرده بامدار، عکس فضای خود را بارگذاری کنید، محل پنجره را مشخص کنید و مدل و رنگ پرده را پیش‌نمایش بگیرید.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bamdarparde.ir/curtain-studio.html">
+<style>
+:root{--navy:#172432;--gold:#c6a15b;--paper:#f6f3ed;--ink:#202a35}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#172432,#2d4051);color:#fff;padding:22px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;color:#e5c783}.brand small{display:block;font-size:11px;letter-spacing:2px;color:#fff;margin-top:5px}
+header a{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:10px;padding:10px 14px}
+main{max-width:1180px;margin:24px auto;padding:0 14px}.intro{margin-bottom:18px}.intro h1{margin:0 0 8px;font-size:clamp(22px,4vw,32px)}.intro p{margin:0;color:#65717b;line-height:1.9}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.8fr);gap:18px;align-items:start}
+.preview,.panel{background:#fff;border:1px solid #e6e0d5;border-radius:18px;box-shadow:0 8px 28px #27384a0d;overflow:hidden}
+.preview-head{padding:13px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eee7dc}
+.hint{font-size:12px;color:#66717b}.stage{padding:12px;background:#e9e5dd}.canvas-wrap{position:relative;width:100%;aspect-ratio:4/3;background:#d8d5cf;border-radius:12px;overflow:hidden;touch-action:pan-y}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.stage-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px}.panel{padding:18px}.section{padding-bottom:16px;margin-bottom:15px;border-bottom:1px solid #eee9e1}.section:last-child{border:0;margin:0;padding:0}
+h2{font-size:16px;margin:0 0 12px}.field-label{display:block;font-size:13px;font-weight:700;margin:10px 0 7px}
+input[type=file]{width:100%;font-size:12px}select,input[type=number]{width:100%;border:1px solid #d9d4ca;border-radius:9px;padding:10px;background:#fff;font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.colors{display:flex;flex-wrap:wrap;gap:9px}.swatch{width:34px;height:34px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #bbb;cursor:pointer}.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)}
+input[type=range]{width:100%;accent-color:#b58b45}.range-line{display:flex;justify-content:space-between;font-size:12px;color:#65717b}
+button{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;background:#e9e5dc;color:#24313d}
+button.primary{background:#b78e48;color:#fff}button.dark{background:#203246;color:#fff}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7aa9dc;outline-offset:2px}
+.result{background:#f7f3ea;border-radius:12px;padding:12px;line-height:1.9;font-size:13px}.result strong{color:#8b672d}
+.note{font-size:11px;color:#78828b;line-height:1.8;margin-top:10px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{text-align:center;color:#7a838b;font-size:12px;padding:26px}
+@media(max-width:800px){main{margin:16px auto}.layout{grid-template-columns:1fr}.panel{order:2}.preview{order:1}.stage{padding:7px}.panel{padding:15px}}
+</style>
+</head>
+<body>
+<header><div class="brand">پرده بامدار <small>BAMDAR CURTAIN STUDIO</small></div><a href="/">بازگشت به سایت</a></header>
+<main>
+<section class="intro"><h1>پرده را در فضای خودتان تصور کنید</h1><p>عکس اتاق را انتخاب کنید، محدوده پنجره را روی تصویر بکشید و مدل و رنگ پرده را تغییر دهید. تصویر اتاق دست‌نخورده می‌ماند و پرده فقط در محدوده انتخابی نمایش داده می‌شود.</p></section>
+<div class="layout">
+<section class="preview">
+<div class="preview-head"><strong>پیش‌نمایش روی عکس شما</strong><span class="hint" id="status">برای شروع عکس بارگذاری کنید یا از نمونه استفاده کنید.</span></div>
+<div class="stage"><div class="canvas-wrap"><canvas id="scene" width="1200" height="900" aria-label="پیش‌نمایش پرده روی تصویر اتاق"></canvas></div>
+<div class="stage-actions"><button class="dark" id="sampleBtn">نمایش فضای نمونه</button><button id="markBtn">انتخاب محدوده پنجره</button><button id="resetBtn">بازنشانی محدوده</button></div></div>
+</section>
+<aside class="panel">
+<div class="section"><h2>۱. تصویر فضا</h2><label class="field-label" for="photo">بارگذاری عکس اتاق یا پنجره</label><input id="photo" type="file" accept="image/*"><p class="note">عکس فقط در همین مرورگر پردازش می‌شود و به سرور ارسال نمی‌شود. پس از بارگذاری، با کشیدن انگشت یا ماوس دور پنجره را مشخص کنید.</p></div>
+<div class="section"><h2>۲. مدل پرده</h2><label class="field-label" for="model">انتخاب مدل</label><select id="model"><option value="wave">موج‌دار</option><option value="pleat">پلیسه</option><option value="punch">پانچ</option><option value="roman">رومن</option><option value="zebra">زبرا</option><option value="shade">شید</option></select>
+<label class="field-label">رنگ پارچه</label><div class="colors" id="colors">
+<button class="swatch" style="background:#e8dfcf" data-color="#e8dfcf" aria-label="کرم" aria-pressed="true"></button><button class="swatch" style="background:#b9a995" data-color="#b9a995" aria-label="بژ"></button><button class="swatch" style="background:#7c8992" data-color="#7c8992" aria-label="طوسی"></button><button class="swatch" style="background:#344b61" data-color="#344b61" aria-label="آبی نفتی"></button><button class="swatch" style="background:#7d5d50" data-color="#7d5d50" aria-label="قهوه‌ای"></button><button class="swatch" style="background:#879078" data-color="#879078" aria-label="سبز زیتونی"></button><button class="swatch" style="background:#c9a4a0" data-color="#c9a4a0" aria-label="صورتی چرک"></button><button class="swatch" style="background:#f7f4ed" data-color="#f7f4ed" aria-label="سفید"></button>
+</div></div>
+<div class="section"><h2>۳. تنظیمات نمایش</h2><label class="field-label" for="open">میزان باز بودن پرده</label><input id="open" type="range" min="0" max="100" value="35"><div class="range-line"><span>کاملاً بسته</span><span id="openVal">۳۵٪ باز</span><span>کناررفته</span></div>
+<label class="field-label" for="opacity">شفافیت پارچه</label><input id="opacity" type="range" min="35" max="100" value="88"><div class="range-line"><span>شفاف</span><span id="opacityVal">۸۸٪</span><span>ضخیم</span></div>
+<div class="grid2"><div><label class="field-label" for="width">عرض پنجره (متر)</label><input id="width" type="number" min=".5" max="20" step=".1" value="3"></div><div><label class="field-label" for="height">ارتفاع (متر)</label><input id="height" type="number" min=".5" max="10" step=".1" value="2.5"></div></div></div>
+<div class="section"><h2>۴. برآورد اولیه</h2><div class="result">مساحت پنجره: <strong id="area">۷٫۵۰ مترمربع</strong><br>مدل انتخابی: <strong id="modelName">موج‌دار</strong><br><span class="note">قیمت نهایی پس از انتخاب پارچه، یراق و بررسی اندازه‌گیری توسط بامدار اعلام می‌شود.</span></div></div>
+<div class="actions"><button class="primary" id="saveBtn">ذخیره تصویر طرح</button><button class="dark" id="orderBtn">ارسال طرح برای بامدار</button></div>
+<p class="note">این نسخه پیش‌نمایش تصویری تعاملی است؛ جایگزین اندازه‌گیری حضوری یا رندر مهندسی سه‌بعدی نیست.</p>
+</aside>
+</div></main><footer>پرده‌سرای بامدار · طراحی و انتخاب پرده</footer>
+<script>
+(()=>{const c=document.getElementById('scene'),ctx=c.getContext('2d'),photo=document.getElementById('photo');let img=null,color='#e8dfcf',model='wave',open=35,opacity=88,rect={x:.18,y:.13,w:.64,h:.72},drag=null,marking=true;
+const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:2});
+function room(){ctx.fillStyle='#e9e4da';ctx.fillRect(0,0,1200,900);let g=ctx.createLinearGradient(0,0,0,900);g.addColorStop(0,'#f7f2e9');g.addColorStop(1,'#d5cabb');ctx.fillStyle=g;ctx.fillRect(0,0,1200,900);ctx.fillStyle='#d0c4b2';ctx.fillRect(0,770,1200,130);ctx.fillStyle='#8e9aa0';ctx.fillRect(300,140,600,600);ctx.fillStyle='#cde0e6';ctx.fillRect(315,155,570,570);ctx.strokeStyle='#fff';ctx.lineWidth=14;ctx.strokeRect(300,140,600,600);ctx.beginPath();ctx.moveTo(600,150);ctx.lineTo(600,730);ctx.moveTo(310,440);ctx.lineTo(890,440);ctx.stroke();ctx.fillStyle='#b6c5b0';ctx.beginPath();ctx.arc(750,280,75,0,7);ctx.fill();ctx.fillStyle='#c8bca9';ctx.fillRect(0,750,1200,150)}
+function foldPanel(x,y,w,h,side){let folds=model==='punch'?10:model==='pleat'?16:22;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();for(let i=0;i<folds;i++){let xx=x+i*w/(folds-1),amp=(model==='wave'?w/folds*.38:w/folds*.2);ctx.beginPath();ctx.moveTo(xx,y);for(let j=1;j<=20;j++){let yy=y+h*j/20,curve=Math.sin(j/20*Math.PI*2+(i%2)*Math.PI)*amp;ctx.lineTo(xx+curve,yy)}ctx.lineTo(xx+(side?amp:-amp),y+h);ctx.strokeStyle=i%2?'rgba(255,255,255,.18)':'rgba(25,30,35,.20)';ctx.lineWidth=Math.max(3,w/folds*.38);ctx.stroke()}let grad=ctx.createLinearGradient(x,0,x+w,0);grad.addColorStop(0,'rgba(0,0,0,.2)');grad.addColorStop(.5,'rgba(255,255,255,.16)');grad.addColorStop(1,'rgba(0,0,0,.2)');ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);ctx.restore()}
+function drawCurtain(){let x=rect.x*c.width,y=rect.y*c.height,w=rect.w*c.width,h=rect.h*c.height;ctx.save();ctx.globalAlpha=opacity/100;const openFrac=open/100;let panelW=w*.5*(1-openFrac)+w*.08;ctx.fillStyle='rgba(70,55,40,.18)';ctx.fillRect(x,y-12,w,9);
+if(model==='roman'||model==='shade'){let drop=h*(1-openFrac*.75);ctx.fillStyle=color;ctx.fillRect(x,y,w,drop);ctx.strokeStyle='rgba(30,30,30,.22)';ctx.lineWidth=5;for(let yy=y+drop/4;yy<y+drop;yy+=drop/4){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke()}}
+else if(model==='zebra'){for(let yy=y;yy<y+h;yy+=h/9){ctx.fillStyle=color;ctx.fillRect(x,yy,w,h/18);ctx.fillStyle='rgba(255,255,255,.62)';ctx.fillRect(x,yy+h/18,w,h/18)}}
+else{foldPanel(x,y,panelW,h,false);foldPanel(x+w-panelW,y,panelW,h,true);if(openFrac<.25){ctx.fillStyle='rgba(255,255,255,.38)';ctx.fillRect(x+panelW,y,w-panelW*2,h)}}
+ctx.restore();ctx.strokeStyle='#c6a15b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x-8,y-13);ctx.lineTo(x+w+8,y-13);ctx.stroke();if(marking){ctx.save();ctx.setLineDash([12,8]);ctx.strokeStyle='#e6b64d';ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);ctx.restore()}}
+function render(){ctx.clearRect(0,0,c.width,c.height);if(img){let scale=Math.max(c.width/img.width,c.height/img.height),iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(c.width-iw)/2,(c.height-ih)/2,iw,ih)}else room();drawCurtain()}
+function setRectFromPointer(e){let b=c.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}}
+c.addEventListener('pointerdown',e=>{if(!marking)return;c.setPointerCapture(e.pointerId);drag={start:setRectFromPointer(e),now:setRectFromPointer(e)}});
+c.addEventListener('pointermove',e=>{if(!drag)return;drag.now=setRectFromPointer(e);let a=drag.start,b=drag.now;rect={x:Math.max(0,Math.min(a.x,b.x)),y:Math.max(0,Math.min(a.y,b.y)),w:Math.min(1,Math.abs(a.x-b.x)),h:Math.min(1,Math.abs(a.y-b.y))};render()});
+c.addEventListener('pointerup',()=>{if(drag){marking=false;drag=null;render();document.getElementById('status').textContent='محدوده پنجره انتخاب شد.'}});
+photo.addEventListener('change',()=>{let f=photo.files&&photo.files[0];if(!f)return;if(!f.type.startsWith('image/'))return;let u=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;rect={x:.2,y:.12,w:.6,h:.72};marking=true;render();document.getElementById('status').textContent='دور پنجره را روی عکس مشخص کنید.';URL.revokeObjectURL(u)};im.src=u});
+document.getElementById('sampleBtn').onclick=()=>{img=null;rect={x:.18,y:.13,w:.64,h:.72};marking=true;render();document.getElementById('status').textContent='فضای نمونه آماده است؛ محدوده پنجره را تنظیم کنید.'};
+document.getElementById('markBtn').onclick=()=>{marking=true;render();document.getElementById('status').textContent='با کشیدن انگشت، محدوده پنجره را مشخص کنید.'};
+document.getElementById('resetBtn').onclick=()=>{rect={x:.18,y:.13,w:.64,h:.72};marking=true;render()};
+document.getElementById('colors').addEventListener('click',e=>{let b=e.target.closest('[data-color]');if(!b)return;color=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+document.getElementById('model').onchange=e=>{model=e.target.value;document.getElementById('modelName').textContent=e.target.selectedOptions[0].text;render()};
+document.getElementById('open').oninput=e=>{open=+e.target.value;document.getElementById('openVal').textContent=fa(open)+'٪ باز';render()};
+document.getElementById('opacity').oninput=e=>{opacity=+e.target.value;document.getElementById('opacityVal').textContent=fa(opacity)+'٪';render()};
+function updateArea(){let w=+document.getElementById('width').value||0,h=+document.getElementById('height').value||0;document.getElementById('area').textContent=fa(w*h)+' مترمربع'}['width','height'].forEach(id=>document.getElementById(id).oninput=updateArea);
+function summary(){return 'درخواست طراحی پرده بامدار\nمدل: '+document.getElementById('model').selectedOptions[0].text+'\nعرض: '+document.getElementById('width').value+' متر\nارتفاع: '+document.getElementById('height').value+' متر\nمساحت: '+document.getElementById('area').textContent+'\nرنگ: '+color+'\nلطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'}
+document.getElementById('saveBtn').onclick=()=>{marking=false;render();let a=document.createElement('a');a.download='bamdar-curtain-design.png';a.href=c.toDataURL('image/png');a.click()};
+document.getElementById('orderBtn').onclick=()=>{let u='https://wa.me/989102193090?text='+encodeURIComponent(summary());window.open(u,'_blank','noopener')};
+render();updateArea();
+})();
+</script></body></html>
