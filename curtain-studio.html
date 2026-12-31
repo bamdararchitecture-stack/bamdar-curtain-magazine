@@ -46,15 +46,15 @@ footer{text-align:center;color:#7a838b;font-size:12px;padding:26px}
 .layer-toggle input{accent-color:#a9803c;width:18px;height:18px}
 @media(max-width:380px){.visual-picker{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/assets/curtain-studio-pro.css">\n</head>
+<link rel="stylesheet" href="/assets/curtain-studio-pro.css?v=20261231-95">\n<style id="curtain-output-visibility-fix">html body main .layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important}html body main .layout #curtainOutput{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;order:0!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;overflow:visible!important;z-index:2!important}html body main .layout #curtainOutput .preview-head{display:flex!important}html body main .layout #curtainOutput .stage{display:block!important;visibility:visible!important}html body main .layout #curtainOutput .canvas-wrap{display:block!important;visibility:visible!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:4/3!important;overflow:hidden!important;background:#e9e5dd!important}html body main .layout #curtainOutput canvas#scene{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:4/3!important}html body main .layout>.panel{order:1!important;width:100%!important;max-width:none!important;min-width:0!important}@media(max-width:800px){html body main .layout #curtainOutput .canvas-wrap{min-height:260px!important}html body main .layout #curtainOutput canvas#scene{min-height:260px!important}}</style>\n</head>
 <body>
 <header><div class="brand">پرده بامدار <small>BAMDAR CURTAIN STUDIO</small></div><a href="/">بازگشت به سایت</a></header>
 <main>
 <section class="intro"><h1>پرده را در فضای خودتان تصور کنید</h1><p>عکس اتاق را انتخاب کنید، محدوده پنجره را روی تصویر بکشید و مدل و رنگ پرده را تغییر دهید. تصویر اتاق دست‌نخورده می‌ماند و پرده فقط در محدوده انتخابی نمایش داده می‌شود.</p></section>
 
 <div class="layout">
-<section class="preview">
-<div class="preview-head"><strong>پنجره خروجی طراحی پرده</strong><span class="hint" id="status">پیش‌نمایش زنده طرح شما؛ برای شروع «نمایش فضای نمونه» را بزنید.</span></div>
+<section class="preview" id="curtainOutput" aria-label="پنجره پیش‌نمایش زنده طراحی پرده">
+<div class="preview-head"><strong>پنجره خروجی طراحی پرده</strong><span class="hint" id="status">پیش‌نمایش زنده؛ تغییرات انتخابی شما در این پنجره نمایش داده می‌شود.</span></div>
 <div class="stage"><div class="canvas-wrap"><canvas id="scene" width="1200" height="900" aria-label="پیش‌نمایش پرده روی تصویر اتاق"></canvas></div>
 <div class="stage-actions"><button class="dark" id="sampleBtn">نمایش فضای نمونه</button><button id="markBtn">انتخاب محدوده پنجره</button><button id="resetBtn">بازنشانی محدوده</button></div></div>
 </section>
@@ -160,7 +160,7 @@ window.BamdarCurtainStudio={canvas:c,render,getColor:()=>color,setPattern:p=>{fa
 document.getElementById('lining').value=lining;document.getElementById('sheer').value=sheer;document.getElementById('sideValance').value=sideValance;document.getElementById('cornice').value=cornice;render();updateArea();
 })();
 </script>
-<script src="/assets/curtain-studio-pro.js?v=20261231-6"></script>
-<script src="/assets/curtain-studio-materials.js?v=20261231-6"></script>
-<script src="/assets/curtain-studio-reference.js?v=20261231-6"></script>
+<script src="/assets/curtain-studio-pro.js?v=20261231-95"></script>
+<script src="/assets/curtain-studio-materials.js?v=20261231-95"></script>
+<script src="/assets/curtain-studio-reference.js?v=20261231-95"></script>
 </body></html>
