@@ -222,14 +222,28 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    else if(model==='zebra'){for(let y=1.15;y<4.1;y+=.34){box(3,.16,.04,0,y,.31,clothHex);box(3,.14,.035,0,y+.17,.31,'#eee9df')}}
    else{fabricMesh(-1.5,-1.5+panel,4.1,1.05,.34,clothHex,opacity,model==='punch'?10:model==='pleat'?16:25);fabricMesh(1.5-panel,1.5,4.1,1.05,.34,clothHex,opacity,model==='punch'?10:model==='pleat'?16:25)}
    const trim=document.getElementById('trimColor')?.value||'#d8c5a4';
+   const frontIndex=Math.max(0,window.BamdarDecorSelection?.front??0),sideIndex=Math.max(0,window.BamdarDecorSelection?.side??0);
    if(showV&&side!=='none'){
     const sideHex=clothHex;
-    if(side==='classic'||side==='royal'){fabricMesh(-1.5,-1.05,4.12,1.05,.43,sideHex,1,12);fabricMesh(1.05,1.5,4.12,1.05,.43,sideHex,1,12);swagCurve(-1.5,1.5,4.1,.47,.46,sideHex);if(decor==='swag'||side==='royal'){swagCurve(-1.5,1.5,4.08,.5,.68,trim)}}
-    else if(side==='modern'){fabricMesh(-1.5,-1.05,4.12,1.05,.43,sideHex,1,12);fabricMesh(1.05,1.5,4.12,1.05,.43,sideHex,1,12);box(3,.22,.12,0,3.95,.46,trim)}
-    else{fabricMesh(-1.5,-1.05,4.12,1.05,.43,sideHex,1,12);fabricMesh(1.05,1.5,4.12,1.05,.43,sideHex,1,12)}
+    const leftWidth=.34+(sideIndex%4)*.055,rightWidth=leftWidth;
+    fabricMesh(-1.5,-1.5+leftWidth,4.12,1.05,.43,sideHex,1,12+sideIndex%5*3);
+    fabricMesh(1.5-rightWidth,1.5,4.12,1.05,.43,sideHex,1,12+sideIndex%5*3);
+    if(sideIndex%4===0){swagCurve(-1.5,1.5,4.1,.35+(sideIndex%7)*.055,.34+(sideIndex%5)*.07,sideHex)}
+    else if(sideIndex%4===1){swagCurve(-1.5,1.5,4.1,.62,.34,sideHex);swagCurve(-1.5,1.5,4.04,.4,.58,trim)}
+    else if(sideIndex%4===2){box(3,.18,.13,0,4.02,.46,trim);for(let x=-1.25;x<=1.25;x+=.5)box(.035,.28,.1,x,3.82,.48,trim)}
+    else{swagCurve(-1.5,-.25,4.08,.5,.5,trim);swagCurve(.25,1.5,4.08,.5,.5,trim)}
+    // Distinct silhouette details across all fourteen selected side models.
+    const sideDrop=.32+(sideIndex%7)*.075;
+    for(const x of [-1.34,1.34]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.12,sideDrop,12),new THREE.MeshStandardMaterial({color:sideIndex%3===0?trim:sideHex,roughness:.8}));fin.position.set(x,3.72-sideDrop/2,.55);curtainGroup.add(fin)}
+    if(sideIndex%3===1){for(const x of [-1.25,-.65,0,.65,1.25]){const bead=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:trim}));bead.position.set(x,4.04,.58);curtainGroup.add(bead)}}
    }
    if(showC&&cornice!=='none'){let cc=cornice==='wood'?'#8a6848':cornice==='upholstered'?clothHex:'#d6c7ad';box(3.55,.24,.22,0,4.32,.38,cc);box(3.55,.045,.25,0,4.17,.39,trim)}
-   if(decor==='tassel'&&showV){for(let x of [-1.36,1.36])for(let y of [3.1,2.5]){const t=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:trim}));t.position.set(x,y,.55);curtainGroup.add(t)}}
+   if(showV&&frontIndex>0){
+    const drops=[.18,.28,.38,.48,.58,.68,.24,.34,.44,.54,.64,.74,.3,.5];
+    const count=1+(frontIndex%4),drop=drops[frontIndex]||.3;
+    for(let n=0;n<count;n++){const span=3/(count+0.5),x0=-1.5+n*span,x1=Math.min(1.5,x0+span);swagCurve(x0,x1,4.08,drop,.22+(frontIndex%5)*.07,frontIndex%3===0?trim:clothHex)}
+    if(frontIndex%3===2){for(const x of [-1.25,1.25]){const tassel=new THREE.Mesh(new THREE.SphereGeometry(.07+(frontIndex%4)*.012,12,10),new THREE.MeshStandardMaterial({color:trim}));tassel.position.set(x,3.55,.62);curtainGroup.add(tassel)}}
+   }
   }
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);
   function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
