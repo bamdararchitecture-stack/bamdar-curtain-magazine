@@ -1269,3 +1269,8 @@ if _gallery_patch.is_file():
     _GalleryRunpy.run_path(str(_gallery_apply))
 else:
     print("BAMDAR_EXECUTED_GALLERY_PATCH=NOT_UPLOADED")
+
+
+# Publish the lightweight interactive curtain design studio after the base site is built.
+import runpy
+runpy.run_path("add_curtain_studio.py")
