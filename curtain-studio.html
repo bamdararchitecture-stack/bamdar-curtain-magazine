@@ -212,6 +212,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const model=document.getElementById('model')?.value||'wave';
    const lining=document.getElementById('lining')?.value||'none',sheer=document.getElementById('sheer')?.value||'none',side=document.getElementById('sideValance')?.value||'none',cornice=document.getElementById('cornice')?.value||'none',decor=document.getElementById('decor')?.value||'plain';
    const showL=document.getElementById('showLining')?.checked!==false,showS=document.getElementById('showSheer')?.checked!==false,showV=document.getElementById('showSide')?.checked!==false,showC=document.getElementById('showCornice')?.checked!==false;
+   const decorState=window.BamdarDecorSelection||{},showFront=decorState.showFront!==false,showSidePanels=decorState.showSide!==false;
    const opacity=(+(document.getElementById('opacity')?.value||88))/100,opened=(+(document.getElementById('open')?.value||35))/100;
    const hex= new THREE.Color(color);
    const full=3.02, panel=Math.max(.45,1.51*(1-opened));
@@ -226,7 +227,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    const frontIndex=Math.max(0,frontRaw),sideIndex=Math.max(0,sideRaw);
    const sideHex=clothHex;
    // Fourteen genuinely different front-valance silhouettes.
-   if(showV&&side!=='none'&&frontRaw>=0){
+   if(showFront&&frontRaw>=0){
     const profiles=[
      {count:1,drop:.22,style:'soft'},{count:2,drop:.30,style:'soft'},
      {count:3,drop:.38,style:'scallop'},{count:4,drop:.25,style:'scallop'},
@@ -258,7 +259,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
    // Side panels: fourteen variations in width, folds, tiebacks and decorative drops.
-   if(showV&&side!=='none'&&sideRaw>=0){
+   if(showSidePanels&&side!=='none'&&sideRaw>=0){
     const widths=[.28,.34,.40,.46,.32,.38,.44,.50,.30,.36,.42,.48,.54,.58];
     const drops=[.28,.36,.44,.52,.32,.40,.48,.56,.34,.42,.50,.58,.64,.70];
     const folds=12+(sideIndex%7)*2,width=widths[sideIndex%14],drop=drops[sideIndex%14];
@@ -295,6 +296,7 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);
   function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
   document.querySelectorAll('#model,#lining,#sheer,#sideValance,#cornice,#decor,#trimColor,#liningColor,#open,#opacity,.swatch,#showLining,#showSheer,#showSide,#showCornice').forEach(el=>{el.addEventListener('change',rebuild);el.addEventListener('input',rebuild)});
+  window.addEventListener('bamdar-decor-change',rebuild);
   document.getElementById('threeReset').onclick=()=>{camera.position.set(0,2.4,8.8);controls.target.set(0,1.8,0);controls.update()};
   document.getElementById('threeFront').onclick=()=>{camera.position.set(0,2.5,9);controls.target.set(0,2,0);controls.update()};
   document.getElementById('threeSide').onclick=()=>{camera.position.set(7,2.5,3);controls.target.set(0,2,0);controls.update()};
@@ -304,5 +306,5 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
 </script>
 <script src="/assets/curtain-studio-pro.js"></script>
 <script src="/assets/curtain-studio-materials.js"></script>
-<script src="/assets/curtain-studio-reference.js?v=20261231-3"></script>
+<script src="/assets/curtain-studio-reference.js?v=20261231-4"></script>
 </body></html>
