@@ -53,7 +53,7 @@ footer{text-align:center;color:#7a838b;font-size:12px;padding:26px}
 <section class="intro"><h1>پرده را در فضای خودتان تصور کنید</h1><p>عکس اتاق را انتخاب کنید، محدوده پنجره را روی تصویر بکشید و مدل و رنگ پرده را تغییر دهید. تصویر اتاق دست‌نخورده می‌ماند و پرده فقط در محدوده انتخابی نمایش داده می‌شود.</p></section>
 
 <section class="preview" id="studio3d" style="margin:0 0 18px">
- <div class="preview-head"><strong>نمایش سه‌بعدی پرده</strong><span class="hint" id="threeStatus">در حال آماده‌سازی صحنه سه‌بعدی…</span></div>
+ <div class="preview-head"><strong>نمایش سه‌بعدی پرده</strong><span class="hint" id="threeStatus">برای کاهش زمان شروع، سه‌بعدی فقط با درخواست شما بارگذاری می‌شود.</span><button type="button" class="primary" id="threeLoad">بارگذاری پیش‌نمایش سه‌بعدی</button></div>
  <div class="stage"><div class="canvas-wrap" id="threeViewport" style="aspect-ratio:4/3;background:linear-gradient(#e8e1d6,#cfc5b7)">
   <div id="threeFallback" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#43505b;font-size:13px">برای نمایش مدل سه‌بعدی، مرورگر باید از WebGL پشتیبانی کند و به کتابخانه سه‌بعدی دسترسی داشته باشد.</div>
  </div>
@@ -169,11 +169,10 @@ window.BamdarCurtainStudio={canvas:c,render,getColor:()=>color,setPattern:p=>{fa
 document.getElementById('lining').value=lining;document.getElementById('sheer').value=sheer;document.getElementById('sideValance').value=sideValance;document.getElementById('cornice').value=cornice;render();updateArea();
 })();
 </script>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
-import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
-(()=>{
+async function initThree(){
+ const THREE=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js');
+ const {OrbitControls}=await import('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js');
  const host=document.getElementById('threeViewport'),status=document.getElementById('threeStatus'),fallback=document.getElementById('threeFallback');
  if(!host)return;
  let renderer,scene,camera,controls,curtainGroup,material,parts={};
@@ -302,9 +301,16 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
   document.getElementById('threeSide').onclick=()=>{camera.position.set(7,2.5,3);controls.target.set(0,2,0);controls.update()};
   rebuild();status.textContent='مدل سه‌بعدی آماده است؛ با لمس و کشیدن بچرخانید.';
  }catch(e){status.textContent='نمایش سه‌بعدی در این مرورگر در دسترس نیست.';fallback.style.display='grid';console.error(e)}
-})();
+}}
+const loadButton=document.getElementById('threeLoad');
+let threeStarted=false;
+if(loadButton)loadButton.addEventListener('click',async()=>{
+ if(threeStarted)return;threeStarted=true;loadButton.disabled=true;loadButton.textContent='در حال بارگذاری سه‌بعدی…';
+ try{await initThree();loadButton.textContent='نمای سه‌بعدی بارگذاری شد';}
+ catch(error){threeStarted=false;loadButton.disabled=false;loadButton.textContent='تلاش دوباره برای بارگذاری سه‌بعدی';const status=document.getElementById('threeStatus');if(status)status.textContent='اتصال به کتابخانه سه‌بعدی ناموفق بود؛ دوباره تلاش کنید.';console.error(error)}
+});
 </script>
-<script src="/assets/curtain-studio-pro.js"></script>
-<script src="/assets/curtain-studio-materials.js"></script>
-<script src="/assets/curtain-studio-reference.js?v=20261231-4"></script>
+<script src="/assets/curtain-studio-pro.js?v=20261231-5"></script>
+<script src="/assets/curtain-studio-materials.js?v=20261231-5"></script>
+<script src="/assets/curtain-studio-reference.js?v=20261231-5"></script>
 </body></html>
