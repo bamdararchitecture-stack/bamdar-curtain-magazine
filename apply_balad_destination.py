@@ -23,6 +23,31 @@ with zipfile.ZipFile(ARCHIVE) as archive:
 if not SITE_DIR.is_dir():
     raise SystemExit(f"Extracted site directory not found: {SITE_DIR}")
 
+# Publish the crawlable articles landing page after archive extraction so it
+# cannot be overwritten by the source ZIP on future Render builds.
+ARTICLES_INDEX_SOURCE = Path("articles-index.html")
+if not ARTICLES_INDEX_SOURCE.is_file():
+    raise SystemExit("Required articles index source is missing.")
+articles_index = SITE_DIR / "articles" / "index.html"
+articles_index.parent.mkdir(parents=True, exist_ok=True)
+shutil.copy2(ARTICLES_INDEX_SOURCE, articles_index)
+
+# Keep the articles landing page discoverable in the generated sitemap.
+sitemap_path = SITE_DIR / "sitemap.xml"
+if not sitemap_path.is_file():
+    raise SystemExit("Generated sitemap.xml is missing.")
+sitemap_text = sitemap_path.read_text(encoding="utf-8")
+articles_url = "https://bamdarparde.ir/articles/"
+if articles_url not in sitemap_text:
+    if "</urlset>" not in sitemap_text:
+        raise SystemExit("Generated sitemap.xml has no closing urlset element.")
+    sitemap_text = sitemap_text.replace(
+        "</urlset>",
+        "  <url><loc>" + articles_url + "</loc></url>\\n</urlset>",
+        1,
+    )
+    sitemap_path.write_text(sitemap_text, encoding="utf-8")
+
 # Apply the installation service SEO improvements on every Render build.
 import runpy
 runpy.run_path("strengthen_installation_service_seo.py")
