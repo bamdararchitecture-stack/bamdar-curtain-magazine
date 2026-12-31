@@ -42,7 +42,7 @@
  const order=document.getElementById('orderBtn');
  if(order)order.onclick=()=>{
   const val=id=>document.getElementById(id)?.selectedOptions?.[0]?.text||'—';
-  const text=['درخواست طراحی پرده بامدار','مدل: '+val('model'),'رنگ پارچه: '+(document.querySelector('[data-color][aria-pressed="true"]')?.getAttribute('aria-label')||'انتخاب نشده'),'آستر: '+val('lining'),'حریر: '+val('sheer'),'کناره و والان: '+val('sideValance'),'کتیبه: '+val('cornice'),'دکور: '+val('decor'),'عرض: '+document.getElementById('width')?.value+' متر','ارتفاع: '+document.getElementById('height')?.value+' متر','مساحت: '+(document.getElementById('area')?.textContent||''),'محل نصب: '+val('mountType'),'یراق: '+val('hardwareType'),'قد پرده: '+val('dropType'),'لطفاً برای بررسی طرح و اعلام قیمت راهنمایی کنید.'].join('\\n');
+  const text=['درخواست طراحی پرده بامدار','مدل: '+val('model'),'رنگ پارچه: '+(document.querySelector('[data-color][aria-pressed="true"]')?.getAttribute('aria-label')||'انتخاب نشده'),'آستر: '+val('lining'),'حریر: '+val('sheer'),'کناره و والان: '+val('sideValance'),'کتیبه: '+val('cornice'),'دکور: '+val('decor'),'عرض: '+document.getElementById('width')?.value+' متر','ارتفاع: '+document.getElementById('height')?.value+' متر','مساحت: '+(document.getElementById('area')?.textContent||''),'محل نصب: '+val('mountType'),'یراق: '+val('hardwareType'),'قد پرده: '+val('dropType'),'لطفاً برای بررسی طرح و اعلام قیمت راهنمایی کنید.'].join(String.fromCharCode(10))
   window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
  };
 })();
