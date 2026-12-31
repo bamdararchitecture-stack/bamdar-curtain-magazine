@@ -70,7 +70,6 @@ if 'id="bamdar-curtain-studio-home-button"' not in html:
     if smart_button:
         html = html[:smart_button.end()] + modeler_button + html[smart_button.end():]
     else:
-        # Fail-safe: locate the visible smart-selector link before adding the new button.
         smart_button = re.search(
             r'<a\b[^>]*>[^<]*انتخاب\s*هوشمند\s*پرده[^<]*</a>',
             html,
@@ -83,11 +82,11 @@ if 'id="bamdar-curtain-studio-home-button"' not in html:
 # Keep a regular navigation link as an accessible fallback inside the site's menu.
 if "/curtain-studio.html" not in html:
     link = '<a href="/curtain-studio.html" aria-label="مدل‌ساز پرده بامدار">مدل‌ساز پرده</a>'
-    nav = re.search(r"<nav\\b[^>]*>", html, flags=re.I)
+    nav = re.search(r"<nav\b[^>]*>", html, flags=re.I)
     if nav:
         html = html[:nav.end()] + link + html[nav.end():]
     else:
-        header = re.search(r"</header\\s*>", html, flags=re.I)
+        header = re.search(r"</header\s*>", html, flags=re.I)
         if not header:
             raise SystemExit("Could not locate homepage navigation or header.")
         html = html[:header.start()] + link + html[header.start():]
@@ -102,7 +101,7 @@ if sitemap.is_file():
     if url not in xml:
         if "</urlset>" not in xml:
             raise SystemExit("Sitemap has no closing urlset element.")
-        xml = xml.replace("</urlset>", f"<url><loc>{url}</loc></url>\\n</urlset>", 1)
+        xml = xml.replace("</urlset>", f"<url><loc>{url}</loc></url>\n</urlset>", 1)
         sitemap.write_text(xml, encoding="utf-8")
 
 print("Curtain studio page, assets, and homepage CTA are ready.")
