@@ -46,7 +46,9 @@ footer{text-align:center;color:#7a838b;font-size:12px;padding:26px}
 .layer-toggle input{accent-color:#a9803c;width:18px;height:18px}
 @media(max-width:380px){.visual-picker{grid-template-columns:1fr}}
 </style>
-<link rel="stylesheet" href="/assets/curtain-studio-pro.css?v=20261231-95">\n<style id="curtain-output-visibility-fix">html body main .layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important}html body main .layout #curtainOutput{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;order:0!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;overflow:visible!important;z-index:2!important}html body main .layout #curtainOutput .preview-head{display:flex!important}html body main .layout #curtainOutput .stage{display:block!important;visibility:visible!important}html body main .layout #curtainOutput .canvas-wrap{display:block!important;visibility:visible!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:4/3!important;overflow:hidden!important;background:#e9e5dd!important}html body main .layout #curtainOutput canvas#scene{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:4/3!important}html body main .layout>.panel{order:1!important;width:100%!important;max-width:none!important;min-width:0!important}@media(max-width:800px){html body main .layout #curtainOutput .canvas-wrap{min-height:260px!important}html body main .layout #curtainOutput canvas#scene{min-height:260px!important}}</style>\n</head>
+<link rel="stylesheet" href="/assets/curtain-studio-pro.css?v=20261231-95">
+<style id="curtain-output-visibility-fix">html body main .layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important}html body main .layout #curtainOutput{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;order:0!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;overflow:visible!important;z-index:2!important}html body main .layout #curtainOutput .preview-head{display:flex!important}html body main .layout #curtainOutput .stage{display:block!important;visibility:visible!important}html body main .layout #curtainOutput .canvas-wrap{display:block!important;visibility:visible!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:4/3!important;overflow:hidden!important;background:#e9e5dd!important}html body main .layout #curtainOutput canvas#scene{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:4/3!important}html body main .layout>.panel{order:1!important;width:100%!important;max-width:none!important;min-width:0!important}@media(max-width:800px){html body main .layout #curtainOutput .canvas-wrap{min-height:260px!important}html body main .layout #curtainOutput canvas#scene{min-height:260px!important}}</style>
+</head>
 <body>
 <header><div class="brand">پرده بامدار <small>BAMDAR CURTAIN STUDIO</small></div><a href="/">بازگشت به سایت</a></header>
 <main>
@@ -135,7 +137,18 @@ document.getElementById('model').onchange=e=>{model=e.target.value;document.getE
 document.getElementById('open').oninput=e=>{open=+e.target.value;document.getElementById('openVal').textContent=fa(open)+'٪ باز';render()};
 document.getElementById('opacity').oninput=e=>{opacity=+e.target.value;document.getElementById('opacityVal').textContent=fa(opacity)+'٪';render()};
 function updateArea(){let w=+document.getElementById('width').value||0,h=+document.getElementById('height').value||0;document.getElementById('area').textContent=fa(w*h)+' مترمربع'}['width','height'].forEach(id=>document.getElementById(id).oninput=updateArea);
-function summary(){return 'درخواست طراحی پرده بامدار\nمدل: '+document.getElementById('model').selectedOptions[0].text+'\nعرض: '+document.getElementById('width').value+' متر\nارتفاع: '+document.getElementById('height').value+' متر\nمساحت: '+document.getElementById('area').textContent+'\nرنگ پارچه: '+color+'\nآستر: '+document.getElementById('lining').selectedOptions[0].text+'\nحریر: '+document.getElementById('sheer').selectedOptions[0].text+'\nکناره و والان: '+document.getElementById('sideValance').selectedOptions[0].text+'\nکتیبه: '+document.getElementById('cornice').selectedOptions[0].text+'\nدکور: '+document.getElementById('decor').selectedOptions[0].text+'\nلطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'}
+function summary(){return 'درخواست طراحی پرده بامدار
+مدل: '+document.getElementById('model').selectedOptions[0].text+'
+عرض: '+document.getElementById('width').value+' متر
+ارتفاع: '+document.getElementById('height').value+' متر
+مساحت: '+document.getElementById('area').textContent+'
+رنگ پارچه: '+color+'
+آستر: '+document.getElementById('lining').selectedOptions[0].text+'
+حریر: '+document.getElementById('sheer').selectedOptions[0].text+'
+کناره و والان: '+document.getElementById('sideValance').selectedOptions[0].text+'
+کتیبه: '+document.getElementById('cornice').selectedOptions[0].text+'
+دکور: '+document.getElementById('decor').selectedOptions[0].text+'
+لطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'}
 document.getElementById('saveBtn').onclick=()=>{marking=false;render();let a=document.createElement('a');a.download='bamdar-curtain-design.png';a.href=c.toDataURL('image/png');a.click()};
 document.getElementById('orderBtn').onclick=()=>{let u='https://wa.me/?text='+encodeURIComponent(summary());window.open(u,'_blank','noopener')};
 
