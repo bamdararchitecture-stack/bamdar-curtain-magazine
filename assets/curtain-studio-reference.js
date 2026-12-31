@@ -9,7 +9,8 @@
  host.appendChild(root);
  const front=['plain','scallop','swag','tassel'];const side=['classic','royal','modern','side'];
  const labels=['مدل ۱','مدل ۲','مدل ۳','مدل ۴','مدل ۵','مدل ۶','مدل ۷','مدل ۸','مدل ۹','مدل ۱۰','مدل ۱۱','مدل ۱۲','مدل ۱۳','مدل ۱۴'];
- const state={front:0,side:0};\n window.BamdarDecorSelection={front:0,side:0};
+ const state={front:0,side:0};
+ window.BamdarDecorSelection={front:0,side:0};
  function choose(kind,index){state[kind]=index;window.BamdarDecorSelection[kind]=index;const id=kind==='front'?'decor':'sideValance';const el=document.getElementById(id);if(el){el.value=kind==='front'?front[index%front.length]:side[index%side.length];el.dispatchEvent(new Event('change',{bubbles:true}));}
   root.querySelectorAll('[data-grid="'+kind+'"] .studio-model-card').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
  }
