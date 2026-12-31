@@ -137,18 +137,7 @@ document.getElementById('model').onchange=e=>{model=e.target.value;document.getE
 document.getElementById('open').oninput=e=>{open=+e.target.value;document.getElementById('openVal').textContent=fa(open)+'٪ باز';render()};
 document.getElementById('opacity').oninput=e=>{opacity=+e.target.value;document.getElementById('opacityVal').textContent=fa(opacity)+'٪';render()};
 function updateArea(){let w=+document.getElementById('width').value||0,h=+document.getElementById('height').value||0;document.getElementById('area').textContent=fa(w*h)+' مترمربع'}['width','height'].forEach(id=>document.getElementById(id).oninput=updateArea);
-function summary(){return 'درخواست طراحی پرده بامدار
-مدل: '+document.getElementById('model').selectedOptions[0].text+'
-عرض: '+document.getElementById('width').value+' متر
-ارتفاع: '+document.getElementById('height').value+' متر
-مساحت: '+document.getElementById('area').textContent+'
-رنگ پارچه: '+color+'
-آستر: '+document.getElementById('lining').selectedOptions[0].text+'
-حریر: '+document.getElementById('sheer').selectedOptions[0].text+'
-کناره و والان: '+document.getElementById('sideValance').selectedOptions[0].text+'
-کتیبه: '+document.getElementById('cornice').selectedOptions[0].text+'
-دکور: '+document.getElementById('decor').selectedOptions[0].text+'
-لطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'}
+function summary(){return 'درخواست طراحی پرده بامدار\\nمدل: '+document.getElementById('model').selectedOptions[0].text+'\\nعرض: '+document.getElementById('width').value+' متر\\nارتفاع: '+document.getElementById('height').value+' متر\\nمساحت: '+document.getElementById('area').textContent+'\\nرنگ پارچه: '+color+'\\nآستر: '+document.getElementById('lining').selectedOptions[0].text+'\\nحریر: '+document.getElementById('sheer').selectedOptions[0].text+'\\nکناره و والان: '+document.getElementById('sideValance').selectedOptions[0].text+'\\nکتیبه: '+document.getElementById('cornice').selectedOptions[0].text+'\\nدکور: '+document.getElementById('decor').selectedOptions[0].text+'\\nلطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'}
 document.getElementById('saveBtn').onclick=()=>{marking=false;render();let a=document.createElement('a');a.download='bamdar-curtain-design.png';a.href=c.toDataURL('image/png');a.click()};
 document.getElementById('orderBtn').onclick=()=>{let u='https://wa.me/?text='+encodeURIComponent(summary());window.open(u,'_blank','noopener')};
 
