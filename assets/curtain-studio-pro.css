@@ -141,3 +141,12 @@ footer{padding:35px}
  .layout>.preview #scene{min-height:260px}
  .layout>.panel{order:1!important}
 }
+
+/* Reliable 2D preview fallback: keep a visible room/window even before JS paints. */
+.layout>.preview{display:block!important;visibility:visible!important;opacity:1!important;min-width:0!important}
+.layout>.preview .canvas-wrap{position:relative!important;display:block!important;width:100%!important;aspect-ratio:4/3!important;min-height:260px!important;height:auto!important;background:linear-gradient(180deg,#f4efe6 0%,#e4ddd1 78%,#b9ad9c 78%,#b9ad9c 100%)!important;overflow:hidden}
+.layout>.preview .canvas-wrap:before{content:"";position:absolute;left:23%;top:13%;width:54%;height:72%;border:12px solid #fff;background:linear-gradient(90deg,#b8d0d8 0 49%,#fff 49% 51%,#b8d0d8 51%);box-shadow:0 0 0 5px #9a9b98,inset 0 0 0 5px #d7d3ca;z-index:0}
+.layout>.preview .canvas-wrap:after{content:"";position:absolute;left:0;right:0;bottom:0;height:18%;background:linear-gradient(180deg,#c9bda9,#b6a994);z-index:0}
+.layout>.preview #scene{position:relative!important;z-index:1!important;display:block!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:4/3!important;background:transparent!important;object-fit:fill}
+@media(min-width:801px){.layout>.preview .canvas-wrap{min-height:420px!important}.layout>.preview #scene{height:100%!important;min-height:420px!important}}
+@media(max-width:800px){.layout>.preview{order:0!important;width:100%!important}.layout>.preview .canvas-wrap{min-height:260px!important}.layout>.preview #scene{height:100%!important;min-height:260px!important}}
