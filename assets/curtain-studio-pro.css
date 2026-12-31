@@ -62,3 +62,32 @@ footer{padding:35px}
 .fabric-chip strong{font-size:11px}.fabric-chip small{display:block;color:#7b858d;font-size:10px;margin-top:3px}
 @media(max-width:900px){main{padding:0 12px;margin:18px auto}.layout{grid-template-columns:1fr}.panel{order:2}.preview{order:1}#threeViewport{aspect-ratio:4/3!important;min-height:260px}.panel{padding:15px}.studio-steps{top:4px}.studio-step{font-size:10px}}
 @media(max-width:390px){.studio-step{gap:3px;padding:8px 3px;font-size:9px}.studio-step .num{width:20px;height:20px}.visual-picker{grid-template-columns:1fr}.intro p{font-size:12px}}
+
+/* Stage 3 — visual textile library and photo alignment */
+.material-library{margin:16px 0 5px;padding:16px;border:1px solid #e6dece;border-radius:17px;background:linear-gradient(145deg,#fbf8f1,#fff)}
+.material-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.material-head strong{font-size:14px}.material-head small{font-size:10px;color:#81878a}
+.material-tabs{display:flex;gap:7px;overflow:auto;padding:2px 1px 10px}
+.material-tab{white-space:nowrap;border:1px solid #e2dbce;border-radius:999px;padding:8px 12px;background:#fff;color:#5c6874;font-size:11px}
+.material-tab.active{background:#203246;color:#fff;border-color:#203246}
+.material-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.material-card{display:flex;align-items:center;gap:9px;min-width:0;text-align:right;border:1px solid #e8e0d4;border-radius:13px;padding:8px;background:#fff;color:#23364a}
+.material-card.active{border:2px solid #bd9654;background:#fbf6eb;box-shadow:0 4px 13px #bd96541c}
+.material-sample{width:55px;height:52px;flex:0 0 55px;border-radius:9px;box-shadow:inset 0 0 0 1px #00000012}
+.material-sample.linen{background:repeating-linear-gradient(0deg,#e8dfcf 0 2px,#d8cbb7 3px 4px),repeating-linear-gradient(90deg,transparent 0 2px,#ffffff70 3px 4px)}
+.material-sample.velvet{background:linear-gradient(110deg,#a58b6d,#eadbc1 28%,#bda17e 53%,#f3e5cf 72%,#9e8060)}
+.material-sample.jacquard{background-color:#c8b18e;background-image:radial-gradient(ellipse at 50% 50%,transparent 35%,#927650 38%,transparent 43%),repeating-linear-gradient(45deg,transparent 0 7px,#ffffff44 8px 9px)}
+.material-sample.satin{background:linear-gradient(100deg,#b7a58f,#f8f0df 18%,#b9a48a 39%,#fff8e8 58%,#ad987e 82%,#e9dcc8)}
+.material-sample.sheer{background:repeating-linear-gradient(90deg,#fff9ee 0 2px,#d7d0c5 3px 4px,#ffffff 5px 8px)}
+.material-sample.blackout{background:repeating-linear-gradient(90deg,#676c70 0 3px,#85898b 4px 6px,#50575d 7px 10px)}
+.material-sample.embroidered{background-color:#eee3d2;background-image:radial-gradient(circle,#b49a73 1.5px,transparent 2px),linear-gradient(45deg,transparent 46%,#c7b28e 48%,#c7b28e 51%,transparent 53%);background-size:15px 15px}
+.material-sample.textured{background:repeating-linear-gradient(135deg,#d6c8b3 0 3px,#f0e9dc 4px 7px,#c6b69e 8px 10px)}
+.material-card b{display:block;font-size:11px}.material-card small{display:block;color:#81878a;font-size:9px;margin-top:3px;line-height:1.5}
+.material-disclaimer{font-size:10px;line-height:1.8;color:#7a7469;margin:11px 0 0}
+.photo-adjust-help{margin-top:9px;padding:10px 12px;border-radius:12px;background:#f8f3e8;color:#6e5b3c;font-size:11px;line-height:1.8}
+@media(max-width:390px){.material-grid{grid-template-columns:1fr}.material-card{padding:7px}.material-sample{width:48px;height:46px;flex-basis:48px}}
+
+.material-sample.lining{background:repeating-linear-gradient(90deg,#f7f4ed 0 3px,#d9d5cc 4px 5px,#fff 6px 9px)}
+.material-sample.sideValance{background:linear-gradient(180deg,#c4a879 0 22%,#e8decd 23% 100%);clip-path:polygon(0 0,100% 0,92% 34%,50% 55%,8% 34%)}
+.material-sample.cornice{background:linear-gradient(180deg,#9b7650 0 18%,#d8c9b0 19% 65%,#9b7650 66% 72%,#eee6d9 73%)}
+.material-sample.blackout{background:repeating-linear-gradient(90deg,#676c70 0 3px,#85898b 4px 6px,#50575d 7px 10px)}
