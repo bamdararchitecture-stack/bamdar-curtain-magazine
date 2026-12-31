@@ -36,7 +36,12 @@
   });
  }
  categories.forEach(cat=>{const b=document.createElement('button');b.type='button';b.className='material-tab'+(cat.id===active?' active':'');b.textContent=cat.name;b.setAttribute('role','tab');b.setAttribute('aria-selected',String(cat.id===active));b.addEventListener('click',()=>{active=cat.id;tabs.querySelectorAll('button').forEach(x=>{x.classList.toggle('active',x===b);x.setAttribute('aria-selected',String(x===b))});renderCards()});tabs.appendChild(b)});
- renderCards();
+ renderCards();api.setPattern(makePattern(selectedPattern));
+ const order=document.getElementById('orderBtn');if(order)order.onclick=()=>{
+  const val=id=>document.getElementById(id)?.selectedOptions?.[0]?.text||'—';
+  const info=['درخواست طراحی پرده بامدار','مدل: '+val('model'),'جنس پارچه: '+categories[0].items.find(x=>x[0]===selectedPattern)?.[1],'رنگ: '+(document.querySelector('[data-color][aria-pressed="true"]')?.getAttribute('aria-label')||'کرم'),'آستر: '+val('lining'),'حریر: '+val('sheer'),'کناره و والان: '+val('sideValance'),'کتیبه: '+val('cornice'),'دکور: '+val('decor'),'عرض: '+document.getElementById('width')?.value+' متر','ارتفاع: '+document.getElementById('height')?.value+' متر','محل نصب: '+val('mountType'),'یراق: '+val('hardwareType'),'قد پرده: '+val('dropType'),'لطفاً برای بررسی طرح و اعلام قیمت راهنمایی کنید.'].join(String.fromCharCode(10));
+  window.open('https://wa.me/?text='+encodeURIComponent(info),'_blank','noopener');
+ };
  // Four-corner photo alignment instructions; the handles are rendered by the photo canvas.
  const photo=document.getElementById('photo'),mark=document.getElementById('markBtn'),stage=document.querySelector('.canvas-wrap');
  if(photo&&stage){const help=document.createElement('div');help.className='photo-adjust-help';help.textContent='پس از انتخاب محدوده پنجره، چهار دستگیره طلایی گوشه‌ها ظاهر می‌شوند. هر گوشه را جداگانه بکش تا کادر پرده دقیق‌تر با پنجره عکس هماهنگ شود.';photo.closest('.section')?.appendChild(help)}
