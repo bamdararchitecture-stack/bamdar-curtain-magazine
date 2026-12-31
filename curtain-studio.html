@@ -222,20 +222,73 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
    else if(model==='zebra'){for(let y=1.15;y<4.1;y+=.34){box(3,.16,.04,0,y,.31,clothHex);box(3,.14,.035,0,y+.17,.31,'#eee9df')}}
    else{fabricMesh(-1.5,-1.5+panel,4.1,1.05,.34,clothHex,opacity,model==='punch'?10:model==='pleat'?16:25);fabricMesh(1.5-panel,1.5,4.1,1.05,.34,clothHex,opacity,model==='punch'?10:model==='pleat'?16:25)}
    const trim=document.getElementById('trimColor')?.value||'#d8c5a4';
-   const frontIndex=Math.max(0,window.BamdarDecorSelection?.front??0),sideIndex=Math.max(0,window.BamdarDecorSelection?.side??0);
-   if(showV&&side!=='none'){
-    const sideHex=clothHex;
-    const leftWidth=.34+(sideIndex%4)*.055,rightWidth=leftWidth;
-    fabricMesh(-1.5,-1.5+leftWidth,4.12,1.05,.43,sideHex,1,12+sideIndex%5*3);
-    fabricMesh(1.5-rightWidth,1.5,4.12,1.05,.43,sideHex,1,12+sideIndex%5*3);
-    if(sideIndex%4===0){swagCurve(-1.5,1.5,4.1,.35+(sideIndex%7)*.055,.34+(sideIndex%5)*.07,sideHex)}
-    else if(sideIndex%4===1){swagCurve(-1.5,1.5,4.1,.62,.34,sideHex);swagCurve(-1.5,1.5,4.04,.4,.58,trim)}
-    else if(sideIndex%4===2){box(3,.18,.13,0,4.02,.46,trim);for(let x=-1.25;x<=1.25;x+=.5)box(.035,.28,.1,x,3.82,.48,trim)}
-    else{swagCurve(-1.5,-.25,4.08,.5,.5,trim);swagCurve(.25,1.5,4.08,.5,.5,trim)}
-    // Distinct silhouette details across all fourteen selected side models.
-    const sideDrop=.32+(sideIndex%7)*.075;
-    for(const x of [-1.34,1.34]){const fin=new THREE.Mesh(new THREE.ConeGeometry(.12,sideDrop,12),new THREE.MeshStandardMaterial({color:sideIndex%3===0?trim:sideHex,roughness:.8}));fin.position.set(x,3.72-sideDrop/2,.55);curtainGroup.add(fin)}
-    if(sideIndex%3===1){for(const x of [-1.25,-.65,0,.65,1.25]){const bead=new THREE.Mesh(new THREE.SphereGeometry(.055,10,8),new THREE.MeshStandardMaterial({color:trim}));bead.position.set(x,4.04,.58);curtainGroup.add(bead)}}
+   const frontRaw=window.BamdarDecorSelection?.front??0,sideRaw=window.BamdarDecorSelection?.side??0;
+   const frontIndex=Math.max(0,frontRaw),sideIndex=Math.max(0,sideRaw);
+   const sideHex=clothHex;
+   // Fourteen genuinely different front-valance silhouettes.
+   if(showV&&side!=='none'&&frontRaw>=0){
+    const profiles=[
+     {count:1,drop:.22,style:'soft'},{count:2,drop:.30,style:'soft'},
+     {count:3,drop:.38,style:'scallop'},{count:4,drop:.25,style:'scallop'},
+     {count:1,drop:.48,style:'deep'},{count:2,drop:.56,style:'deep'},
+     {count:3,drop:.32,style:'layered'},{count:4,drop:.42,style:'layered'},
+     {count:1,drop:.36,style:'tail'},{count:2,drop:.44,style:'tail'},
+     {count:3,drop:.52,style:'royal'},{count:4,drop:.60,style:'royal'},
+     {count:2,drop:.68,style:'crown'},{count:1,drop:.74,style:'crown'}
+    ];
+    const p=profiles[frontIndex%14],segments=p.count;
+    for(let n=0;n<segments;n++){
+     const span=3/segments,x0=-1.5+n*span,x1=x0+span;
+     const z=.57+(p.style==='layered'?.07:0);
+     const localDrop=p.drop*(p.style==='tail'&&n%2===1?.72:1);
+     swagCurve(x0,x1,4.12,z,localDrop,frontIndex%3===0?trim:sideHex);
+     if(p.style==='layered')swagCurve(x0,x1,4.05,z+.035,localDrop*.62,trim);
+     if(p.style==='scallop'||p.style==='royal'){
+      const beadCount=4;
+      for(let k=0;k<=beadCount;k++){const xx=x0+span*k/beadCount,yy=4.12-localDrop*Math.sin(Math.PI*k/beadCount);const bead=new THREE.Mesh(new THREE.SphereGeometry(p.style==='royal'?.065:.045,10,8),new THREE.MeshStandardMaterial({color:trim}));bead.position.set(xx,yy-.035,z+.045);curtainGroup.add(bead)}
+     }
+    }
+    if(p.style==='tail'||p.style==='royal'||p.style==='crown'){
+     for(const x of [-1.36,1.36]){
+      const length=p.style==='crown'?.62:p.style==='royal'?.48:.34;
+      const tail=new THREE.Mesh(new THREE.ConeGeometry(p.style==='royal'?.15:.105,length,14),new THREE.MeshStandardMaterial({color:frontIndex%2?sideHex:trim,roughness:.82}));
+      tail.position.set(x,3.93-length/2,.68);curtainGroup.add(tail);
+      if(p.style==='crown'){const orb=new THREE.Mesh(new THREE.SphereGeometry(.11,14,10),new THREE.MeshStandardMaterial({color:trim,metalness:.25}));orb.position.set(x,4.02,.7);curtainGroup.add(orb)}
+     }
+    }
+   }
+   // Side panels: fourteen variations in width, folds, tiebacks and decorative drops.
+   if(showV&&side!=='none'&&sideRaw>=0){
+    const widths=[.28,.34,.40,.46,.32,.38,.44,.50,.30,.36,.42,.48,.54,.58];
+    const drops=[.28,.36,.44,.52,.32,.40,.48,.56,.34,.42,.50,.58,.64,.70];
+    const folds=12+(sideIndex%7)*2,width=widths[sideIndex%14],drop=drops[sideIndex%14];
+    fabricMesh(-1.5,-1.5+width,4.12,1.05,.48,sideHex,1,folds);
+    fabricMesh(1.5-width,1.5,4.12,1.05,.48,sideHex,1,folds);
+    const tieY=2.65+(sideIndex%4)*.16;
+    if(sideIndex%4===0||sideIndex%4===2){
+     for(const x of [-1.5+width*.55,1.5-width*.55]){
+      const band=box(width*.9,.075,.12,x,tieY,.62,trim);
+      band.rotation.z=(x<0?1:-1)*(sideIndex%3)*.08;
+      const knot=new THREE.Mesh(new THREE.SphereGeometry(.095,12,10),new THREE.MeshStandardMaterial({color:trim}));knot.position.set(x,tieY,.7);curtainGroup.add(knot);
+     }
+    }
+    if(sideIndex%4===1||sideIndex%4===3){
+     for(const x of [-1.5+width*.55,1.5-width*.55]){
+      swagCurve(x-width*.48,x+width*.48,3.85,.64,drop,sideIndex%2?trim:sideHex);
+     }
+    }
+    if(sideIndex>=4&&sideIndex<=7){
+     for(const x of [-1.34,1.34]){const fringe=new THREE.Mesh(new THREE.ConeGeometry(.12,drop,12),new THREE.MeshStandardMaterial({color:trim}));fringe.position.set(x,3.72-drop/2,.72);curtainGroup.add(fringe)}
+    }
+    if(sideIndex>=8){
+     for(const x of [-1.34,1.34])for(let k=0;k<3+(sideIndex%4);k++){
+      const tassel=new THREE.Mesh(new THREE.SphereGeometry(.035+(sideIndex%3)*.012,8,8),new THREE.MeshStandardMaterial({color:trim}));tassel.position.set(x,3.75-k*.13,.73);curtainGroup.add(tassel);
+     }
+    }
+    if(sideIndex===12||sideIndex===13){
+     box(3.12,.12,.14,0,4.04,.68,trim);
+     for(let x=-1.35;x<=1.35;x+=.3){const ornament=new THREE.Mesh(new THREE.OctahedronGeometry(.07),new THREE.MeshStandardMaterial({color:trim,metalness:.2}));ornament.position.set(x,3.92,.76);curtainGroup.add(ornament)}
+    }
    }
    if(showC&&cornice!=='none'){let cc=cornice==='wood'?'#8a6848':cornice==='upholstered'?clothHex:'#d6c7ad';box(3.55,.24,.22,0,4.32,.38,cc);box(3.55,.045,.25,0,4.17,.39,trim)}
    if(showV&&frontIndex>0){
