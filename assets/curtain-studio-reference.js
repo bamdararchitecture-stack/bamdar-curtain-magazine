@@ -1,8 +1,8 @@
 /* BAMDAR — reference-style decor model catalog (14 choices per group) */
 (()=>{
  const panel=document.querySelector('.panel');if(!panel)return;
- const sections=[...panel.querySelectorAll(':scope > .section')];
- const host=sections.find(s=>s.textContent.includes('انتخاب تصویری اجزای پرده'))||sections.find(s=>s.querySelector('#decor'));
+ const sections=[...panel.querySelectorAll('.section')];
+ const host=sections.find(s=>[...s.querySelectorAll('h2')].some(h=>h.textContent.includes('انتخاب تصویری اجزای پرده'))) || sections.find(s=>s.querySelector('[data-layer]'));
  if(!host)return;
  const root=document.createElement('div');root.className='studio-reference-catalog';
  root.innerHTML='<details class="studio-accordion" open><summary>انتخاب اشیاء تزئینی جلوی پنجره</summary><div class="studio-accordion-body"><div class="studio-catalog-tools"><button type="button" class="studio-delete" data-clear="front">حذف اشیاء</button></div><div class="studio-catalog-grid" data-grid="front"></div></div></details><details class="studio-accordion"><summary>انتخاب اشیاء تزئینی دو طرف</summary><div class="studio-accordion-body"><div class="studio-catalog-tools"><button type="button" class="studio-delete" data-clear="side">حذف اشیاء</button></div><div class="studio-catalog-grid" data-grid="side"></div></div></details>';
