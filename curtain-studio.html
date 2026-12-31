@@ -81,7 +81,7 @@ document.getElementById('opacity').oninput=e=>{opacity=+e.target.value;document.
 function updateArea(){let w=+document.getElementById('width').value||0,h=+document.getElementById('height').value||0;document.getElementById('area').textContent=fa(w*h)+' مترمربع'}['width','height'].forEach(id=>document.getElementById(id).oninput=updateArea);
 function summary(){return 'درخواست طراحی پرده بامدار\nمدل: '+document.getElementById('model').selectedOptions[0].text+'\nعرض: '+document.getElementById('width').value+' متر\nارتفاع: '+document.getElementById('height').value+' متر\nمساحت: '+document.getElementById('area').textContent+'\nرنگ: '+color+'\nلطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'}
 document.getElementById('saveBtn').onclick=()=>{marking=false;render();let a=document.createElement('a');a.download='bamdar-curtain-design.png';a.href=c.toDataURL('image/png');a.click()};
-document.getElementById('orderBtn').onclick=()=>{let u='https://wa.me/989102193090?text='+encodeURIComponent(summary());window.open(u,'_blank','noopener')};
+document.getElementById('orderBtn').onclick=()=>{let u='https://wa.me/?text='+encodeURIComponent(summary());window.open(u,'_blank','noopener')};
 render();updateArea();
 })();
 </script></body></html>
