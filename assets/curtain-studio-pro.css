@@ -124,3 +124,20 @@ footer{padding:35px}
  .studio-model-card{min-height:76px}
  .studio-reference-catalog{margin-top:8px}
 }
+
+/* Always-visible 2D output window */
+.layout>.preview{display:block!important;visibility:visible!important;opacity:1!important;min-width:0;min-height:320px}
+.layout>.preview .stage{display:block!important}
+.layout>.preview .canvas-wrap{display:block!important;position:relative;width:100%;min-height:320px;aspect-ratio:4/3;background:linear-gradient(145deg,#eee8dc,#d8d0c3);overflow:hidden}
+.layout>.preview #scene{display:block!important;width:100%!important;height:100%!important;min-height:320px;object-fit:contain}
+@media(min-width:801px){
+ .layout>.preview{position:sticky;top:16px}
+ .layout>.preview .canvas-wrap{min-height:420px}
+ .layout>.preview #scene{min-height:420px}
+}
+@media(max-width:800px){
+ .layout>.preview{order:0!important;min-height:250px;margin-bottom:4px}
+ .layout>.preview .canvas-wrap{min-height:260px;aspect-ratio:4/3}
+ .layout>.preview #scene{min-height:260px}
+ .layout>.panel{order:1!important}
+}
