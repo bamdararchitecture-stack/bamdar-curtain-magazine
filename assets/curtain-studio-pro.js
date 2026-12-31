@@ -38,7 +38,11 @@
  // Helpful measurement installation options, retained in the order summary.
  const settings=sections[4];
  if(settings){const extra=document.createElement('div');extra.className='section';extra.innerHTML='<h2>نوع نصب و یراق</h2><label class="field-label" for="mountType">محل نصب</label><select id="mountType"><option>سقف</option><option>دیواری</option><option>داخل قاب پنجره</option></select><label class="field-label" for="hardwareType">نوع یراق</label><select id="hardwareType"><option>ریل سقفی</option><option>ریل مخفی</option><option>میله پرده</option><option>ریل برقی (درخواست مشاوره)</option></select><label class="field-label" for="dropType">قد پرده</label><select id="dropType"><option>تا روی زمین</option><option>۱ تا ۲ سانتی‌متر بالاتر از زمین</option><option>لب پنجره</option><option>سفارشی</option></select>';settings.appendChild(extra)}
- // Ensure all user selections, including new installation details, travel with the order request.
+ // Include the full specification in the WhatsApp handoff.
  const order=document.getElementById('orderBtn');
- if(order){order.addEventListener('click',()=>{const summary=document.querySelector('#orderBtn');if(!summary)return;const mount=document.getElementById('mountType'),hardware=document.getElementById('hardwareType'),drop=document.getElementById('dropType');if(!mount||!hardware||!drop)return;const old=window.open;const extra='\nمحل نصب: '+mount.value+'\nیراق: '+hardware.value+'\nقد پرده: '+drop.value;const original=summary.onclick; if(original){/* existing handler reads form state; append selections to a hidden summary field */}let hidden=document.getElementById('installSummary');if(!hidden){hidden=document.createElement('input');hidden.type='hidden';hidden.id='installSummary';panel.appendChild(hidden)}hidden.value=extra;const oldText=summary.textContent;summary.textContent='ارسال طرح با مشخصات نصب';setTimeout(()=>summary.textContent=oldText,1400)})}
+ if(order)order.onclick=()=>{
+  const val=id=>document.getElementById(id)?.selectedOptions?.[0]?.text||'—';
+  const text=['درخواست طراحی پرده بامدار','مدل: '+val('model'),'رنگ پارچه: '+(document.querySelector('[data-color][aria-pressed="true"]')?.getAttribute('aria-label')||'انتخاب نشده'),'آستر: '+val('lining'),'حریر: '+val('sheer'),'کناره و والان: '+val('sideValance'),'کتیبه: '+val('cornice'),'دکور: '+val('decor'),'عرض: '+document.getElementById('width')?.value+' متر','ارتفاع: '+document.getElementById('height')?.value+' متر','مساحت: '+(document.getElementById('area')?.textContent||''),'محل نصب: '+val('mountType'),'یراق: '+val('hardwareType'),'قد پرده: '+val('dropType'),'لطفاً برای بررسی طرح و اعلام قیمت راهنمایی کنید.'].join('\\n');
+  window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener');
+ };
 })();
