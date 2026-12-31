@@ -51,6 +51,16 @@ footer{text-align:center;color:#7a838b;font-size:12px;padding:26px}
 <header><div class="brand">پرده بامدار <small>BAMDAR CURTAIN STUDIO</small></div><a href="/">بازگشت به سایت</a></header>
 <main>
 <section class="intro"><h1>پرده را در فضای خودتان تصور کنید</h1><p>عکس اتاق را انتخاب کنید، محدوده پنجره را روی تصویر بکشید و مدل و رنگ پرده را تغییر دهید. تصویر اتاق دست‌نخورده می‌ماند و پرده فقط در محدوده انتخابی نمایش داده می‌شود.</p></section>
+
+<section class="preview" id="studio3d" style="margin:0 0 18px">
+ <div class="preview-head"><strong>نمایش سه‌بعدی پرده</strong><span class="hint" id="threeStatus">در حال آماده‌سازی صحنه سه‌بعدی…</span></div>
+ <div class="stage"><div class="canvas-wrap" id="threeViewport" style="aspect-ratio:4/3;background:linear-gradient(#e8e1d6,#cfc5b7)">
+  <div id="threeFallback" style="position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;color:#43505b;font-size:13px">برای نمایش مدل سه‌بعدی، مرورگر باید از WebGL پشتیبانی کند و به کتابخانه سه‌بعدی دسترسی داشته باشد.</div>
+ </div>
+ <div class="stage-actions"><button class="dark" id="threeReset">بازنشانی زاویه دید</button><button id="threeFront">نمای روبه‌رو</button><button id="threeSide">نمای کناری</button></div>
+ <p class="note">مدل سه‌بعدی قابل چرخش و بزرگ‌نمایی است. عکس بارگذاری‌شده در بخش پیش‌نمایش دوبعدی حفظ می‌شود؛ صحنه سه‌بعدی فعلاً یک فضای نمونه مستقل است.</p>
+ </div>
+</section>
 <div class="layout">
 <section class="preview">
 <div class="preview-head"><strong>پیش‌نمایش روی عکس شما</strong><span class="hint" id="status">برای شروع عکس بارگذاری کنید یا از نمونه استفاده کنید.</span></div>
@@ -156,4 +166,77 @@ document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('cli
 });
 document.getElementById('lining').value=lining;document.getElementById('sheer').value=sheer;document.getElementById('sideValance').value=sideValance;document.getElementById('cornice').value=cornice;render();updateArea();
 })();
-</script></body></html>
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+(()=>{
+ const host=document.getElementById('threeViewport'),status=document.getElementById('threeStatus'),fallback=document.getElementById('threeFallback');
+ if(!host)return;
+ let renderer,scene,camera,controls,curtainGroup,material,parts={};
+ try{
+  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.setSize(host.clientWidth,host.clientHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  host.appendChild(renderer.domElement);fallback.style.display='none';
+  scene=new THREE.Scene();scene.background=new THREE.Color('#e8e1d6');
+  camera=new THREE.PerspectiveCamera(36,host.clientWidth/host.clientHeight,.1,100);camera.position.set(0,2.4,8.8);
+  controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.target.set(0,1.8,0);controls.minDistance=4.2;controls.maxDistance=13;controls.maxPolarAngle=Math.PI*.49;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8c8173,2.1));
+  const key=new THREE.DirectionalLight(0xffffff,2.3);key.position.set(-3,7,6);key.castShadow=true;scene.add(key);
+  const wall=new THREE.Mesh(new THREE.BoxGeometry(8,5.5,.18),new THREE.MeshStandardMaterial({color:'#e7dfd2',roughness:.9}));wall.position.set(0,2.7,-.35);wall.receiveShadow=true;scene.add(wall);
+  const floor=new THREE.Mesh(new THREE.BoxGeometry(8,.12,5),new THREE.MeshStandardMaterial({color:'#bdaE9a',roughness:.8}));floor.position.set(0,-.08,1.9);floor.receiveShadow=true;scene.add(floor);
+  const frameMat=new THREE.MeshStandardMaterial({color:'#f6f1e8',roughness:.45});
+  const glassMat=new THREE.MeshPhysicalMaterial({color:'#a9cbd6',transparent:true,opacity:.42,roughness:.12,metalness:.05});
+  const win=new THREE.Mesh(new THREE.BoxGeometry(3.25,3.25,.12),frameMat);win.position.set(0,2.55,-.18);scene.add(win);
+  const glass=new THREE.Mesh(new THREE.PlaneGeometry(3.02,3.02),glassMat);glass.position.set(0,2.55,-.095);scene.add(glass);
+  const muntinMat=frameMat;
+  for(const [x,y,w,h] of [[0,2.55,.045,3.02],[0,2.55,3.02,.045]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,.08),muntinMat);m.position.set(x,y,-.005);scene.add(m)}
+  const rod=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,4.15,16),new THREE.MeshStandardMaterial({color:'#a8844c',metalness:.65,roughness:.3}));rod.rotation.z=Math.PI/2;rod.position.set(0,4.32,.14);scene.add(rod);
+  const finMat=new THREE.MeshStandardMaterial({color:'#a8844c',metalness:.6,roughness:.35});
+  for(const x of [-2.18,2.18]){const fin=new THREE.Mesh(new THREE.SphereGeometry(.11,16,12),finMat);fin.position.set(x,4.32,.14);scene.add(fin)}
+  curtainGroup=new THREE.Group();scene.add(curtainGroup);
+  function fabricMesh(x0,x1,yTop,yBottom,z,hex,alpha,folds=24){
+   const nx=folds*5,ny=30,positions=[],indices=[],uv=[];
+   for(let j=0;j<=ny;j++){let v=j/ny;for(let i=0;i<=nx;i++){let u=i/nx;let x=x0+(x1-x0)*u;let wave=Math.cos(u*folds*Math.PI*2)*.055;let taper=Math.sin(v*Math.PI*.5);positions.push(x,yTop+(yBottom-yTop)*v,z+wave*taper);uv.push(u,v)}}
+   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){let a=j*(nx+1)+i,b=a+nx+1;indices.push(a,b,a+1,b,b+1,a+1)}
+   const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(indices);geo.computeVertexNormals();
+   const mat=new THREE.MeshStandardMaterial({color:hex,side:THREE.DoubleSide,transparent:alpha<1,opacity:alpha,roughness:.88});const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=true;mesh.receiveShadow=true;curtainGroup.add(mesh);return mesh;
+  }
+  function swagCurve(x0,x1,y,z,drop,hex){const pts=[];for(let i=0;i<=40;i++){let t=i/40;pts.push(new THREE.Vector3(x0+(x1-x0)*t,y-drop*Math.sin(Math.PI*t),z))}const curve=new THREE.CatmullRomCurve3(pts);const tube=new THREE.Mesh(new THREE.TubeGeometry(curve,60,.09,10,false),new THREE.MeshStandardMaterial({color:hex,roughness:.85}));curtainGroup.add(tube)}
+  function box(w,h,d,x,y,z,hex){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),new THREE.MeshStandardMaterial({color:hex,roughness:.7}));m.position.set(x,y,z);m.castShadow=true;curtainGroup.add(m);return m}
+  function rebuild(){
+   curtainGroup.clear();
+   const color=document.querySelector('[data-color][aria-pressed="true"]')?.dataset.color||'#e8dfcf';
+   const model=document.getElementById('model')?.value||'wave';
+   const lining=document.getElementById('lining')?.value||'none',sheer=document.getElementById('sheer')?.value||'none',side=document.getElementById('sideValance')?.value||'none',cornice=document.getElementById('cornice')?.value||'none',decor=document.getElementById('decor')?.value||'plain';
+   const showL=document.getElementById('showLining')?.checked!==false,showS=document.getElementById('showSheer')?.checked!==false,showV=document.getElementById('showSide')?.checked!==false,showC=document.getElementById('showCornice')?.checked!==false;
+   const opacity=(+(document.getElementById('opacity')?.value||88))/100,opened=(+(document.getElementById('open')?.value||35))/100;
+   const hex= new THREE.Color(color);
+   const full=3.02, panel=Math.max(.45,1.51*(1-opened));
+   if(showL&&lining!=='none'){let lc=lining==='white'?'#fff':lining==='ivory'?'#eee5d5':lining==='gray'?'#aeb4b8':'#343b43';fabricMesh(-1.5,1.5,4.04,1.05,.08,lc,lining==='blackout'?.98:.82,18)}
+   if(showS&&sheer!=='none'){let sh=sheer==='gray'?'#d8dcdf':sheer==='linen'?'#e6dfd2':sheer==='ivory'?'#f4ead8':'#fff';fabricMesh(-1.5,-.95,4.1,1.05,.22,sh,.48,18);fabricMesh(.95,1.5,4.1,1.05,.22,sh,.48,18)}
+   const clothHex='#'+hex.getHexString();
+   if(model==='roman'||model==='shade'){fabricMesh(-1.5,1.5,4.08,1.05,.3,clothHex,opacity,22);for(let y=1.65;y<4.05;y+=.58)box(3.05,.035,.05,0,y,.35,'#a99a84')}
+   else if(model==='zebra'){for(let y=1.15;y<4.1;y+=.34){box(3,.16,.04,0,y,.31,clothHex);box(3,.14,.035,0,y+.17,.31,'#eee9df')}}
+   else{fabricMesh(-1.5,-1.5+panel,4.1,1.05,.34,clothHex,opacity,model==='punch'?10:model==='pleat'?16:25);fabricMesh(1.5-panel,1.5,4.1,1.05,.34,clothHex,opacity,model==='punch'?10:model==='pleat'?16:25)}
+   const trim=document.getElementById('trimColor')?.value||'#d8c5a4';
+   if(showV&&side!=='none'){
+    const sideHex=clothHex;
+    if(side==='classic'||side==='royal'){fabricMesh(-1.5,-1.05,4.12,1.05,.43,sideHex,1,12);fabricMesh(1.05,1.5,4.12,1.05,.43,sideHex,1,12);swagCurve(-1.5,1.5,4.1,.47,.46,sideHex);if(decor==='swag'||side==='royal'){swagCurve(-1.5,1.5,4.08,.5,.68,trim)}}
+    else if(side==='modern'){fabricMesh(-1.5,-1.05,4.12,1.05,.43,sideHex,1,12);fabricMesh(1.05,1.5,4.12,1.05,.43,sideHex,1,12);box(3,.22,.12,0,3.95,.46,trim)}
+    else{fabricMesh(-1.5,-1.05,4.12,1.05,.43,sideHex,1,12);fabricMesh(1.05,1.5,4.12,1.05,.43,sideHex,1,12)}
+   }
+   if(showC&&cornice!=='none'){let cc=cornice==='wood'?'#8a6848':cornice==='upholstered'?clothHex:'#d6c7ad';box(3.55,.24,.22,0,4.32,.38,cc);box(3.55,.045,.25,0,4.17,.39,trim)}
+   if(decor==='tassel'&&showV){for(let x of [-1.36,1.36])for(let y of [3.1,2.5]){const t=new THREE.Mesh(new THREE.SphereGeometry(.075,12,10),new THREE.MeshStandardMaterial({color:trim}));t.position.set(x,y,.55);curtainGroup.add(t)}}
+  }
+  const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);
+  function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
+  document.querySelectorAll('#model,#lining,#sheer,#sideValance,#cornice,#decor,#trimColor,#liningColor,#open,#opacity,.swatch,#showLining,#showSheer,#showSide,#showCornice').forEach(el=>{el.addEventListener('change',rebuild);el.addEventListener('input',rebuild)});
+  document.getElementById('threeReset').onclick=()=>{camera.position.set(0,2.4,8.8);controls.target.set(0,1.8,0);controls.update()};
+  document.getElementById('threeFront').onclick=()=>{camera.position.set(0,2.5,9);controls.target.set(0,2,0);controls.update()};
+  document.getElementById('threeSide').onclick=()=>{camera.position.set(7,2.5,3);controls.target.set(0,2,0);controls.update()};
+  rebuild();status.textContent='مدل سه‌بعدی آماده است؛ با لمس و کشیدن بچرخانید.';
+ }catch(e){status.textContent='نمایش سه‌بعدی در این مرورگر در دسترس نیست.';fallback.style.display='grid';console.error(e)}
+})();
+</script>
+</body></html>
