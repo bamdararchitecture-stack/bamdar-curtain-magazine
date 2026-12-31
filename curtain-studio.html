@@ -291,12 +291,6 @@ import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/exampl
     }
    }
    if(showC&&cornice!=='none'){let cc=cornice==='wood'?'#8a6848':cornice==='upholstered'?clothHex:'#d6c7ad';box(3.55,.24,.22,0,4.32,.38,cc);box(3.55,.045,.25,0,4.17,.39,trim)}
-   if(showV&&frontIndex>0){
-    const drops=[.18,.28,.38,.48,.58,.68,.24,.34,.44,.54,.64,.74,.3,.5];
-    const count=1+(frontIndex%4),drop=drops[frontIndex]||.3;
-    for(let n=0;n<count;n++){const span=3/(count+0.5),x0=-1.5+n*span,x1=Math.min(1.5,x0+span);swagCurve(x0,x1,4.08,drop,.22+(frontIndex%5)*.07,frontIndex%3===0?trim:clothHex)}
-    if(frontIndex%3===2){for(const x of [-1.25,1.25]){const tassel=new THREE.Mesh(new THREE.SphereGeometry(.07+(frontIndex%4)*.012,12,10),new THREE.MeshStandardMaterial({color:trim}));tassel.position.set(x,3.55,.62);curtainGroup.add(tassel)}}
-   }
   }
   const resize=()=>{const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix()};new ResizeObserver(resize).observe(host);
   function animate(){requestAnimationFrame(animate);controls.update();renderer.render(scene,camera)}animate();
