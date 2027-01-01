@@ -1309,4 +1309,23 @@ _studio_page = SITE_DIR / "curtain-studio.html"
 _studio_html = _studio_page.read_text(encoding="utf-8")
 if "curtain-studio-reference-ui.js" not in _studio_html or "curtain-studio-reference.js" not in _studio_html:
     raise SystemExit("Curtain studio asset references are incomplete.")
+if _bamdar_os.environ.get("BAMDAR_STAGING_NOINDEX") == "1":
+    _studio_html = re.sub(
+        r"""<meta\b(?=[^>]*\bname\s*=\s*["']robots["'])[^>]*>""",
+        '<meta name="robots" content="noindex,follow">',
+        _studio_html,
+        count=1,
+        flags=re.IGNORECASE,
+    )
+    if not re.search(r"""<meta\b(?=[^>]*\bname\s*=\s*["']robots["'])[^>]*content\s*=\s*["']noindex,follow["']""", _studio_html, flags=re.IGNORECASE):
+        _studio_html, _studio_inserted = re.subn(
+            r"</head\s*>",
+            '<meta name="robots" content="noindex,follow">' + chr(10) + "</head>",
+            _studio_html,
+            count=1,
+            flags=re.IGNORECASE,
+        )
+        if _studio_inserted != 1:
+            raise SystemExit("Curtain studio staging noindex validation failed.")
+    _studio_page.write_text(_studio_html, encoding="utf-8")
 print("CURTAIN_STUDIO_PUBLISHED=PASS")
