@@ -192,7 +192,8 @@ document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('cli
  render();
  });
 });
-window.addEventListener('bamdar-decor-change',()=>render());\nwindow.BamdarCurtainStudio={canvas:c,render,getColor:()=>color,setPattern:p=>{fabricPattern=p;render()},getRect:()=>({...rect}),getPhoto:()=>!!img};
+window.addEventListener('bamdar-decor-change',()=>render());
+window.BamdarCurtainStudio={canvas:c,render,getColor:()=>color,setPattern:p=>{fabricPattern=p;render()},getRect:()=>({...rect}),getPhoto:()=>!!img};
 document.getElementById('lining').value=lining;document.getElementById('sheer').value=sheer;document.getElementById('sideValance').value=sideValance;document.getElementById('cornice').value=cornice;render();updateArea();
 })();
 </script>
