@@ -30,7 +30,7 @@
     select.value=opt.value;select.dispatchEvent(new Event('change',{bubbles:true}));
     picker.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));
     const toggle={lining:'showLining',sheer:'showSheer',sideValance:'showSide',cornice:'showCornice'}[id];
-    if(toggle){const el=document.getElementById(toggle);if(el)el.checked=opt.value!=='none'}
+    if(toggle){const el=document.getElementById(toggle);if(el){el.checked=opt.value!=='none';el.dispatchEvent(new Event('change',{bubbles:true}));}}
    });
    picker.appendChild(b);
   });
@@ -54,7 +54,7 @@
  document.querySelectorAll('.studio-step-panel').forEach(p=>p.classList.add('reference-visible'));
  document.getElementById('status')?.setAttribute('aria-live','polite');
  const output=document.getElementById('curtainOutput');
- if(output){output.querySelector('.preview-head strong').textContent='پیش‌نمایش زنده طراحی شما';}
+ if(output){const heading=output.querySelector('.preview-head strong');if(heading)heading.textContent='پیش‌نمایش زنده طراحی شما';}
  const intro=document.querySelector('.intro p');
  if(intro)intro.textContent='مدل، رنگ و اجزای پرده را از کارت‌های تصویری انتخاب کنید؛ نتیجه هر انتخاب بلافاصله در پنجره پیش‌نمایش نمایش داده می‌شود.';
 })();
