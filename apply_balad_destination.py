@@ -1282,3 +1282,31 @@ if _bamdar_os.environ.get("BAMDAR_STAGING_NOINDEX") == "1":
         ):
             raise SystemExit(f"Staging noindex validation failed: directive missing in {_page}.")
     print(f"STAGING ONLY: verified noindex,follow on {len(_staging_pages)} HTML pages.")
+
+
+# BAMDAR_CURTAIN_STUDIO_PUBLISH: copy the independently maintained configurator into the Render publish directory.
+from pathlib import Path as _StudioPath
+import shutil as _StudioShutil
+
+_studio_files = [
+    "curtain-studio.html",
+    "assets/curtain-studio-pro.css",
+    "assets/curtain-studio-pro.js",
+    "assets/curtain-studio-materials.js",
+    "assets/curtain-studio-reference.js",
+    "assets/curtain-studio-reference-ui.css",
+    "assets/curtain-studio-reference-ui.js",
+]
+for _relative in _studio_files:
+    _source = _StudioPath(_relative)
+    if not _source.is_file():
+        raise SystemExit("Curtain studio source file missing: " + _relative)
+    _destination = SITE_DIR / _relative
+    _destination.parent.mkdir(parents=True, exist_ok=True)
+    _StudioShutil.copy2(_source, _destination)
+
+_studio_page = SITE_DIR / "curtain-studio.html"
+_studio_html = _studio_page.read_text(encoding="utf-8")
+if "curtain-studio-reference-ui.js" not in _studio_html or "curtain-studio-reference.js" not in _studio_html:
+    raise SystemExit("Curtain studio asset references are incomplete.")
+print("CURTAIN_STUDIO_PUBLISHED=PASS")
