@@ -138,7 +138,7 @@ if(frontOn){
  ctx.restore();
 }
 if(sideOn){
- ctx.save();ctx.globalAlpha=.97;ctx.fillStyle=color;const sideW=w*(sideIndex===2||sideIndex>=10?.19:sideIndex===3?.11:.155);
+ ctx.save();ctx.globalAlpha=.97;ctx.fillStyle=color;const sideW=w*((sideIndex===2||sideIndex>=10) ? .19 : (sideIndex===3 ? .11 : .155));
  function sideDrape(sx,flip){
   ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx+sideW,y);ctx.lineTo(sx+sideW,y+h*.88);
   if(sideIndex===1||sideIndex===4||sideIndex===6||sideIndex===7){ctx.quadraticCurveTo(sx+sideW*.55,y+h*.78,sx+sideW*.28,y+h*.9);ctx.quadraticCurveTo(sx+sideW*.12,y+h*.98,sx,y+h*.86)}
