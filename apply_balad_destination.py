@@ -1296,6 +1296,7 @@ _studio_files = [
     "assets/curtain-studio-reference.js",
     "assets/curtain-studio-reference-ui.css",
     "assets/curtain-studio-reference-ui.js",
+    "assets/curtain-studio-room.svg",
 ]
 for _relative in _studio_files:
     _source = _StudioPath(_relative)
