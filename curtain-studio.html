@@ -122,7 +122,7 @@ if(showSheer&&sheer!=='none'){ctx.save();ctx.globalAlpha=.55;let sc=sheer==='gra
 const ds=window.BamdarDecorSelection||{front:0,side:0,showFront:true,showSide:true};
 const frontIndex=Number.isInteger(ds.front)?ds.front:0, sideIndex=Number.isInteger(ds.side)?ds.side:0;
 const frontOn=ds.showFront!==false&&frontIndex>=0;
-const sideOn=showSide&&ds.showSide!==false&&sideIndex>=0&&sideValance!=='none';
+const sideOn=ds.showSide!==false&&sideIndex>=0;
 if(frontOn){
  ctx.save();ctx.globalAlpha=.97;ctx.fillStyle=color;ctx.strokeStyle=trimColor;ctx.lineWidth=Math.max(3,w*.006);
  const depth=h*(.13+(frontIndex%5)*.025), left=x, right=x+w, mid=x+w/2;
