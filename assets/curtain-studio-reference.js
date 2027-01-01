@@ -22,9 +22,14 @@
  }
  function fire(){window.dispatchEvent(new Event('bamdar-decor-change'))}
  function choose(kind,index){
+  // Keep the full 14-option catalogue independent from the legacy four-value selects.
+  // The 2D renderer reads these exact indices, so each card produces its own shape.
   state[kind]=index;
   const select=document.getElementById(kind==='front'?'decor':'sideValance');
-  if(select){const vals=kind==='front'?['plain','scallop','swag','tassel']:['classic','royal','modern','side'];select.value=kind==='front'?vals[index%4]:vals[index%4];select.dispatchEvent(new Event('change',{bubbles:true}))}
+  if(select){
+   select.value=kind==='front'?(index===8||index===9?'tassel':index>=10?'swag':index%2?'scallop':'plain'):'classic';
+   select.dispatchEvent(new Event('change',{bubbles:true}));
+  }
   root.querySelectorAll('[data-grid="'+kind+'"] .studio-model-card').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===index)));
   fire();
  }
