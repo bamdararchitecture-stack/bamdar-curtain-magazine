@@ -38,3 +38,26 @@ select[data-reference-ready]{position:absolute!important;width:1px!important;hei
  .reference-choice .sample{width:53px;height:50px;flex-basis:53px}
 }
 @media(max-width:360px){.reference-picker,.reference-color-grid{grid-template-columns:1fr}}
+
+/* Stage 2: complete selectors for every independent layer. */
+select[data-visual-picker="1"]{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+.reference-choice .sample{background-color:#e9e2d6}
+.reference-choice .sample-model-wave{background:repeating-linear-gradient(90deg,#c5b69e 0 4px,#f5eee2 5px 10px)}
+.reference-choice .sample-model-pleat{background:repeating-linear-gradient(90deg,#a99678 0 3px,#eee4d2 4px 12px)}
+.reference-choice .sample-model-punch{background:radial-gradient(circle at 50% 8%,#9a805c 0 4px,transparent 5px),repeating-linear-gradient(90deg,#c8b99f 0 5px,#f4eddf 6px 13px)}
+.reference-choice .sample-model-roman{background:repeating-linear-gradient(180deg,#eee5d5 0 12px,#a9977b 13px 15px)}
+.reference-choice .sample-model-zebra{background:repeating-linear-gradient(180deg,#f7f4ed 0 8px,#8d989d 9px 17px)}
+.reference-choice .sample-model-shade{background:linear-gradient(90deg,#b8aa94,#f4eee3,#b8aa94)}
+.reference-choice .sample-sideValance-classic,.reference-choice .sample-sideValance-royal{background:linear-gradient(180deg,#9b7951 0 15%,#e9dfcf 16% 100%)}
+.reference-choice .sample-sideValance-modern{background:linear-gradient(180deg,#9e9b94 0 9%,#eeeae2 10% 100%)}
+.reference-choice .sample-sideValance-side{background:linear-gradient(90deg,#9d8060 0 23%,#f2ede4 24% 76%,#9d8060 77%)}
+.reference-choice .sample-decor-plain{background:linear-gradient(180deg,#b8a17e 0 16%,#eee6d8 17% 100%)}
+.reference-choice .sample-decor-scallop{background:radial-gradient(ellipse at 50% 0%,#b89b70 0 58%,transparent 60%),#eee6d8}
+.reference-choice .sample-decor-swag{background:radial-gradient(ellipse at 25% 0%,#b89b70 0 40%,transparent 42%),radial-gradient(ellipse at 75% 0%,#b89b70 0 40%,transparent 42%),#eee6d8}
+.reference-choice .sample-decor-tassel{background:radial-gradient(circle at 50% 58%,#a27d4f 0 5px,transparent 6px),linear-gradient(180deg,#b89b70 0 22%,#eee6d8 23%)}
+.reference-choice .sample-cornice-simple{background:linear-gradient(180deg,#a88a62 0 22%,#eee6d8 23%)}
+.reference-choice .sample-cornice-upholstered{background:linear-gradient(180deg,#bca27d 0 25%,#e9dfcf 26%)}
+.reference-choice .sample-cornice-wood{background:repeating-linear-gradient(0deg,#76583b 0 6px,#a57c50 7px 11px)}
+.reference-choice .sample-lining-blackout{background:repeating-linear-gradient(90deg,#424a52 0 5px,#777f84 6px 9px)}
+.reference-choice .sample-sheer-white,.reference-choice .sample-sheer-ivory,.reference-choice .sample-sheer-gray,.reference-choice .sample-sheer-linen{background:repeating-linear-gradient(90deg,#fff 0 3px,#d9dfe0 4px 7px)}
+.reference-picker{margin-bottom:12px}
