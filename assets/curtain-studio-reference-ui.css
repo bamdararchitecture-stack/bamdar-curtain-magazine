@@ -21,8 +21,8 @@
 .reference-choice[data-value="roman"] .sample{background:repeating-linear-gradient(180deg,#e8dfcf 0 10px,#b8a88f 11px 14px)}
 .reference-choice[data-value="zebra"] .sample{background:repeating-linear-gradient(180deg,#e9e5dc 0 7px,#87939b 8px 14px)}
 .reference-choice[data-value="shade"] .sample{background:linear-gradient(90deg,#ddd3c3,#f6f0e6,#b9ad9c)}
-.reference-picker select{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
-.reference-color-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+select[data-reference-ready]{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#colors{display:none!important}.reference-color-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
 .reference-color{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #e7e0d6;border-radius:12px;background:#fff;text-align:right}
 .reference-color[aria-pressed=true]{border:2px solid #b58b48;background:#fbf6ec;padding:8px}
 .reference-color i{width:46px;height:42px;border-radius:8px;display:block;box-shadow:inset 0 0 0 1px #0002}
