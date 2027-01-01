@@ -1,0 +1,40 @@
+/* BAMDAR reference-style curtain configurator: mobile-first, lightweight 2D */
+.studio-steps,.studio-progress,.studio-nav{display:none!important}
+.studio-step-panel{display:block!important;animation:none!important}
+.studio-step-panel .section{display:block!important}
+.visual-picker,.layer-toggle{display:none!important}
+.reference-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 4px}
+.reference-choice{display:flex;align-items:center;gap:10px;min-height:82px;padding:9px;border:1px solid #e6e0d6;border-radius:13px;background:#fff;text-align:right;color:#243446;box-shadow:0 2px 7px #1c2a3a0a}
+.reference-choice[aria-pressed=true]{border:2px solid #b58b48;background:#fbf6ec;padding:8px;box-shadow:0 5px 14px #b58b481c}
+.reference-choice .sample{width:62px;height:58px;flex:0 0 62px;border-radius:9px;overflow:hidden;background:repeating-linear-gradient(90deg,#e8dfcf 0 5px,#c8b89e 6px 8px,#f8f3e9 9px 13px);position:relative}
+.reference-choice .sample:after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 25%,#fff8 45%,transparent 65%)}
+.reference-choice b{display:block;font-size:12px;line-height:1.5}
+.reference-choice small{display:block;font-size:10px;color:#7b8389;margin-top:3px;line-height:1.5}
+.reference-choice[data-value="white"] .sample,.reference-choice[data-value="#f7f4ed"] .sample{background:repeating-linear-gradient(90deg,#fff 0 4px,#e5e0d8 5px 7px)}
+.reference-choice[data-value="ivory"] .sample{background:repeating-linear-gradient(90deg,#f4ead8 0 4px,#d8cbb7 5px 7px)}
+.reference-choice[data-value="gray"] .sample{background:repeating-linear-gradient(90deg,#d8dcdf 0 4px,#aeb4b8 5px 7px)}
+.reference-choice[data-value="blackout"] .sample{background:repeating-linear-gradient(90deg,#565d64 0 4px,#85898b 5px 7px)}
+.reference-choice[data-value="classic"] .sample,.reference-choice[data-value="royal"] .sample{background:linear-gradient(180deg,#b99c72 0 22%,#eee4d4 23% 100%)}
+.reference-choice[data-value="modern"] .sample{background:linear-gradient(180deg,#b9b7b1 0 14%,#e9e6df 15% 100%)}
+.reference-choice[data-value="wood"] .sample{background:repeating-linear-gradient(0deg,#795a3c 0 7px,#a98258 8px 12px)}
+.reference-choice[data-value="upholstered"] .sample{background:repeating-linear-gradient(90deg,#d6c5aa 0 6px,#ad9674 7px 9px)}
+.reference-choice[data-value="wave"] .sample:before,.reference-choice[data-value="pleat"] .sample:before,.reference-choice[data-value="punch"] .sample:before{content:"";position:absolute;inset:8px 7px 2px;background:repeating-linear-gradient(90deg,#b5a184 0 4px,#eee3d1 5px 9px);clip-path:polygon(0 0,100% 0,92% 100%,8% 100%)}
+.reference-choice[data-value="roman"] .sample{background:repeating-linear-gradient(180deg,#e8dfcf 0 10px,#b8a88f 11px 14px)}
+.reference-choice[data-value="zebra"] .sample{background:repeating-linear-gradient(180deg,#e9e5dc 0 7px,#87939b 8px 14px)}
+.reference-choice[data-value="shade"] .sample{background:linear-gradient(90deg,#ddd3c3,#f6f0e6,#b9ad9c)}
+select[data-reference-ready]{position:absolute!important;width:1px!important;height:1px!important;padding:0!important;margin:-1px!important;overflow:hidden!important;clip:rect(0,0,0,0)!important;white-space:nowrap!important;border:0!important}
+#colors{display:none!important}.reference-color-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:10px}
+.reference-color{display:flex;align-items:center;gap:10px;padding:9px;border:1px solid #e7e0d6;border-radius:12px;background:#fff;text-align:right}
+.reference-color[aria-pressed=true]{border:2px solid #b58b48;background:#fbf6ec;padding:8px}
+.reference-color i{width:46px;height:42px;border-radius:8px;display:block;box-shadow:inset 0 0 0 1px #0002}
+.reference-color b{font-size:12px}
+.panel .section h2{margin-bottom:12px}
+@media(max-width:800px){
+ .layout{display:flex!important;flex-direction:column!important}
+ .layout>.preview{order:0!important;position:relative!important;top:auto!important}
+ .layout>.panel{order:1!important}
+ .reference-picker,.reference-color-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .reference-choice{min-height:76px;padding:7px;gap:8px}
+ .reference-choice .sample{width:53px;height:50px;flex-basis:53px}
+}
+@media(max-width:360px){.reference-picker,.reference-color-grid{grid-template-columns:1fr}}
