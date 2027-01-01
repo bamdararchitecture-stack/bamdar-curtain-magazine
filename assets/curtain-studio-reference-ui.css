@@ -2,6 +2,7 @@
 .studio-steps,.studio-progress,.studio-nav{display:none!important}
 .studio-step-panel{display:block!important;animation:none!important}
 .studio-step-panel .section{display:block!important}
+.visual-picker,.layer-toggle{display:none!important}
 .reference-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:10px 0 4px}
 .reference-choice{display:flex;align-items:center;gap:10px;min-height:82px;padding:9px;border:1px solid #e6e0d6;border-radius:13px;background:#fff;text-align:right;color:#243446;box-shadow:0 2px 7px #1c2a3a0a}
 .reference-choice[aria-pressed=true]{border:2px solid #b58b48;background:#fbf6ec;padding:8px;box-shadow:0 5px 14px #b58b481c}
