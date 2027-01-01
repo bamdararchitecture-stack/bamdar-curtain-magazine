@@ -121,7 +121,7 @@ else{foldPanel(x,y,panelW,h,false);foldPanel(x+w-panelW,y,panelW,h,true);if(open
 if(showSheer&&sheer!=='none'){ctx.save();ctx.globalAlpha=.55;let sc=sheer==='gray'?'#d8dcdf':sheer==='linen'?'#e6dfd2':sheer==='ivory'?'#f4ead8':'#fff';ctx.fillStyle=sc;let sw=w*.19;ctx.fillRect(x+2,y,sw,h);ctx.fillRect(x+w-sw-2,y,sw,h);ctx.strokeStyle='rgba(100,100,100,.18)';ctx.lineWidth=3;for(let k=1;k<8;k++){let xx=x+k*w/8;ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx+Math.sin(k)*8,y+h);ctx.stroke()}ctx.restore()}
 const ds=window.BamdarDecorSelection||{front:0,side:0,showFront:true,showSide:true};
 const frontIndex=Number.isInteger(ds.front)?ds.front:0, sideIndex=Number.isInteger(ds.side)?ds.side:0;
-const frontOn=showSide&&ds.showFront!==false&&frontIndex>=0;
+const frontOn=ds.showFront!==false&&frontIndex>=0;
 const sideOn=showSide&&ds.showSide!==false&&sideIndex>=0&&sideValance!=='none';
 if(frontOn){
  ctx.save();ctx.globalAlpha=.97;ctx.fillStyle=color;ctx.strokeStyle=trimColor;ctx.lineWidth=Math.max(3,w*.006);
@@ -199,6 +199,6 @@ document.getElementById('lining').value=lining;document.getElementById('sheer').
 </script>
 <script src="/assets/curtain-studio-pro.js?v=20261231-95"></script>
 <script src="/assets/curtain-studio-materials.js?v=20261231-95"></script>
-<script src="/assets/curtain-studio-reference.js?v=20261231-95"></script>
+<script src="/assets/curtain-studio-reference.js?v=20270101-3"></script>
 <script src="/assets/curtain-studio-reference-ui.js?v=20270101-2"></script>
 </body></html>
