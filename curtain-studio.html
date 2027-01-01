@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>مدل‌ساز پرده بامدار | پیش‌نمایش پرده روی پنجره شما</title>
+<meta name="description" content="با مدل‌ساز پرده بامدار، عکس فضای خود را بارگذاری کنید، محل پنجره را مشخص کنید و مدل و رنگ پرده را پیش‌نمایش بگیرید.">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://bamdarparde.ir/curtain-studio.html">
+<style>
+:root{--navy:#172432;--gold:#c6a15b;--paper:#f6f3ed;--ink:#202a35}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:Tahoma,Arial,sans-serif}
+header{background:linear-gradient(120deg,#172432,#2d4051);color:#fff;padding:22px max(18px,calc((100% - 1180px)/2));display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.brand{font-size:20px;font-weight:800;color:#e5c783}.brand small{display:block;font-size:11px;letter-spacing:2px;color:#fff;margin-top:5px}
+header a{color:#fff;text-decoration:none;border:1px solid #ffffff55;border-radius:10px;padding:10px 14px}
+main{max-width:1180px;margin:24px auto;padding:0 14px}.intro{margin-bottom:18px}.intro h1{margin:0 0 8px;font-size:clamp(22px,4vw,32px)}.intro p{margin:0;color:#65717b;line-height:1.9}
+.layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(270px,.8fr);gap:18px;align-items:start}
+.preview,.panel{background:#fff;border:1px solid #e6e0d5;border-radius:18px;box-shadow:0 8px 28px #27384a0d;overflow:hidden}
+.preview-head{padding:13px 16px;display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #eee7dc}
+.hint{font-size:12px;color:#66717b}.stage{padding:12px;background:#e9e5dd}.canvas-wrap{position:relative;width:100%;aspect-ratio:4/3;background:#d8d5cf;border-radius:12px;overflow:hidden;touch-action:pan-y}
+canvas{width:100%;height:100%;display:block;touch-action:none}
+.stage-actions{display:flex;gap:8px;flex-wrap:wrap;padding-top:10px}.panel{padding:18px}.section{padding-bottom:16px;margin-bottom:15px;border-bottom:1px solid #eee9e1}.section:last-child{border:0;margin:0;padding:0}
+h2{font-size:16px;margin:0 0 12px}.field-label{display:block;font-size:13px;font-weight:700;margin:10px 0 7px}
+input[type=file]{width:100%;font-size:12px}select,input[type=number]{width:100%;border:1px solid #d9d4ca;border-radius:9px;padding:10px;background:#fff;font:inherit}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.colors{display:flex;flex-wrap:wrap;gap:9px}.swatch{width:34px;height:34px;border-radius:50%;border:2px solid white;box-shadow:0 0 0 1px #bbb;cursor:pointer}.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--gold)}
+input[type=range]{width:100%;accent-color:#b58b45}.range-line{display:flex;justify-content:space-between;font-size:12px;color:#65717b}
+button{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;cursor:pointer;background:#e9e5dc;color:#24313d}
+button.primary{background:#b78e48;color:#fff}button.dark{background:#203246;color:#fff}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #7aa9dc;outline-offset:2px}
+.result{background:#f7f3ea;border-radius:12px;padding:12px;line-height:1.9;font-size:13px}.result strong{color:#8b672d}
+.note{font-size:11px;color:#78828b;line-height:1.8;margin-top:10px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+footer{text-align:center;color:#7a838b;font-size:12px;padding:26px}
+@media(max-width:800px){main{margin:16px auto}.layout{grid-template-columns:1fr}.panel{order:2}.preview{order:1}.stage{padding:7px}.panel{padding:15px}}
+
+/* Layered visual configurator v2 */
+.visual-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:9px}
+.visual-choice{border:1px solid #e2ddd3;border-radius:12px;padding:8px;background:#fff;text-align:right;display:flex;gap:9px;align-items:center;min-height:66px}
+.visual-choice[aria-pressed=true]{border:2px solid var(--gold);background:#fbf7ef}
+.visual-thumb{width:52px;height:46px;flex:0 0 52px;border-radius:8px;position:relative;overflow:hidden;background:linear-gradient(90deg,#d8c9ae,#f6f0e5,#cbb99d)}
+.visual-thumb:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 5px,#ffffff80 6px 8px, #786b5b22 10px 12px)}
+.visual-thumb.swag:after{content:"";position:absolute;left:0;right:0;top:0;height:25px;background:radial-gradient(ellipse at 50% 0%,#bda27c 0 48%,transparent 51%)}
+.visual-thumb.roman{background:repeating-linear-gradient(180deg,#e7dece 0 10px,#b8a88f 11px 13px)}
+.visual-thumb.cornice{background:linear-gradient(180deg,#8b6847 0 18%,#eee4d4 19% 100%)}
+.visual-thumb.sheer{background:repeating-linear-gradient(90deg,#fff 0 3px,#d9e1e4 4px 6px)}
+.visual-thumb.lining{background:linear-gradient(90deg,#f8f4eb,#ded5c6,#f8f4eb)}
+.visual-choice b{display:block;font-size:12px}.visual-choice small{display:block;color:#78818a;font-size:10px;margin-top:4px}
+.layer-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f7f5f0;padding:9px 11px;border-radius:10px;margin:8px 0;font-size:12px}
+.layer-toggle input{accent-color:#a9803c;width:18px;height:18px}
+@media(max-width:380px){.visual-picker{grid-template-columns:1fr}}
+</style>
+<link rel="stylesheet" href="/assets/curtain-studio-pro.css?v=20261231-95">
+<style id="curtain-output-visibility-fix">html body main .layout{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:16px!important}html body main .layout #curtainOutput{display:block!important;visibility:visible!important;opacity:1!important;position:relative!important;order:0!important;flex:0 0 auto!important;width:100%!important;min-width:0!important;min-height:0!important;height:auto!important;overflow:visible!important;z-index:2!important}html body main .layout #curtainOutput .preview-head{display:flex!important}html body main .layout #curtainOutput .stage{display:block!important;visibility:visible!important}html body main .layout #curtainOutput .canvas-wrap{display:block!important;visibility:visible!important;position:relative!important;width:100%!important;height:auto!important;min-height:0!important;aspect-ratio:4/3!important;overflow:hidden!important;background:#e9e5dd!important}html body main .layout #curtainOutput canvas#scene{display:block!important;visibility:visible!important;opacity:1!important;width:100%!important;height:100%!important;min-height:0!important;aspect-ratio:4/3!important}html body main .layout>.panel{order:1!important;width:100%!important;max-width:none!important;min-width:0!important}@media(max-width:800px){html body main .layout #curtainOutput .canvas-wrap{min-height:260px!important}html body main .layout #curtainOutput canvas#scene{min-height:260px!important}}</style>
+<link rel="stylesheet" href="/assets/curtain-studio-reference-ui.css?v=20270101-2">
+</head>
+<body>
+<header><div class="brand">پرده بامدار <small>BAMDAR CURTAIN STUDIO</small></div><a href="/">بازگشت به سایت</a></header>
+<main>
+<section class="intro"><h1>پرده را در فضای خودتان تصور کنید</h1><p>عکس اتاق را انتخاب کنید، محدوده پنجره را روی تصویر بکشید و مدل و رنگ پرده را تغییر دهید. تصویر اتاق دست‌نخورده می‌ماند و پرده فقط در محدوده انتخابی نمایش داده می‌شود.</p></section>
+
+<div class="layout">
+<section class="preview" id="curtainOutput" aria-label="پنجره پیش‌نمایش زنده طراحی پرده">
+<div class="preview-head"><strong>پنجره خروجی طراحی پرده</strong><span class="hint" id="status">پیش‌نمایش زنده؛ تغییرات انتخابی شما در این پنجره نمایش داده می‌شود.</span></div>
+<div class="stage"><div class="canvas-wrap"><canvas id="scene" width="1200" height="900" aria-label="پیش‌نمایش پرده روی تصویر اتاق"></canvas></div>
+<div class="stage-actions"><button class="dark" id="sampleBtn">نمایش فضای نمونه</button><button id="markBtn">انتخاب محدوده پنجره</button><button id="resetBtn">بازنشانی محدوده</button></div></div>
+</section>
+<aside class="panel">
+<div class="section"><h2>۱. تصویر فضا</h2><label class="field-label" for="photo">بارگذاری عکس اتاق یا پنجره</label><input id="photo" type="file" accept="image/*"><p class="note">عکس فقط در همین مرورگر پردازش می‌شود و به سرور ارسال نمی‌شود. پس از بارگذاری، با کشیدن انگشت یا ماوس دور پنجره را مشخص کنید.</p></div>
+<div class="section"><h2>۲. مدل پرده</h2><label class="field-label" for="model">انتخاب مدل</label><select id="model"><option value="wave">موج‌دار</option><option value="pleat">پلیسه</option><option value="punch">پانچ</option><option value="roman">رومن</option><option value="zebra">زبرا</option><option value="shade">شید</option></select>
+<label class="field-label">رنگ پارچه</label><div class="colors" id="colors">
+<button class="swatch" style="background:#e8dfcf" data-color="#e8dfcf" aria-label="کرم" aria-pressed="true"></button><button class="swatch" style="background:#b9a995" data-color="#b9a995" aria-label="بژ"></button><button class="swatch" style="background:#7c8992" data-color="#7c8992" aria-label="طوسی"></button><button class="swatch" style="background:#344b61" data-color="#344b61" aria-label="آبی نفتی"></button><button class="swatch" style="background:#7d5d50" data-color="#7d5d50" aria-label="قهوه‌ای"></button><button class="swatch" style="background:#879078" data-color="#879078" aria-label="سبز زیتونی"></button><button class="swatch" style="background:#c9a4a0" data-color="#c9a4a0" aria-label="صورتی چرک"></button><button class="swatch" style="background:#f7f4ed" data-color="#f7f4ed" aria-label="سفید"></button>
+</div></div>
+<div class="section"><h2>۳. انتخاب لایه‌ها و اجزای پرده</h2>
+<label class="field-label" for="lining">آستر</label><select id="lining"><option value="none">بدون آستر</option><option value="white">آستر سفید</option><option value="ivory">آستر شیری</option><option value="gray">آستر طوسی</option><option value="blackout">آستر ضخیم / بلک‌اوت</option></select>
+<label class="field-label" for="sheer">پرده حریر</label><select id="sheer"><option value="none">بدون حریر</option><option value="white">حریر سفید</option><option value="ivory">حریر شیری</option><option value="gray">حریر طوسی روشن</option><option value="linen">حریر بافت‌دار</option></select>
+<label class="field-label" for="sideValance">کناره و والان</label><select id="sideValance"><option value="none">بدون کناره و والان</option><option value="classic">کناره کلاسیک + والان</option><option value="royal">کناره سلطنتی + والان</option><option value="modern">کناره مدرن + والان صاف</option><option value="side">فقط دو کناره</option></select>
+<label class="field-label" for="cornice">کتیبه</label><select id="cornice"><option value="none">بدون کتیبه</option><option value="simple">کتیبه ساده</option><option value="upholstered">کتیبه پارچه‌ای</option><option value="wood">کتیبه طرح چوب</option></select>
+<label class="field-label" for="decor">مدل دکور کناره و والان</label><select id="decor"><option value="plain">ساده و مینیمال</option><option value="scallop">لبه هلالی</option><option value="swag">دکور دراپه‌ای</option><option value="tassel">منگوله‌دار</option></select>
+<div class="grid2"><div><label class="field-label" for="trimColor">رنگ دکور</label><select id="trimColor"><option value="#d8c5a4">طلایی روشن</option><option value="#f0e9dc">شیری</option><option value="#9b8061">برنزی</option><option value="#596777">آبی خاکستری</option><option value="#8a6a68">زرشکی ملایم</option></select></div><div><label class="field-label" for="liningColor">رنگ آستر</label><select id="liningColor"><option value="#f5f0e6">سفید شیری</option><option value="#e8dfcf">کرم</option><option value="#aeb4b8">طوسی</option><option value="#343b43">ذغالی</option></select></div></div>
+</div>
+
+<div class="section"><h2>انتخاب تصویری اجزای پرده</h2>
+<p class="note">هر لایه مستقل است؛ می‌توانی آن را روشن/خاموش کنی و مدل دلخواه را انتخاب کنی.</p>
+<div class="layer-toggle"><label for="showLining">نمایش آستر</label><input id="showLining" type="checkbox" checked></div>
+<div class="visual-picker">
+<button class="visual-choice" data-layer="lining" data-value="white" aria-pressed="true"><span class="visual-thumb lining"></span><span><b>آستر سفید</b><small>پوشانندگی استاندارد</small></span></button>
+<button class="visual-choice" data-layer="lining" data-value="blackout" aria-pressed="false"><span class="visual-thumb lining" style="filter:brightness(.65)"></span><span><b>بلک‌اوت</b><small>تاریکی و پوشانندگی بیشتر</small></span></button>
+</div>
+<div class="layer-toggle"><label for="showSheer">نمایش حریر / تور</label><input id="showSheer" type="checkbox" checked></div>
+<div class="visual-picker">
+<button class="visual-choice" data-layer="sheer" data-value="white" aria-pressed="true"><span class="visual-thumb sheer"></span><span><b>حریر سفید</b><small>سبک و روشن</small></span></button>
+<button class="visual-choice" data-layer="sheer" data-value="linen" aria-pressed="false"><span class="visual-thumb sheer" style="filter:sepia(.35)"></span><span><b>حریر بافت‌دار</b><small>بافت طبیعی</small></span></button>
+</div>
+<div class="layer-toggle"><label for="showSide">نمایش کناره و والان</label><input id="showSide" type="checkbox" checked></div>
+<div class="visual-picker">
+<button class="visual-choice" data-layer="sideValance" data-value="classic" aria-pressed="true"><span class="visual-thumb swag"></span><span><b>کلاسیک دراپه‌ای</b><small>والان و دو کناره</small></span></button>
+<button class="visual-choice" data-layer="sideValance" data-value="modern" aria-pressed="false"><span class="visual-thumb"></span><span><b>مدرن صاف</b><small>خطوط ساده</small></span></button>
+<button class="visual-choice" data-layer="sideValance" data-value="royal" aria-pressed="false"><span class="visual-thumb swag" style="filter:sepia(.4)"></span><span><b>سلطنتی</b><small>دکور پرکارتر</small></span></button>
+<button class="visual-choice" data-layer="sideValance" data-value="side" aria-pressed="false"><span class="visual-thumb"></span><span><b>فقط کناره</b><small>بدون والان</small></span></button>
+</div>
+<div class="layer-toggle"><label for="showCornice">نمایش کتیبه</label><input id="showCornice" type="checkbox" checked></div>
+<div class="visual-picker">
+<button class="visual-choice" data-layer="cornice" data-value="simple" aria-pressed="true"><span class="visual-thumb cornice"></span><span><b>کتیبه ساده</b><small>فرم مینیمال</small></span></button>
+<button class="visual-choice" data-layer="cornice" data-value="upholstered" aria-pressed="false"><span class="visual-thumb swag"></span><span><b>کتیبه پارچه‌ای</b><small>هماهنگ با دکور</small></span></button>
+<button class="visual-choice" data-layer="cornice" data-value="wood" aria-pressed="false"><span class="visual-thumb cornice" style="filter:brightness(.8)"></span><span><b>طرح چوب</b><small>ظاهر کلاسیک</small></span></button>
+</div>
+</div><div class="section"><h2>۴. تنظیمات نمایش</h2><label class="field-label" for="open">میزان باز بودن پرده</label><input id="open" type="range" min="0" max="100" value="35"><div class="range-line"><span>کاملاً بسته</span><span id="openVal">۳۵٪ باز</span><span>کناررفته</span></div>
+<label class="field-label" for="opacity">شفافیت پارچه</label><input id="opacity" type="range" min="35" max="100" value="88"><div class="range-line"><span>شفاف</span><span id="opacityVal">۸۸٪</span><span>ضخیم</span></div>
+<div class="grid2"><div><label class="field-label" for="width">عرض پنجره (متر)</label><input id="width" type="number" min=".5" max="20" step=".1" value="3"></div><div><label class="field-label" for="height">ارتفاع (متر)</label><input id="height" type="number" min=".5" max="10" step=".1" value="2.5"></div></div></div>
+<div class="section"><h2>۵. برآورد اولیه</h2><div class="result">مساحت پنجره: <strong id="area">۷٫۵۰ مترمربع</strong><br>مدل انتخابی: <strong id="modelName">موج‌دار</strong><br><span class="note">قیمت نهایی پس از انتخاب پارچه، یراق و بررسی اندازه‌گیری توسط بامدار اعلام می‌شود.</span></div></div>
+<div class="actions"><button class="primary" id="saveBtn">ذخیره تصویر طرح</button><button class="dark" id="orderBtn">ارسال طرح برای بامدار</button></div>
+<p class="note">این نسخه پیش‌نمایش تصویری تعاملی است؛ جایگزین اندازه‌گیری حضوری یا رندر مهندسی سه‌بعدی نیست.</p>
+</aside>
+</div></main><footer>پرده‌سرای بامدار · طراحی و انتخاب پرده</footer>
+<script>
+(()=>{const c=document.getElementById('scene'),ctx=c.getContext('2d'),photo=document.getElementById('photo');let img=null,color='#e8dfcf',model='wave',open=35,opacity=88,lining='white',sheer='white',sideValance='classic',cornice='simple',decor='plain',showLining=true,showSheer=true,showSide=true,showCornice=true,trimColor='#d8c5a4',liningColor='#f5f0e6',rect={x:.18,y:.13,w:.64,h:.72},drag=null,marking=true,handleDrag=null,fabricPattern=null;
+const fa=n=>Number(n).toLocaleString('fa-IR',{maximumFractionDigits:2});
+function room(){ctx.fillStyle='#e9e4da';ctx.fillRect(0,0,1200,900);let g=ctx.createLinearGradient(0,0,0,900);g.addColorStop(0,'#f7f2e9');g.addColorStop(1,'#d5cabb');ctx.fillStyle=g;ctx.fillRect(0,0,1200,900);ctx.fillStyle='#d0c4b2';ctx.fillRect(0,770,1200,130);ctx.fillStyle='#8e9aa0';ctx.fillRect(300,140,600,600);ctx.fillStyle='#cde0e6';ctx.fillRect(315,155,570,570);ctx.strokeStyle='#fff';ctx.lineWidth=14;ctx.strokeRect(300,140,600,600);ctx.beginPath();ctx.moveTo(600,150);ctx.lineTo(600,730);ctx.moveTo(310,440);ctx.lineTo(890,440);ctx.stroke();ctx.fillStyle='#b6c5b0';ctx.beginPath();ctx.arc(750,280,75,0,7);ctx.fill();ctx.fillStyle='#c8bca9';ctx.fillRect(0,750,1200,150)}
+function foldPanel(x,y,w,h,side){let folds=model==='punch'?10:model==='pleat'?16:22;ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();ctx.fillStyle=fabricPattern||color;ctx.fillRect(x,y,w,h);for(let i=0;i<folds;i++){let xx=x+i*w/(folds-1),amp=(model==='wave'?w/folds*.38:w/folds*.2);ctx.beginPath();ctx.moveTo(xx,y);for(let j=1;j<=20;j++){let yy=y+h*j/20,curve=Math.sin(j/20*Math.PI*2+(i%2)*Math.PI)*amp;ctx.lineTo(xx+curve,yy)}ctx.lineTo(xx+(side?amp:-amp),y+h);ctx.strokeStyle=i%2?'rgba(255,255,255,.18)':'rgba(25,30,35,.20)';ctx.lineWidth=Math.max(3,w/folds*.38);ctx.stroke()}let grad=ctx.createLinearGradient(x,0,x+w,0);grad.addColorStop(0,'rgba(0,0,0,.2)');grad.addColorStop(.5,'rgba(255,255,255,.16)');grad.addColorStop(1,'rgba(0,0,0,.2)');ctx.fillStyle=grad;ctx.fillRect(x,y,w,h);ctx.restore()}
+function drawCurtain(){let x=rect.x*c.width,y=rect.y*c.height,w=rect.w*c.width,h=rect.h*c.height;ctx.save();ctx.globalAlpha=opacity/100;const openFrac=open/100;let panelW=w*.5*(1-openFrac)+w*.08;if(showLining&&lining!=='none'){ctx.save();ctx.globalAlpha=lining==='blackout'?.96:.78;ctx.fillStyle=lining==='white'?'#fff':lining==='ivory'?'#eee5d5':lining==='gray'?'#aeb4b8':liningColor;ctx.fillRect(x+5,y+5,w-10,h-5);ctx.restore()}ctx.fillStyle='rgba(70,55,40,.18)';ctx.fillRect(x,y-12,w,9);
+if(model==='roman'||model==='shade'){let drop=h*(1-openFrac*.75);ctx.fillStyle=color;ctx.fillRect(x,y,w,drop);ctx.strokeStyle='rgba(30,30,30,.22)';ctx.lineWidth=5;for(let yy=y+drop/4;yy<y+drop;yy+=drop/4){ctx.beginPath();ctx.moveTo(x,yy);ctx.lineTo(x+w,yy);ctx.stroke()}}
+else if(model==='zebra'){for(let yy=y;yy<y+h;yy+=h/9){ctx.fillStyle=color;ctx.fillRect(x,yy,w,h/18);ctx.fillStyle='rgba(255,255,255,.62)';ctx.fillRect(x,yy+h/18,w,h/18)}}
+else{foldPanel(x,y,panelW,h,false);foldPanel(x+w-panelW,y,panelW,h,true);if(openFrac<.25){ctx.fillStyle='rgba(255,255,255,.38)';ctx.fillRect(x+panelW,y,w-panelW*2,h)}}
+if(showSheer&&sheer!=='none'){ctx.save();ctx.globalAlpha=.55;let sc=sheer==='gray'?'#d8dcdf':sheer==='linen'?'#e6dfd2':sheer==='ivory'?'#f4ead8':'#fff';ctx.fillStyle=sc;let sw=w*.19;ctx.fillRect(x+2,y,sw,h);ctx.fillRect(x+w-sw-2,y,sw,h);ctx.strokeStyle='rgba(100,100,100,.18)';ctx.lineWidth=3;for(let k=1;k<8;k++){let xx=x+k*w/8;ctx.beginPath();ctx.moveTo(xx,y);ctx.lineTo(xx+Math.sin(k)*8,y+h);ctx.stroke()}ctx.restore()}
+const ds=window.BamdarDecorSelection||{front:0,side:0,showFront:true,showSide:true};
+const frontIndex=Number.isInteger(ds.front)?ds.front:0, sideIndex=Number.isInteger(ds.side)?ds.side:0;
+const frontOn=ds.showFront!==false&&frontIndex>=0;
+const sideOn=ds.showSide!==false&&sideIndex>=0;
+if(frontOn){
+ ctx.save();ctx.globalAlpha=.97;ctx.fillStyle=color;ctx.strokeStyle=trimColor;ctx.lineWidth=Math.max(3,w*.006);
+ const depth=h*(.13+(frontIndex%5)*.025), left=x, right=x+w, mid=x+w/2;
+ ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(right,y);
+ if(frontIndex===0){ctx.lineTo(right,y+depth*.65);ctx.quadraticCurveTo(mid,y+depth*1.5,left,y+depth*.65)}
+ else if(frontIndex===8||frontIndex===9){ctx.lineTo(right,y+depth*.35);ctx.quadraticCurveTo(mid+w*.12,y+depth*.55,mid,y+depth*1.35);ctx.quadraticCurveTo(left+w*.18,y+depth*.8,left,y+depth*.35)}
+ else if(frontIndex>=10){ctx.lineTo(right,y+depth*.45);ctx.quadraticCurveTo(right-w*.18,y+depth*.2,mid+w*.22,y+depth*.85);ctx.quadraticCurveTo(mid,y+depth*1.65,mid-w*.22,y+depth*.85);ctx.quadraticCurveTo(left+w*.18,y+depth*.2,left,y+depth*.45)}
+ else {const count=frontIndex===1?2:frontIndex===2?3:frontIndex===3?4:frontIndex===4?1:frontIndex===5?2:frontIndex===6?3:frontIndex===7?4:3;ctx.lineTo(right,y+depth*.3);for(let k=count;k>=0;k--){const xx=left+w*k/count;const yy=y+depth*(.35+((k%2===0)?1:.45));if(k===count)ctx.lineTo(xx,yy);else ctx.quadraticCurveTo(xx+w/count*.5,yy+depth*.42,xx,yy)}ctx.lineTo(left,y)}
+ ctx.closePath();ctx.fill();ctx.stroke();
+ if(frontIndex===6||frontIndex===7||frontIndex>=10){ctx.globalAlpha=.72;ctx.fillStyle=trimColor;ctx.beginPath();ctx.moveTo(left,y+depth*.25);ctx.quadraticCurveTo(mid,y+depth*.65,right,y+depth*.25);ctx.lineTo(right,y+depth*.38);ctx.quadraticCurveTo(mid,y+depth*.8,left,y+depth*.38);ctx.closePath();ctx.fill()}
+ ctx.globalAlpha=.9;ctx.strokeStyle=trimColor;ctx.lineWidth=Math.max(2,w*.004);ctx.beginPath();ctx.moveTo(left,y+depth*.78);ctx.quadraticCurveTo(mid,y+depth*(frontIndex>=10?1.7:1.15),right,y+depth*.78);ctx.stroke();
+ if(frontIndex===12||frontIndex===13){ctx.fillStyle=trimColor;ctx.beginPath();ctx.moveTo(mid-w*.13,y+depth*.05);ctx.lineTo(mid,y-depth*.2);ctx.lineTo(mid+w*.13,y+depth*.05);ctx.closePath();ctx.fill()}
+ ctx.restore();
+}
+if(sideOn){
+ ctx.save();ctx.globalAlpha=.97;ctx.fillStyle=color;const sideW=w*((sideIndex===2||sideIndex>=10) ? .19 : (sideIndex===3 ? .11 : .155));
+ function sideDrape(sx,flip){
+  ctx.beginPath();ctx.moveTo(sx,y);ctx.lineTo(sx+sideW,y);ctx.lineTo(sx+sideW,y+h*.88);
+  if(sideIndex===1||sideIndex===4||sideIndex===6||sideIndex===7){ctx.quadraticCurveTo(sx+sideW*.55,y+h*.78,sx+sideW*.28,y+h*.9);ctx.quadraticCurveTo(sx+sideW*.12,y+h*.98,sx,y+h*.86)}
+  else if(sideIndex>=10){ctx.quadraticCurveTo(sx+sideW*.8,y+h*.78,sx+sideW*.45,y+h*.92);ctx.quadraticCurveTo(sx+sideW*.2,y+h*.98,sx,y+h*.86)}
+  else{ctx.lineTo(sx+sideW*.82,y+h);ctx.quadraticCurveTo(sx+sideW*.28,y+h*.94,sx,y+h*.88)}
+  ctx.closePath();ctx.fill();
+  ctx.strokeStyle='rgba(35,28,20,.22)';ctx.lineWidth=Math.max(2,sideW*.045);
+  for(let q=1;q<5;q++){ctx.beginPath();ctx.moveTo(sx+sideW*q/5,y+4);ctx.quadraticCurveTo(sx+sideW*q/5-sideW*.12,y+h*.5,sx+sideW*q/5,y+h*.92);ctx.stroke()}
+  ctx.strokeStyle=trimColor;ctx.lineWidth=Math.max(2,w*.004);ctx.beginPath();ctx.moveTo(sx+sideW*.08,y+h*.86);ctx.quadraticCurveTo(sx+sideW*.5,y+h*(sideIndex>=10?.98:.92),sx+sideW*.92,y+h*.86);ctx.stroke();
+  if(sideIndex===5||sideIndex===8||sideIndex===9||sideIndex>=10){ctx.fillStyle=trimColor;for(let t=0;t<(sideIndex===9?7:3);t++){let ty=y+h*(.28+t*.12);ctx.beginPath();ctx.arc(sx+sideW*.5,ty,Math.max(3,w*.006),0,Math.PI*2);ctx.fill()}}
+  if(sideIndex===1||sideIndex===6||sideIndex===7||sideIndex===8||sideIndex===9){ctx.strokeStyle=trimColor;ctx.lineWidth=Math.max(3,w*.008);ctx.beginPath();ctx.moveTo(sx+sideW*.12,y+h*.43);ctx.quadraticCurveTo(sx+sideW*.5,y+h*.5,sx+sideW*.9,y+h*.42);ctx.stroke();ctx.fillStyle=trimColor;ctx.beginPath();ctx.arc(sx+sideW*.52,y+h*.48,Math.max(4,w*.01),0,Math.PI*2);ctx.fill()}
+ }
+ sideDrape(x,true);sideDrape(x+w-sideW,false);ctx.restore();
+}
+if(showCornice&&cornice!=='none'){ctx.save();ctx.fillStyle=cornice==='wood'?'#8a6848':cornice==='upholstered'?color:'#d6c7ad';ctx.fillRect(x-18,y-28,w+36,28);ctx.strokeStyle=trimColor;ctx.lineWidth=4;ctx.strokeRect(x-18,y-28,w+36,28);ctx.restore()}
+if(decor==='tassel'&&sideValance!=='none'){ctx.fillStyle=trimColor;for(let k=0;k<4;k++){let yy=y+h*(.3+k*.16);for(let xx of [x+w*.08,x+w*.92]){ctx.beginPath();ctx.arc(xx,yy,7,0,Math.PI*2);ctx.fill();ctx.fillRect(xx-2,yy+5,4,18)}}}
+ctx.restore();ctx.strokeStyle='#c6a15b';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x-8,y-13);ctx.lineTo(x+w+8,y-13);ctx.stroke();if(marking){ctx.save();ctx.setLineDash([12,8]);ctx.strokeStyle='#e6b64d';ctx.lineWidth=4;ctx.strokeRect(x,y,w,h);ctx.restore()}}
+function drawResizeHandles(){let x=rect.x*c.width,y=rect.y*c.height,w=rect.w*c.width,h=rect.h*c.height;ctx.save();ctx.setLineDash([]);ctx.strokeStyle='#fff';ctx.lineWidth=7;ctx.fillStyle='#bd9654';[[x,y],[x+w,y],[x,y+h],[x+w,y+h]].forEach(([px,py])=>{ctx.beginPath();ctx.arc(px,py,19,0,Math.PI*2);ctx.fill();ctx.stroke()});ctx.restore()}
+function render(){ctx.clearRect(0,0,c.width,c.height);if(img){let scale=Math.max(c.width/img.width,c.height/img.height),iw=img.width*scale,ih=img.height*scale;ctx.drawImage(img,(c.width-iw)/2,(c.height-ih)/2,iw,ih)}else room();drawCurtain();if(!marking)drawResizeHandles()}
+function setRectFromPointer(e){let b=c.getBoundingClientRect();return{x:(e.clientX-b.left)/b.width,y:(e.clientY-b.top)/b.height}}
+c.addEventListener('pointerdown',e=>{let p=setRectFromPointer(e);if(!marking){let pts=[[rect.x,rect.y],[rect.x+rect.w,rect.y],[rect.x,rect.y+rect.h],[rect.x+rect.w,rect.y+rect.h]];let best=-1,dist=.055;pts.forEach((q,i)=>{let d=Math.hypot(q[0]-p.x,q[1]-p.y);if(d<dist){dist=d;best=i}});if(best<0)return;handleDrag=best;c.setPointerCapture(e.pointerId);return}c.setPointerCapture(e.pointerId);drag={start:p,now:p}});
+c.addEventListener('pointermove',e=>{if(handleDrag!==null){let p=setRectFromPointer(e),right=rect.x+rect.w,bottom=rect.y+rect.h;if(handleDrag===0){rect.w=Math.max(.06,right-p.x);rect.h=Math.max(.06,bottom-p.y);rect.x=Math.min(right-.06,Math.max(0,p.x));rect.y=Math.min(bottom-.06,Math.max(0,p.y))}if(handleDrag===1){rect.w=Math.max(.06,p.x-rect.x);rect.h=Math.max(.06,bottom-p.y);rect.y=Math.min(bottom-.06,Math.max(0,p.y))}if(handleDrag===2){rect.w=Math.max(.06,right-p.x);rect.h=Math.max(.06,p.y-rect.y);rect.x=Math.min(right-.06,Math.max(0,p.x))}if(handleDrag===3){rect.w=Math.max(.06,p.x-rect.x);rect.h=Math.max(.06,p.y-rect.y)}rect.x=Math.max(0,Math.min(.94,rect.x));rect.y=Math.max(0,Math.min(.94,rect.y));rect.w=Math.min(1-rect.x,rect.w);rect.h=Math.min(1-rect.y,rect.h);render();return}if(!drag)return;drag.now=setRectFromPointer(e);let a=drag.start,b=drag.now;rect={x:Math.max(0,Math.min(a.x,b.x)),y:Math.max(0,Math.min(a.y,b.y)),w:Math.min(1,Math.abs(a.x-b.x)),h:Math.min(1,Math.abs(a.y-b.y))};render()});
+c.addEventListener('pointerup',()=>{if(handleDrag!==null){handleDrag=null;render();document.getElementById('status').textContent='ابعاد محدوده پنجره تنظیم شد.';return}if(drag){marking=false;drag=null;render();document.getElementById('status').textContent='محدوده پنجره انتخاب شد؛ برای اصلاح، دستگیره‌های گوشه را بکشید.'}});
+photo.addEventListener('change',()=>{let f=photo.files&&photo.files[0];if(!f)return;if(!f.type.startsWith('image/'))return;let u=URL.createObjectURL(f),im=new Image();im.onload=()=>{img=im;rect={x:.2,y:.12,w:.6,h:.72};marking=true;render();document.getElementById('status').textContent='دور پنجره را روی عکس مشخص کنید.';URL.revokeObjectURL(u)};im.src=u});
+document.getElementById('sampleBtn').onclick=()=>{img=null;rect={x:.18,y:.13,w:.64,h:.72};marking=true;render();document.getElementById('status').textContent='فضای نمونه آماده است؛ محدوده پنجره را تنظیم کنید.'};
+document.getElementById('markBtn').onclick=()=>{marking=true;render();document.getElementById('status').textContent='با کشیدن انگشت، محدوده پنجره را مشخص کنید.'};
+document.getElementById('resetBtn').onclick=()=>{rect={x:.18,y:.13,w:.64,h:.72};marking=true;render()};
+document.getElementById('colors').addEventListener('click',e=>{let b=e.target.closest('[data-color]');if(!b)return;color=b.dataset.color;document.querySelectorAll('.swatch').forEach(x=>x.setAttribute('aria-pressed',String(x===b)));render()});
+document.getElementById('model').onchange=e=>{model=e.target.value;document.getElementById('modelName').textContent=e.target.selectedOptions[0].text;render()};['lining','sheer','sideValance','cornice','decor','trimColor','liningColor'].forEach(id=>document.getElementById(id).addEventListener('change',e=>{if(id==='lining')lining=e.target.value;else if(id==='sheer')sheer=e.target.value;else if(id==='sideValance')sideValance=e.target.value;else if(id==='cornice')cornice=e.target.value;else if(id==='decor')decor=e.target.value;else if(id==='trimColor')trimColor=e.target.value;else liningColor=e.target.value;render()}));
+document.getElementById('open').oninput=e=>{open=+e.target.value;document.getElementById('openVal').textContent=fa(open)+'٪ باز';render()};
+document.getElementById('opacity').oninput=e=>{opacity=+e.target.value;document.getElementById('opacityVal').textContent=fa(opacity)+'٪';render()};
+function updateArea(){let w=+document.getElementById('width').value||0,h=+document.getElementById('height').value||0;document.getElementById('area').textContent=fa(w*h)+' مترمربع'}['width','height'].forEach(id=>document.getElementById(id).oninput=updateArea);
+function summary(){const ds=window.BamdarDecorSelection||{};const fronts=['والان نرم یک‌تکه','والان دو قوس کلاسیک','سه قوس دالبری','چهار قوس ظریف','والان عمیق یک‌تکه','والان عمیق دو‌بخشی','والان چندلایه سه‌قوس','والان چندلایه چهارقوس','والان دم‌دار نامتقارن','والان دم‌دار دو‌بخشی','والان سلطنتی سه‌قوس','والان سلطنتی پرکار','تاج‌دار چندلایه','تاج بلند شاخص'];const sides=['کناره ساده چین‌دار','کناره جمع‌شونده با گره','کناره پهن کلاسیک','کناره باریک مدرن','کناره ریشه‌دار','کناره حاشیه‌دار','کناره با آویز بلند','کناره با آویز کوتاه','کناره منگوله‌دار','کناره منگوله‌دار متراکم','کناره تزئینی چندردیفه','کناره سلطنتی','کناره تاج‌دار','کناره مجلل برجسته'];return ['درخواست طراحی پرده بامدار','مدل: '+document.getElementById('model').selectedOptions[0].text,'عرض: '+document.getElementById('width').value+' متر','ارتفاع: '+document.getElementById('height').value+' متر','مساحت: '+document.getElementById('area').textContent,'رنگ پارچه: '+color,'آستر: '+document.getElementById('lining').selectedOptions[0].text,'حریر: '+document.getElementById('sheer').selectedOptions[0].text,'والان جلو: '+(ds.showFront===false||ds.front<0?'بدون والان':(fronts[ds.front]||'انتخاب نشده')),'کناره‌ها: '+(ds.showSide===false||ds.side<0?'بدون کناره':(sides[ds.side]||'انتخاب نشده')),'کتیبه: '+document.getElementById('cornice').selectedOptions[0].text,'لطفاً برای اعلام قیمت و هماهنگی اندازه‌گیری راهنمایی کنید.'].join('\\n')}
+document.getElementById('saveBtn').onclick=()=>{marking=false;render();let a=document.createElement('a');a.download='bamdar-curtain-design.png';a.href=c.toDataURL('image/png');a.click()};
+document.getElementById('orderBtn').onclick=()=>{let u='https://wa.me/?text='+encodeURIComponent(summary());window.open(u,'_blank','noopener')};
+
+document.querySelectorAll('[data-layer]').forEach(btn=>btn.addEventListener('click',()=>{
+ const layer=btn.dataset.layer,val=btn.dataset.value;
+ const map={lining:'lining',sheer:'sheer',sideValance:'sideValance',cornice:'cornice'};
+ document.getElementById(map[layer]).value=val;
+ if(layer==='lining')lining=val;if(layer==='sheer')sheer=val;if(layer==='sideValance')sideValance=val;if(layer==='cornice')cornice=val;
+ document.querySelectorAll('[data-layer="'+layer+'"]').forEach(x=>x.setAttribute('aria-pressed',String(x===btn)));
+ render();
+}));
+[['showLining','lining'],['showSheer','sheer'],['showSide','sideValance'],['showCornice','cornice']].forEach(([id,layer])=>{
+ document.getElementById(id).addEventListener('change',e=>{
+ if(layer==='lining')showLining=e.target.checked;
+ if(layer==='sheer')showSheer=e.target.checked;
+ if(layer==='sideValance')showSide=e.target.checked;
+ if(layer==='cornice')showCornice=e.target.checked;
+ render();
+ });
+});
+window.addEventListener('bamdar-decor-change',()=>render());
+window.BamdarCurtainStudio={canvas:c,render,getColor:()=>color,setPattern:p=>{fabricPattern=p;render()},getRect:()=>({...rect}),getPhoto:()=>!!img};
+document.getElementById('lining').value=lining;document.getElementById('sheer').value=sheer;document.getElementById('sideValance').value=sideValance;document.getElementById('cornice').value=cornice;render();updateArea();
+})();
+</script>
+<script src="/assets/curtain-studio-pro.js?v=20261231-95"></script>
+<script src="/assets/curtain-studio-materials.js?v=20261231-95"></script>
+<script src="/assets/curtain-studio-reference.js?v=20270101-4"></script>
+<script src="/assets/curtain-studio-reference-ui.js?v=20270101-3"></script>
+</body></html>
